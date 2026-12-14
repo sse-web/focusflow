@@ -1,6 +1,7 @@
 package sse.focusflow.app.shield
 
 import android.accessibilityservice.AccessibilityService
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 import sse.focusflow.app.data.BlockStats
@@ -20,7 +21,7 @@ class ShieldService : AccessibilityService() {
     private var labelText = ""
 
     override fun onServiceConnected() {
-        overlay = BlockOverlay(this)
+        overlay = BlockOverlay(this, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) { performGlobalAction(GLOBAL_ACTION_HOME) }
         refreshSets()
         scope.launch { FocusEngine.state.collect { reevaluate() } }
         scope.launch { ShieldStore.config.collect { refreshSets(); reevaluate() } }

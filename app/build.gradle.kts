@@ -12,7 +12,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = System.getenv("APP_VERSION") ?: "0.1"
+        versionName = System.getenv("APP_VERSION") ?: "1.0.0"
         manifestPlaceholders["appAuthRedirectScheme"] = "sse.focusflow.app"
         buildConfigField("String", "TOKEN_PROXY_URL", "\"${providers.gradleProperty("TOKEN_PROXY_URL").getOrElse("")}\"")
         buildConfigField("String", "SSE_CLIENT_ID", "\"${providers.gradleProperty("SSE_CLIENT_ID").getOrElse("")}\"")
@@ -40,6 +40,14 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+
+    // lite: usage access + overlay (installs without Play Protect's accessibility block)
+    // full: Accessibility service (adds YouTube Shorts detection)
+    flavorDimensions += "mode"
+    productFlavors {
+        create("lite") { dimension = "mode"; buildConfigField("boolean", "FULL", "false") }
+        create("full") { dimension = "mode"; buildConfigField("boolean", "FULL", "true") }
+    }
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))

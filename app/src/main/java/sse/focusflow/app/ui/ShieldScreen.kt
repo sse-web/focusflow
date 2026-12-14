@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import sse.focusflow.app.BuildConfig
 import sse.focusflow.app.focus.FocusEngine
 import sse.focusflow.app.shield.*
 import kotlinx.coroutines.Dispatchers
@@ -47,9 +48,9 @@ fun ShieldScreen() {
                     Text("Apps are blocked while a focus session is active.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 } else {
                     Text("Blocking is off", fontWeight = FontWeight.SemiBold)
-                    Text("Android needs you to turn on the FocusFlow Shield accessibility service before apps can be blocked.",
+                    Text("Blocking needs permission first. Allow the items below.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    Button({ consent = true }) { Text("Turn on blocking") }
+                    if (BuildConfig.FULL) Button({ consent = true }) { Text("Turn on blocking") } else LitePermissions()
                 }
             }
         }
@@ -79,6 +80,7 @@ fun ShieldScreen() {
             OutlinedButton({ picker = "block" }, enabled = !lockedS) { Text("Choose more apps (${cfg.blocked.size} blocked)") }
         }
 
+        if (BuildConfig.FULL) {
         HorizontalDivider()
         Text("Short videos", style = MaterialTheme.typography.labelLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -93,6 +95,7 @@ fun ShieldScreen() {
             Text("Also outside focus sessions", Modifier.weight(1f))
             Switch(cfg.shortsAlways, { v -> ShieldStore.update { it.copy(shortsAlways = v) } })
         }
+        } else Text("YouTube Shorts blocking is only in the Full build.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         StrictAndSchedules()
     }
 

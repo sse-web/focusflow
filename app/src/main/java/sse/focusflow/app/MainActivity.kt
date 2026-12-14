@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import sse.focusflow.app.shield.Blocker
 import sse.focusflow.app.ui.AppNav
 import sse.focusflow.app.ui.FocusFlowTheme
 
@@ -21,5 +22,10 @@ class MainActivity : ComponentActivity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent { FocusFlowTheme { AppNav() } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Blocker.ensureRunning(this)
     }
 }

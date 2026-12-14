@@ -1,6 +1,9 @@
 package sse.focusflow.app.shield
 
+import android.app.AppOpsManager
 import android.content.ComponentName
+import android.os.Process
+import sse.focusflow.app.BuildConfig
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -77,9 +80,25 @@ object ShieldEngine {
         "com.google.android.youtube" to listOf("reel_recycler", "reel_player_page_container", "reel_watch_fragment_root")
     )
 
-    fun isEnabled(c: Context): Boolean {
+    private fun accessibilityOn(c: Context): Boolean {
         val s = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val cn = ComponentName(c, ShieldService::class.java)
+        val cn = ComponentName(c.packageName, "sse.focusflow.app.shield.ShieldService")
         return s.split(':').any { it.equals(cn.flattenToString(), true) || it.equals(cn.flattenToShortString(), true) }
+    }
+
+    @Suppress("DEPRECATION")
+    fun usageGranted(c: Context): Boolean {
+        val ops = c.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        return ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.packageName) == AppOpsManager.MODE_ALLOWED
+    }
+
+    /** Full build: accessibility service on. Lite build: usage access + display over other apps. */
+    fun isEnabled(c: Context): Boolean = if (BuildConfig.FULL) accessibilityOn(c) else usageGranted(c) && Settings.canDrawOverlays(c)
+
+    fun subText(): String {
+        val s = FocusEngine.state.value
+        if (focusActive(s)) return "%02d:%02d left".format(s.leftSec / 60, s.leftSec % 60)
+        val sc = activeSchedule() ?: return ""
+        return "until %02d:%02d".format(sc.endMin / 60, sc.endMin % 60)
     }
 }

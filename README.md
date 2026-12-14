@@ -29,3 +29,15 @@ Keep `release.jks` and its passwords somewhere safe: you cannot update a publish
 
 **Releasing:** `git tag v1.0.0 && git push origin v1.0.0` builds the app and attaches the files to a GitHub Release.
 The version name comes from the tag; the version code is the workflow run number.
+
+## Two builds
+| File | Needs | Notes |
+|---|---|---|
+| `app-lite-release.apk` | Usage access + display over other apps | **Install this one.** No Accessibility permission, so Play Protect is much less likely to block it. No YouTube Shorts detection. |
+| `app-full-release.apk` | Accessibility service | Adds YouTube Shorts detection. Play Protect may block it when sideloaded. |
+
+Both are signed with the same key. Upload one `.aab` to Google Play (the Full build needs Google's accessibility approval; Lite does not).
+
+## Make a release
+`git tag v1.0.0 && git push origin v1.0.0` (or GitHub > Releases > Draft a new release > create tag `v1.0.0` > Publish).
+The workflow builds both versions and attaches the signed APKs and AABs to that release.

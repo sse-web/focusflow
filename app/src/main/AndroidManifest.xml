@@ -18,6 +18,8 @@
     <application
         android:name=".FocusFlowApp"
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="FocusFlow"
         android:supportsRtl="true"
         android:theme="@style/Theme.FocusFlow">
@@ -36,16 +38,6 @@
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="focus_timer" />
-        </service>
-        <service
-            android:name=".shield.ShieldService"
-            android:exported="true"
-            android:label="FocusFlow Shield"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/shield_service" />
         </service>
     </application>
 </manifest>

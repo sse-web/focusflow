@@ -11,6 +11,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.room.withTransaction
 import sse.focusflow.app.MainActivity
+import sse.focusflow.app.R
+import sse.focusflow.app.shield.Blocker
 import sse.focusflow.app.data.AppDb
 import sse.focusflow.app.data.SessionEntity
 import sse.focusflow.app.shield.ShieldEngine
@@ -64,6 +66,7 @@ class FocusService : Service() {
     }
 
     private fun run() {
+        Blocker.ensureRunning(this)
         val s = e.state.value
         e.state.value = s.copy(running = true, endAt = System.currentTimeMillis() + s.leftSec * 1000L)
         startFg()
@@ -141,7 +144,7 @@ class FocusService : Service() {
 
     private fun notif(s: TimerState): Notification {
         val b = NotificationCompat.Builder(this, CH_RUN)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_stat_focus)
             .setContentTitle(if (s.mode == Mode.FOCUS) "Focus · $title" else "Break")
             .setContentText(if (s.running) "Stay on task" else "Paused")
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(openApp())
@@ -155,7 +158,7 @@ class FocusService : Service() {
     }
 
     private fun done(t: String, text: String) = NotificationCompat.Builder(this, CH_DONE)
-        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle(t).setContentText(text)
+        .setSmallIcon(R.drawable.ic_stat_focus).setContentTitle(t).setContentText(text)
         .setAutoCancel(true).setContentIntent(openApp()).build()
 
     private fun notify(id: Int, n: Notification) {

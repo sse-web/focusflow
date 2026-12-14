@@ -1,6 +1,5 @@
 package sse.focusflow.app.shield
 
-import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
@@ -13,25 +12,28 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import sse.focusflow.app.MainActivity
 
-/** Full-screen block screen drawn by the accessibility service (no extra "draw over apps" permission needed). */
-class BlockOverlay(private val svc: AccessibilityService) {
-    private val wm = svc.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+/**
+ * Full-screen block screen. [windowType] is TYPE_ACCESSIBILITY_OVERLAY in the Full build
+ * and TYPE_APPLICATION_OVERLAY (needs "display over other apps") in the Lite build.
+ */
+class BlockOverlay(private val ctx: Context, private val windowType: Int, private val goHome: () -> Unit) {
+    private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var root: View? = null
     private var nameView: TextView? = null
     private var timeView: TextView? = null
     private var sub = ""
     val visible get() = root != null
 
-    private fun dp(v: Int) = (v * svc.resources.displayMetrics.density).toInt()
+    private fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
     private fun msg(app: String) = "$app is blocked right now."
 
     fun show(appName: String) {
         if (root != null) { nameView?.text = msg(appName); return }
-        val col = LinearLayout(svc).apply {
+        val col = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setBackgroundColor(0xFF121317.toInt()); setPadding(dp(32), dp(32), dp(32), dp(32))
         }
-        fun tv(t: String, size: Float, color: Int = 0xFFECEEF2.toInt(), bold: Boolean = false) = TextView(svc).apply {
+        fun tv(t: String, size: Float, color: Int = 0xFFECEEF2.toInt(), bold: Boolean = false) = TextView(ctx).apply {
             text = t; textSize = size; setTextColor(color); gravity = Gravity.CENTER
             if (bold) setTypeface(typeface, Typeface.BOLD)
         }
@@ -39,20 +41,18 @@ class BlockOverlay(private val svc: AccessibilityService) {
         col.addView(tv("Stay focused", 26f, bold = true))
         nameView = tv(msg(appName), 16f, 0xFFA0A6B1.toInt()).also { col.addView(it) }
         timeView = tv(sub, 44f, 0xFF8B86FF.toInt(), true).also { col.addView(it) }
-        fun btn(t: String, onClick: () -> Unit) = Button(svc).apply { text = t; setOnClickListener { onClick() } }
+        fun btn(t: String, onClick: () -> Unit) = Button(ctx).apply { text = t; setOnClickListener { onClick() } }
         val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) } }
-        col.addView(btn("Go to home screen") { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }, lp())
+        col.addView(btn("Go to home screen") { goHome() }, lp())
         col.addView(btn("Back to FocusFlow") {
-            svc.startActivity(Intent(svc, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }, lp())
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, windowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.OPAQUE
         )
-        try { wm.addView(col, params); root = col }
-        catch (e: Exception) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) } // fallback: kick the user home
+        try { wm.addView(col, params); root = col } catch (e: Exception) { goHome() } // fallback: kick the user home
     }
 
     fun setSub(t: String) { sub = t; timeView?.text = t }

@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +29,8 @@ import sse.focusflow.app.shield.ShieldStore
 fun FocusScreen(vm: TaskViewModel, onSetupShield: () -> Unit) {
     val ctx = LocalContext.current
     val st by FocusEngine.state.collectAsStateWithLifecycle()
+    val view = LocalView.current
+    DisposableEffect(st.running) { view.keepScreenOn = st.running; onDispose { view.keepScreenOn = false } }
     val fMin by FocusEngine.focusMin.collectAsStateWithLifecycle()
     val bMin by FocusEngine.breakMin.collectAsStateWithLifecycle()
     val msg by FocusEngine.message.collectAsStateWithLifecycle()

@@ -21,7 +21,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.app.DatePickerDialog
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -186,6 +188,7 @@ fun TaskEditor(initial: TaskWithSubtasks?, onDismiss: () -> Unit, onSave: (TaskE
     var newSub by remember { mutableStateOf("") }
     var newTag by remember { mutableStateOf(false) }
     val today = LocalDate.now()
+    val ctx = LocalContext.current
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -206,6 +209,10 @@ fun TaskEditor(initial: TaskWithSubtasks?, onDismiss: () -> Unit, onSave: (TaskE
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(due == today.toString(), { due = today.toString() }, { Text("Today") })
                 FilterChip(due == today.plusDays(1).toString(), { due = today.plusDays(1).toString() }, { Text("Tomorrow") })
+                val custom = due != null && due != today.toString() && due != today.plusDays(1).toString()
+                FilterChip(custom, {
+                    DatePickerDialog(ctx, { _, y, m, d -> due = LocalDate.of(y, m + 1, d).toString() }, today.year, today.monthValue - 1, today.dayOfMonth).show()
+                }, { Text(if (custom) "📅 $due" else "Pick date") })
                 FilterChip(due == null, { due = null }, { Text("No date") })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
