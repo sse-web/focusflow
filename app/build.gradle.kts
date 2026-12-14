@@ -13,6 +13,9 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1"
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.focusflow.app"
+        buildConfigField("String", "TOKEN_PROXY_URL", "\"${providers.gradleProperty("TOKEN_PROXY_URL").getOrElse("")}\"")
+        buildConfigField("String", "SSE_CLIENT_ID", "\"${providers.gradleProperty("SSE_CLIENT_ID").getOrElse("")}\"")
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
@@ -20,7 +23,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
@@ -32,6 +35,8 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
+    implementation("net.openid:appauth:0.11.1")
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
