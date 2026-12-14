@@ -53,8 +53,8 @@ fun AppNav(vm: TaskViewModel = viewModel()) {
                 FocusService.send(ctx, FocusService.ACTION_START)
                 nav.navigate("focus")
             } }
-            composable("focus") { FocusScreen(vm) }
-            composable("shield") { ComingSoon("App blocking Shield", "Step 3") }
+            composable("focus") { FocusScreen(vm) { nav.navigate("shield") } }
+            composable("shield") { ShieldScreen() }
             composable("stats") { ComingSoon("Analytics & home", "Step 4") }
         }
     }

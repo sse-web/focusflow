@@ -18,10 +18,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusflow.app.TaskViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.focusflow.app.focus.*
+import com.focusflow.app.shield.ShieldEngine
 
 @Composable
-fun FocusScreen(vm: TaskViewModel) {
+fun FocusScreen(vm: TaskViewModel, onSetupShield: () -> Unit) {
     val ctx = LocalContext.current
     val st by FocusEngine.state.collectAsStateWithLifecycle()
     val fMin by FocusEngine.focusMin.collectAsStateWithLifecycle()
@@ -32,6 +35,8 @@ fun FocusScreen(vm: TaskViewModel) {
     val active = all.firstOrNull { it.task.id == activeId }
     val choices = all.filter { !it.task.isCompleted || it.task.id == activeId }
     var menu by remember { mutableStateOf(false) }
+    var shieldOn by remember { mutableStateOf(ShieldEngine.isEnabled(ctx)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { shieldOn = ShieldEngine.isEnabled(ctx) }
     val track = MaterialTheme.colorScheme.surfaceVariant
     val arc = MaterialTheme.colorScheme.primary
 
@@ -43,6 +48,12 @@ fun FocusScreen(vm: TaskViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(st.mode == Mode.FOCUS, { if (!st.running) FocusEngine.reset(Mode.FOCUS) }, { Text("Focus") })
             FilterChip(st.mode == Mode.BREAK, { if (!st.running) FocusEngine.reset(Mode.BREAK) }, { Text("Break") })
+        }
+        if (!shieldOn) Card(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("App blocking is off", Modifier.weight(1f))
+                TextButton(onSetupShield) { Text("Set up") }
+            }
         }
         Box {
             OutlinedButton({ menu = true }) { Text(active?.task?.title ?: "No task (free focus)", maxLines = 1) }

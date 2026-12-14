@@ -7,6 +7,6 @@ Each step is a zip: unzip it **over** the previous project (new files are added,
 |---|---|
 | 1 (done) | Project, theme (light/dark), Room database, full Task List, bottom navigation |
 | 2 (done) | Focus timer as a foreground service, task selector, automatic time logging, notifications |
-| 3 | App blocking engine: permissions onboarding, AccessibilityService, full-screen block overlay, blocklist (YouTube Shorts, Facebook, Instagram, TikTok…), lock-everything-except-allowlist during focus |
+| 3 (done) | App blocking engine: permissions onboarding, AccessibilityService, full-screen block overlay, blocklist (YouTube Shorts, Facebook, Instagram, TikTok…), lock-everything-except-allowlist during focus |
 | 4 | Analytics, Home dashboard, schedules, strict mode, streaks and goals |
 | 5 | Sign-in (SSO) and cloud sync |
