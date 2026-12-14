@@ -23,6 +23,7 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     val activeTaskId = FocusEngine.activeTaskId
 
     val all = dao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val sessions = db.sessions().observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Re-evaluates at midnight so Today / Overdue stay correct without restarting the app.
     private val day = flow { while (true) { emit(LocalDate.now().toString()); delay(30_000) } }.distinctUntilChanged()

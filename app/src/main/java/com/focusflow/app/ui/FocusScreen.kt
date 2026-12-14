@@ -22,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.focusflow.app.focus.*
 import com.focusflow.app.shield.ShieldEngine
+import com.focusflow.app.shield.ShieldStore
 
 @Composable
 fun FocusScreen(vm: TaskViewModel, onSetupShield: () -> Unit) {
@@ -37,6 +38,8 @@ fun FocusScreen(vm: TaskViewModel, onSetupShield: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var shieldOn by remember { mutableStateOf(ShieldEngine.isEnabled(ctx)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { shieldOn = ShieldEngine.isEnabled(ctx) }
+    val shieldCfg by ShieldStore.config.collectAsStateWithLifecycle()
+    val locked = shieldCfg.strict && ShieldEngine.focusActive(st)
     val track = MaterialTheme.colorScheme.surfaceVariant
     val arc = MaterialTheme.colorScheme.primary
 
@@ -79,6 +82,7 @@ fun FocusScreen(vm: TaskViewModel, onSetupShield: () -> Unit) {
                 }
             }
         }
+        if (locked) Text("🔒 Strict mode: locked until the session ends", color = MaterialTheme.colorScheme.primary)
         Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val sw = 14.dp.toPx()
@@ -93,11 +97,11 @@ fun FocusScreen(vm: TaskViewModel, onSetupShield: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button({ FocusService.send(ctx, if (st.running) FocusService.ACTION_PAUSE else FocusService.ACTION_RESUME) }, Modifier.widthIn(min = 120.dp)) {
+            Button({ FocusService.send(ctx, if (st.running) FocusService.ACTION_PAUSE else FocusService.ACTION_RESUME) }, Modifier.widthIn(min = 120.dp), enabled = !(locked && st.running)) {
                 Text(if (st.running) "Pause" else if (st.leftSec < st.totalSec) "Resume" else "Start")
             }
-            OutlinedButton({ FocusService.send(ctx, FocusService.ACTION_RESET) }) { Text("Reset") }
-            if (st.mode == Mode.FOCUS) OutlinedButton({ FocusService.send(ctx, FocusService.ACTION_FINISH) }) { Text("Finish & log") }
+            OutlinedButton({ FocusService.send(ctx, FocusService.ACTION_RESET) }, enabled = !locked) { Text("Reset") }
+            if (st.mode == Mode.FOCUS) OutlinedButton({ FocusService.send(ctx, FocusService.ACTION_FINISH) }, enabled = !locked) { Text("Finish & log") }
             else OutlinedButton({ FocusService.send(ctx, FocusService.ACTION_SKIP) }) { Text("Skip break") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

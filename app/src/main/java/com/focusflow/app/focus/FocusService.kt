@@ -13,6 +13,8 @@ import androidx.room.withTransaction
 import com.focusflow.app.MainActivity
 import com.focusflow.app.data.AppDb
 import com.focusflow.app.data.SessionEntity
+import com.focusflow.app.shield.ShieldEngine
+import com.focusflow.app.shield.ShieldStore
 import kotlinx.coroutines.*
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -44,6 +46,11 @@ class FocusService : Service() {
     }
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
+        val a = i?.action
+        if (ShieldStore.config.value.strict && ShieldEngine.focusActive() && (a == ACTION_PAUSE || a == ACTION_RESET || a == ACTION_FINISH)) {
+            e.message.value = "Strict mode is on: finish the session first."
+            return START_NOT_STICKY
+        }
         when (i?.action) {
             ACTION_START -> { if (!e.state.value.running) { if (e.state.value.mode == Mode.BREAK) e.reset(Mode.FOCUS); run() } else startFg() }
             ACTION_RESUME -> { if (!e.state.value.running) run() else startFg() }
@@ -138,8 +145,10 @@ class FocusService : Service() {
             .setContentTitle(if (s.mode == Mode.FOCUS) "Focus · $title" else "Break")
             .setContentText(if (s.running) "Stay on task" else "Paused")
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(openApp())
-            .addAction(0, if (s.running) "Pause" else "Resume", pi(if (s.running) ACTION_PAUSE else ACTION_RESUME))
-            .addAction(0, "Stop", pi(ACTION_RESET))
+        if (!(ShieldStore.config.value.strict && ShieldEngine.focusActive(s))) {
+            b.addAction(0, if (s.running) "Pause" else "Resume", pi(if (s.running) ACTION_PAUSE else ACTION_RESUME))
+            b.addAction(0, "Stop", pi(ACTION_RESET))
+        }
         if (s.running) b.setWhen(s.endAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
         else b.setShowWhen(false).setContentText("Paused · ${s.leftSec / 60}:${"%02d".format(s.leftSec % 60)} left")
         return b.build()

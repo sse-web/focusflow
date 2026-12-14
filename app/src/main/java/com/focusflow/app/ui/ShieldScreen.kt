@@ -33,6 +33,7 @@ fun ShieldScreen() {
     val st by FocusEngine.state.collectAsStateWithLifecycle()
     var on by remember { mutableStateOf(ShieldEngine.isEnabled(ctx)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { on = ShieldEngine.isEnabled(ctx) }
+    val lockedS = cfg.strict && ShieldEngine.focusActive(st)
     var consent by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf<String?>(null) }
 
@@ -55,27 +56,27 @@ fun ShieldScreen() {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Block apps during focus", Modifier.weight(1f))
-            Switch(cfg.enabled, { v -> ShieldStore.update { it.copy(enabled = v) } })
+            Switch(cfg.enabled, { v -> ShieldStore.update { it.copy(enabled = v) } }, enabled = !lockedS)
         }
 
         Text("Mode", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(cfg.mode == BlockMode.ALLOW_ONLY, { ShieldStore.update { it.copy(mode = BlockMode.ALLOW_ONLY) } }, { Text("Block everything except allowed") })
-            FilterChip(cfg.mode == BlockMode.BLOCK_SELECTED, { ShieldStore.update { it.copy(mode = BlockMode.BLOCK_SELECTED) } }, { Text("Block selected apps") })
+            FilterChip(cfg.mode == BlockMode.ALLOW_ONLY, { ShieldStore.update { it.copy(mode = BlockMode.ALLOW_ONLY) } }, { Text("Block everything except allowed") }, enabled = !lockedS)
+            FilterChip(cfg.mode == BlockMode.BLOCK_SELECTED, { ShieldStore.update { it.copy(mode = BlockMode.BLOCK_SELECTED) } }, { Text("Block selected apps") }, enabled = !lockedS)
         }
 
         if (cfg.mode == BlockMode.ALLOW_ONLY) {
             Text("Always allowed: FocusFlow, your home screen, phone, messages, maps and the keyboard.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-            OutlinedButton({ picker = "allow" }) { Text("Also allow: ${cfg.allowed.size} app${if (cfg.allowed.size == 1) "" else "s"}") }
+            OutlinedButton({ picker = "allow" }, enabled = !lockedS) { Text("Also allow: ${cfg.allowed.size} app${if (cfg.allowed.size == 1) "" else "s"}") }
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PRESETS.forEach { (name, pkgs) ->
                     val sel = cfg.blocked.containsAll(pkgs)
-                    FilterChip(sel, { ShieldStore.update { c -> c.copy(blocked = if (sel) c.blocked - pkgs.toSet() else c.blocked + pkgs) } }, { Text(name) })
+                    FilterChip(sel, { ShieldStore.update { c -> c.copy(blocked = if (sel) c.blocked - pkgs.toSet() else c.blocked + pkgs) } }, { Text(name) }, enabled = !lockedS)
                 }
             }
-            OutlinedButton({ picker = "block" }) { Text("Choose more apps (${cfg.blocked.size} blocked)") }
+            OutlinedButton({ picker = "block" }, enabled = !lockedS) { Text("Choose more apps (${cfg.blocked.size} blocked)") }
         }
 
         HorizontalDivider()
@@ -92,6 +93,7 @@ fun ShieldScreen() {
             Text("Also outside focus sessions", Modifier.weight(1f))
             Switch(cfg.shortsAlways, { v -> ShieldStore.update { it.copy(shortsAlways = v) } })
         }
+        StrictAndSchedules()
     }
 
     if (consent) AlertDialog(

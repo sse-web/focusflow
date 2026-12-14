@@ -11,6 +11,7 @@ import android.view.inputmethod.InputMethodManager
 import com.focusflow.app.focus.FocusEngine
 import com.focusflow.app.focus.Mode
 import com.focusflow.app.focus.TimerState
+import java.time.LocalDateTime
 
 object ShieldEngine {
     /** A focus session is active while it runs, and while it is paused part-way through. */
@@ -34,12 +35,37 @@ object ShieldEngine {
         runCatching { Telephony.Sms.getDefaultSmsPackage(c) }.getOrNull()?.let(::add)
     }
 
-    fun shouldBlock(pkg: String, ignored: Set<String>, allowed: Set<String>, cfg: ShieldConfig = ShieldStore.config.value): Boolean {
-        if (!cfg.enabled || !focusActive() || pkg in ignored || pkg in allowed) return false
-        return when (cfg.mode) {
-            BlockMode.ALLOW_ONLY -> pkg !in cfg.allowed
-            BlockMode.BLOCK_SELECTED -> pkg in cfg.blocked
+    /** The schedule whose time window contains `now`, if any. */
+    fun activeSchedule(cfg: ShieldConfig = ShieldStore.config.value, now: LocalDateTime = LocalDateTime.now()): Schedule? {
+        val dow = now.dayOfWeek.value
+        val prev = if (dow == 1) 7 else dow - 1
+        val m = now.hour * 60 + now.minute
+        return cfg.schedules.firstOrNull { s ->
+            s.enabled && if (s.startMin <= s.endMin) dow in s.days && m >= s.startMin && m < s.endMin
+            else (dow in s.days && m >= s.startMin) || (prev in s.days && m < s.endMin)
         }
+    }
+
+    /** In strict mode these stay blocked during focus so blocking can't be switched off from Settings. */
+    fun strictBlocked(c: Context): Set<String> = buildSet {
+        add("com.android.settings"); add("com.google.android.packageinstaller"); add("com.android.packageinstaller")
+        runCatching { c.packageManager.resolveActivity(Intent(Settings.ACTION_SETTINGS), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName }
+            .getOrNull()?.let(::add)
+    }
+
+    fun shouldBlock(pkg: String, ignored: Set<String>, allowed: Set<String>, strictSet: Set<String> = emptySet(), cfg: ShieldConfig = ShieldStore.config.value): Boolean {
+        if (!cfg.enabled || pkg in ignored) return false
+        if (focusActive()) {
+            if (cfg.strict && pkg in strictSet) return true
+            if (pkg in allowed) return false
+            return when (cfg.mode) {
+                BlockMode.ALLOW_ONLY -> pkg !in cfg.allowed
+                BlockMode.BLOCK_SELECTED -> pkg in cfg.blocked
+            }
+        }
+        // Outside focus sessions, a running schedule blocks only the selected apps.
+        if (activeSchedule(cfg) != null && pkg !in allowed) return pkg in cfg.blocked
+        return false
     }
 
     /**

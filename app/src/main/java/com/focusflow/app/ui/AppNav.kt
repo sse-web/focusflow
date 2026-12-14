@@ -22,6 +22,7 @@ fun AppNav(vm: TaskViewModel = viewModel()) {
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
     val items = listOf(
+        Triple("home", "Home", Icons.Default.Home),
         Triple("tasks", "Tasks", Icons.Default.CheckCircle),
         Triple("focus", "Focus", Icons.Default.Timer),
         Triple("shield", "Shield", Icons.Default.Shield),
@@ -47,7 +48,14 @@ fun AppNav(vm: TaskViewModel = viewModel()) {
             }
         }
     ) { pad ->
-        NavHost(nav, "tasks", Modifier.padding(pad)) {
+        NavHost(nav, "home", Modifier.padding(pad)) {
+            composable("home") {
+                HomeScreen(vm, { id ->
+                    vm.activeTaskId.value = id
+                    FocusService.send(ctx, FocusService.ACTION_START)
+                    nav.navigate("focus")
+                }) { nav.navigate("focus") }
+            }
             composable("tasks") { TasksScreen(vm, snack) { id ->
                 vm.activeTaskId.value = id
                 FocusService.send(ctx, FocusService.ACTION_START)
@@ -55,7 +63,7 @@ fun AppNav(vm: TaskViewModel = viewModel()) {
             } }
             composable("focus") { FocusScreen(vm) { nav.navigate("shield") } }
             composable("shield") { ShieldScreen() }
-            composable("stats") { ComingSoon("Analytics & home", "Step 4") }
+            composable("stats") { StatsScreen(vm) }
         }
     }
 }

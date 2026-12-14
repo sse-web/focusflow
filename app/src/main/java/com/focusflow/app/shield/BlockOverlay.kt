@@ -19,10 +19,11 @@ class BlockOverlay(private val svc: AccessibilityService) {
     private var root: View? = null
     private var nameView: TextView? = null
     private var timeView: TextView? = null
-    private var lastSec = 0
+    private var sub = ""
+    val visible get() = root != null
 
     private fun dp(v: Int) = (v * svc.resources.displayMetrics.density).toInt()
-    private fun msg(app: String) = "$app is blocked during your focus session."
+    private fun msg(app: String) = "$app is blocked right now."
 
     fun show(appName: String) {
         if (root != null) { nameView?.text = msg(appName); return }
@@ -37,7 +38,7 @@ class BlockOverlay(private val svc: AccessibilityService) {
         col.addView(tv("🎯", 56f))
         col.addView(tv("Stay focused", 26f, bold = true))
         nameView = tv(msg(appName), 16f, 0xFFA0A6B1.toInt()).also { col.addView(it) }
-        timeView = tv(fmt(lastSec), 44f, 0xFF8B86FF.toInt(), true).also { col.addView(it) }
+        timeView = tv(sub, 44f, 0xFF8B86FF.toInt(), true).also { col.addView(it) }
         fun btn(t: String, onClick: () -> Unit) = Button(svc).apply { text = t; setOnClickListener { onClick() } }
         val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) } }
         col.addView(btn("Go to home screen") { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }, lp())
@@ -54,8 +55,7 @@ class BlockOverlay(private val svc: AccessibilityService) {
         catch (e: Exception) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) } // fallback: kick the user home
     }
 
-    fun setTime(sec: Int) { lastSec = sec; timeView?.text = fmt(sec) }
-    private fun fmt(s: Int) = "%02d:%02d left".format(s / 60, s % 60)
+    fun setSub(t: String) { sub = t; timeView?.text = t }
 
     fun hide() {
         root?.let { try { wm.removeView(it) } catch (_: Exception) {} }

@@ -3,50 +3,65 @@ package com.focusflow.app.shield
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
+import com.focusflow.app.data.BlockStats
 import com.focusflow.app.focus.FocusEngine
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.collect
 
 class ShieldService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var overlay: BlockOverlay
     private var ignored = emptySet<String>()
     private var allowed = emptySet<String>()
+    private var strictSet = emptySet<String>()
     private var lastPkg = ""
     private var lastBack = 0L
     private var lastShortsCheck = 0L
+    private var labelPkg = ""
+    private var labelText = ""
 
     override fun onServiceConnected() {
         overlay = BlockOverlay(this)
         refreshSets()
-        scope.launch {
-            var wasActive = false
-            FocusEngine.state.collect { s ->
-                val active = ShieldEngine.focusActive(s)
-                if (!active) overlay.hide() else overlay.setTime(s.leftSec)
-                if (active && !wasActive) evaluate(lastPkg) // session just started while another app is open
-                wasActive = active
-            }
-        }
-        scope.launch { ShieldStore.config.collect { refreshSets(); evaluate(lastPkg) } }
+        scope.launch { FocusEngine.state.collect { reevaluate() } }
+        scope.launch { ShieldStore.config.collect { refreshSets(); reevaluate() } }
+        scope.launch { while (isActive) { delay(15_000); reevaluate() } } // schedules start/end while an app is open
     }
 
-    private fun refreshSets() { ignored = ShieldEngine.ignored(this); allowed = ShieldEngine.alwaysAllowed(this) }
+    private fun refreshSets() {
+        ignored = ShieldEngine.ignored(this); allowed = ShieldEngine.alwaysAllowed(this); strictSet = ShieldEngine.strictBlocked(this)
+    }
 
-    private fun label(pkg: String) = runCatching {
-        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-    }.getOrDefault(pkg)
+    private fun label(pkg: String): String {
+        if (pkg != labelPkg) {
+            labelPkg = pkg
+            labelText = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        }
+        return labelText
+    }
 
-    private fun evaluate(pkg: String) {
-        if (pkg.isEmpty() || !::overlay.isInitialized) return
-        if (ShieldEngine.shouldBlock(pkg, ignored, allowed)) overlay.show(label(pkg)) else overlay.hide()
+    private fun subText(): String {
+        val s = FocusEngine.state.value
+        if (ShieldEngine.focusActive(s)) return "%02d:%02d left".format(s.leftSec / 60, s.leftSec % 60)
+        val sc = ShieldEngine.activeSchedule() ?: return ""
+        return "until %02d:%02d".format(sc.endMin / 60, sc.endMin % 60)
+    }
+
+    private fun reevaluate() {
+        if (!::overlay.isInitialized) return
+        val pkg = lastPkg
+        if (pkg.isNotEmpty() && ShieldEngine.shouldBlock(pkg, ignored, allowed, strictSet)) {
+            val was = overlay.visible
+            overlay.setSub(subText())
+            overlay.show(label(pkg))
+            if (!was) BlockStats.record()
+        } else overlay.hide()
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         val pkg = e?.packageName?.toString() ?: return
         if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg !in ignored) {
             lastPkg = pkg
-            evaluate(pkg)
+            reevaluate()
         }
         if (pkg == lastPkg) checkShorts(pkg)
     }
@@ -55,7 +70,7 @@ class ShieldService : AccessibilityService() {
     private fun checkShorts(pkg: String) {
         val ids = ShieldEngine.SHORTS_RULES[pkg] ?: return
         val cfg = ShieldStore.config.value
-        if (!cfg.blockShorts || !(cfg.shortsAlways || ShieldEngine.focusActive())) return
+        if (!cfg.enabled || !cfg.blockShorts || !(cfg.shortsAlways || ShieldEngine.focusActive())) return
         val now = System.currentTimeMillis()
         if (now - lastShortsCheck < 300 || now - lastBack < 1200) return
         lastShortsCheck = now
