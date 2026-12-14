@@ -1,7 +1,7 @@
 // Vercel serverless function. Keeps the client secret on the server: the app sends a normal
 // OAuth token request here, and this adds the secret (HTTP Basic) before forwarding it.
 const TOKEN_URL = 'https://sse-account.vercel.app/api/auth/oauth2/token';
-const REDIRECT = 'com.focusflow.app:/oauth2redirect';
+const REDIRECT = 'sse.focusflow.app:/oauth2redirect';
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });

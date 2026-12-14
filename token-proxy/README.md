@@ -13,7 +13,7 @@ so the secret lives here and only this function talks to the token endpoint.
 5. In the Android project's `gradle.properties` set:
    `SSE_CLIENT_ID=your client id`
    `TOKEN_PROXY_URL=https://YOUR-PROJECT.vercel.app/api/token`
-6. Register the redirect URI `com.focusflow.app:/oauth2redirect` on the SSE Account client.
+6. Register the redirect URI `sse.focusflow.app:/oauth2redirect` on the SSE Account client.
 
 The function only accepts the two token grants the app needs, fixes the redirect URI,
 and never returns or logs the secret.

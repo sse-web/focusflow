@@ -5,19 +5,35 @@ plugins {
     id("com.google.devtools.ksp")
 }
 android {
-    namespace = "com.focusflow.app"
+    namespace = "sse.focusflow.app"
     compileSdk = 34
     defaultConfig {
-        applicationId = "com.focusflow.app"
+        applicationId = "sse.focusflow.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1"
-        manifestPlaceholders["appAuthRedirectScheme"] = "com.focusflow.app"
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionName = System.getenv("APP_VERSION") ?: "0.1"
+        manifestPlaceholders["appAuthRedirectScheme"] = "sse.focusflow.app"
         buildConfigField("String", "TOKEN_PROXY_URL", "\"${providers.gradleProperty("TOKEN_PROXY_URL").getOrElse("")}\"")
         buildConfigField("String", "SSE_CLIENT_ID", "\"${providers.gradleProperty("SSE_CLIENT_ID").getOrElse("")}\"")
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    // Release signing comes from environment variables (set by the GitHub workflow from repository secrets).
+    signingConfigs {
+        create("release") {
+            System.getenv("KEYSTORE_PATH")?.let { path ->
+                storeFile = file(path)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (System.getenv("KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("release")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
