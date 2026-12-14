@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.focusflow.app.data.*
+import com.focusflow.app.focus.FocusEngine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -19,7 +20,7 @@ class TaskViewModel(app: Application) : AndroidViewModel(app) {
     val filter = MutableStateFlow(Filter.TODAY)
     val tag = MutableStateFlow<String?>(null)
     /** Task chosen for the focus timer (used from Step 2). */
-    val activeTaskId = MutableStateFlow<String?>(null)
+    val activeTaskId = FocusEngine.activeTaskId
 
     val all = dao.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

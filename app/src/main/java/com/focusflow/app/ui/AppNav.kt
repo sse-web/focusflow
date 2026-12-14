@@ -12,10 +12,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.*
+import androidx.compose.ui.platform.LocalContext
 import com.focusflow.app.TaskViewModel
+import com.focusflow.app.focus.FocusService
 
 @Composable
 fun AppNav(vm: TaskViewModel = viewModel()) {
+    val ctx = LocalContext.current
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
     val items = listOf(
@@ -45,8 +48,12 @@ fun AppNav(vm: TaskViewModel = viewModel()) {
         }
     ) { pad ->
         NavHost(nav, "tasks", Modifier.padding(pad)) {
-            composable("tasks") { TasksScreen(vm, snack) { id -> vm.activeTaskId.value = id; nav.navigate("focus") } }
-            composable("focus") { ComingSoon("Focus timer", "Step 2") }
+            composable("tasks") { TasksScreen(vm, snack) { id ->
+                vm.activeTaskId.value = id
+                FocusService.send(ctx, FocusService.ACTION_START)
+                nav.navigate("focus")
+            } }
+            composable("focus") { FocusScreen(vm) }
             composable("shield") { ComingSoon("App blocking Shield", "Step 3") }
             composable("stats") { ComingSoon("Analytics & home", "Step 4") }
         }
