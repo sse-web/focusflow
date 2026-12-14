@@ -1,0 +1,62 @@
+package com.focusflow.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.*
+import com.focusflow.app.TaskViewModel
+
+@Composable
+fun AppNav(vm: TaskViewModel = viewModel()) {
+    val nav = rememberNavController()
+    val snack = remember { SnackbarHostState() }
+    val items = listOf(
+        Triple("tasks", "Tasks", Icons.Default.CheckCircle),
+        Triple("focus", "Focus", Icons.Default.Timer),
+        Triple("shield", "Shield", Icons.Default.Shield),
+        Triple("stats", "Analytics", Icons.Default.BarChart)
+    )
+    val cur = nav.currentBackStackEntryAsState().value?.destination?.route
+    Scaffold(
+        snackbarHost = { SnackbarHost(snack) },
+        bottomBar = {
+            NavigationBar {
+                items.forEach { (route, label, icon) ->
+                    NavigationBarItem(
+                        selected = cur == route,
+                        onClick = {
+                            nav.navigate(route) {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true; restoreState = true
+                            }
+                        },
+                        icon = { Icon(icon, label) }, label = { Text(label) }
+                    )
+                }
+            }
+        }
+    ) { pad ->
+        NavHost(nav, "tasks", Modifier.padding(pad)) {
+            composable("tasks") { TasksScreen(vm, snack) { id -> vm.activeTaskId.value = id; nav.navigate("focus") } }
+            composable("focus") { ComingSoon("Focus timer", "Step 2") }
+            composable("shield") { ComingSoon("App blocking Shield", "Step 3") }
+            composable("stats") { ComingSoon("Analytics & home", "Step 4") }
+        }
+    }
+}
+
+@Composable
+fun ComingSoon(title: String, step: String) {
+    Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        Text("Arrives in $step", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
