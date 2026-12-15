@@ -8,8 +8,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from './src/theme';
 import { useTimer } from './src/timer';
 import { setupNotifications } from './src/notifications';
+import { startGuardSync } from './src/guardSync';
+import { FocusGuard } from './modules/focus-guard';
 import TasksScreen from './src/screens/TasksScreen';
 import FocusScreen from './src/screens/FocusScreen';
+import ShieldScreen from './src/screens/ShieldScreen';
 import ComingSoon from './src/screens/ComingSoon';
 
 const Tab = createBottomTabNavigator();
@@ -27,8 +30,9 @@ export default function App() {
     const tick = () => useTimer.getState().tick();
     tick();
     const id = setInterval(tick, 500);
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') tick(); });
-    return () => { clearInterval(id); sub.remove(); };
+    const stopSync = startGuardSync();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
+    return () => { clearInterval(id); sub.remove(); stopSync(); };
   }, []);
 
   return (
@@ -47,7 +51,7 @@ export default function App() {
           <Tab.Screen name="Home">{() => <ComingSoon title="Home dashboard" step="Step 4" />}</Tab.Screen>
           <Tab.Screen name="Tasks" component={TasksScreen} />
           <Tab.Screen name="Focus" component={FocusScreen} />
-          <Tab.Screen name="Shield">{() => <ComingSoon title="App blocking Shield" step="Step 3" />}</Tab.Screen>
+          <Tab.Screen name="Shield" component={ShieldScreen} />
           <Tab.Screen name="Analytics">{() => <ComingSoon title="Analytics" step="Step 4" />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>

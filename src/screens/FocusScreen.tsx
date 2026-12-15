@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useStore } from '../store';
-import { useTimer } from '../timer';
+import { focusActive, useTimer } from '../timer';
+import { useShield } from '../shield';
 import { useTheme } from '../theme';
 import Chip from '../components/Chip';
 
@@ -19,6 +20,8 @@ export default function FocusScreen() {
   const setActive = useStore((x) => x.setActive);
   const toggleDone = useStore((x) => x.toggleDone);
   const [pick, setPick] = useState(false);
+  const strict = useShield((x) => x.strict);
+  const locked = strict && focusActive(s);
 
   const active = tasks.find((x) => x.id === activeId) ?? null;
   const choices = tasks.filter((x) => !x.isCompleted || x.id === activeId);
@@ -63,6 +66,7 @@ export default function FocusScreen() {
         </View>
       ) : null}
 
+      {locked ? <Text style={{ color: t.primary, fontWeight: '700', marginTop: 12 }}>🔒 Strict mode: locked until the session ends</Text> : null}
       <View style={{ width: SIZE, height: SIZE, marginVertical: 18 }}>
         <Svg width={SIZE} height={SIZE}>
           <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={t.primarySoft} strokeWidth={STROKE} fill="none" />
@@ -78,12 +82,12 @@ export default function FocusScreen() {
       </View>
 
       <View style={styles.row}>
-        <Pressable onPress={() => (s.running ? s.pause() : s.start())} style={[styles.btn, { backgroundColor: t.primary, borderColor: t.primary, minWidth: 120 }]}>
+        <Pressable onPress={() => (s.running ? s.pause() : s.start())} disabled={locked && s.running} style={[styles.btn, { backgroundColor: t.primary, borderColor: t.primary, minWidth: 120, opacity: locked && s.running ? 0.4 : 1 }]}>
           <Text style={{ color: t.onPrimary, fontWeight: '800' }}>{s.running ? 'Pause' : s.left < s.total ? 'Resume' : 'Start'}</Text>
         </Pressable>
-        <Pressable onPress={() => s.reset()} style={btn}><Text style={{ color: t.text, fontWeight: '600' }}>Reset</Text></Pressable>
+        <Pressable onPress={() => s.reset()} disabled={locked} style={[btn, locked && { opacity: 0.4 }]}><Text style={{ color: t.text, fontWeight: '600' }}>Reset</Text></Pressable>
         {s.mode === 'focus'
-          ? <Pressable onPress={() => s.finishEarly()} style={btn}><Text style={{ color: t.text, fontWeight: '600' }}>Finish & log</Text></Pressable>
+          ? <Pressable onPress={() => s.finishEarly()} disabled={locked} style={[btn, locked && { opacity: 0.4 }]}><Text style={{ color: t.text, fontWeight: '600' }}>Finish & log</Text></Pressable>
           : <Pressable onPress={() => s.skip()} style={btn}><Text style={{ color: t.text, fontWeight: '600' }}>Skip break</Text></Pressable>}
       </View>
 

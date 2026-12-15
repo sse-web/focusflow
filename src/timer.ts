@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cancel, ensurePermission, scheduleAt } from './notifications';
 import { useStore } from './store';
+import { useShield } from './shield';
 
 export type Mode = 'focus' | 'break';
 
@@ -27,6 +28,10 @@ interface Timer {
   tick: () => void;
 }
 
+/** A session is active while it runs, and while it is paused part-way through. */
+export const focusActive = (s: { mode: Mode; running: boolean; left: number; total: number }) =>
+  s.mode === 'focus' && (s.running || s.left < s.total);
+
 const fresh = (mode: Mode, f: number, b: number) => {
   const total = (mode === 'focus' ? f : b) * 60;
   return { mode, total, left: total, running: false, endAt: 0, notifId: null as string | null };
@@ -42,6 +47,10 @@ export const useTimer = create<Timer>()(
   persist(
     (set, get) => {
       const remaining = () => { const s = get(); return s.running ? Math.max(0, Math.ceil((s.endAt - Date.now()) / 1000)) : s.left; };
+
+      // Strict mode: no pausing, stopping or leaving a focus session early.
+      const locked = () => useShield.getState().strict && focusActive(get());
+      const deny = () => set({ message: 'Strict mode is on: finish the session first.' });
 
       const complete = async () => {
         if (completing) return;
@@ -88,16 +97,18 @@ export const useTimer = create<Timer>()(
         pause: async () => {
           const s = get();
           if (!s.running) return;
+          if (locked()) return deny();
           const left = Math.max(1, remaining());
           set({ running: false, left, notifId: null });
           await cancel(s.notifId);
         },
 
-        reset: async () => { const s = get(); await cancel(s.notifId); set(fresh(s.mode, s.focusMin, s.breakMin)); },
+        reset: async () => { if (locked()) return deny(); const s = get(); await cancel(s.notifId); set(fresh(s.mode, s.focusMin, s.breakMin)); },
 
         finishEarly: async () => {
           const s = get();
           if (s.mode !== 'focus') return;
+          if (locked()) return deny();
           const m = Math.round((s.total - remaining()) / 60);
           await cancel(s.notifId);
           if (m >= 1) {
@@ -110,7 +121,7 @@ export const useTimer = create<Timer>()(
 
         skip: async () => { const s = get(); await cancel(s.notifId); set(fresh('focus', s.focusMin, s.breakMin)); },
 
-        setMode: (m) => { const s = get(); if (!s.running) set(fresh(m, s.focusMin, s.breakMin)); },
+        setMode: (m) => { const s = get(); if (!s.running && !locked()) set(fresh(m, s.focusMin, s.breakMin)); },
 
         setDurations: (f, b) => {
           const s = get();
