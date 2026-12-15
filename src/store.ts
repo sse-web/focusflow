@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Filter, Tag, Task } from './types';
+import type { Filter, Session, Tag, Task } from './types';
 import { addDays, todayStr } from './util/date';
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -22,6 +22,7 @@ const nextOrder = (tasks: Task[]) => tasks.reduce((m, t) => Math.max(m, t.order)
 interface State {
   tasks: Task[];
   tags: Tag[];
+  sessions: Session[];
   filter: Filter;
   tag: string | null;
   activeTaskId: string | null;
@@ -37,12 +38,13 @@ interface State {
   undoRemove: () => void;
   swapOrder: (a: string, b: string) => void;
   addTag: (t: Tag) => void;
+  logSession: (minutes: number, pomodoro: boolean) => void;
 }
 
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
-      tasks: [], tags: DEFAULT_TAGS, filter: 'today', tag: null, activeTaskId: null, lastDeleted: null,
+      tasks: [], tags: DEFAULT_TAGS, sessions: [], filter: 'today', tag: null, activeTaskId: null, lastDeleted: null,
       setFilter: (filter) => set({ filter }),
       setTag: (tag) => set({ tag }),
       setActive: (activeTaskId) => set({ activeTaskId }),
@@ -104,13 +106,24 @@ export const useStore = create<State>()(
           return { tasks: s.tasks.map((t) => (t.id === a ? { ...t, order: tb.order } : t.id === b ? { ...t, order: ta.order } : t)) };
         }),
 
+      // Adds the time to the active task (if it still exists) and records the session.
+      logSession: (minutes, pomodoro) =>
+        set((s) => {
+          const t = s.tasks.find((x) => x.id === s.activeTaskId);
+          const session: Session = { id: uid(), taskId: t?.id ?? null, subjectTag: t?.subjectTag ?? null, minutes, startedAt: Date.now() - minutes * 60000, isPomodoro: pomodoro };
+          return {
+            sessions: [...s.sessions, session],
+            tasks: t ? s.tasks.map((x) => (x.id === t.id ? { ...x, loggedMinutes: x.loggedMinutes + minutes, completedPomodoros: x.completedPomodoros + (pomodoro ? 1 : 0) } : x)) : s.tasks,
+          };
+        }),
+
       addTag: (t) => set((s) => (s.tags.some((x) => x.name.toLowerCase() === t.name.toLowerCase()) ? s : { tags: [...s.tags, t] })),
     }),
     {
       name: 'focusflow-store',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ tasks: s.tasks, tags: s.tags, activeTaskId: s.activeTaskId }),
+      partialize: (s) => ({ tasks: s.tasks, tags: s.tags, sessions: s.sessions, activeTaskId: s.activeTaskId }),
     }
   )
 );

@@ -2,6 +2,14 @@ export type Priority = 'low' | 'medium' | 'high';
 export type Filter = 'today' | 'upcoming' | 'all' | 'completed';
 
 export interface Subtask { id: string; title: string; isCompleted: boolean }
+export interface Session {
+  id: string;
+  taskId: string | null;
+  subjectTag: string | null; // kept so analytics survive a deleted task
+  minutes: number;
+  startedAt: number;
+  isPomodoro: boolean;
+}
 export interface Tag { name: string; color: string }
 
 export interface Task {

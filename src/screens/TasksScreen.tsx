@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { Filter, Task } from '../types';
 import { newTask, useStore, visibleTasks } from '../store';
 import { useTheme } from '../theme';
+import { useTimer } from '../timer';
 import { addDays, todayStr, useToday } from '../util/date';
 import Chip from '../components/Chip';
 import TaskCard from '../components/TaskCard';
@@ -55,7 +56,7 @@ export default function TasksScreen() {
     if (i >= 0 && j >= 0 && j < list.length) swapOrder(list[i].id, list[j].id);
   };
   const del = (id: string) => { remove(id); setToast({ msg: 'Task deleted', undo: undoRemove }); };
-  const focus = (id: string) => { setActive(id); nav.navigate('Focus'); };
+  const focus = (id: string) => { setActive(id); void useTimer.getState().quickStart(); nav.navigate('Focus'); };
   const [icon, head, body] = emptyCopy(filter, doneToday);
 
   const header = (

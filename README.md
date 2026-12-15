@@ -6,7 +6,7 @@ TypeScript, React Navigation, Zustand (saved on the phone with AsyncStorage).
 | Step | Adds |
 |---|---|
 | 1 (this) | Project, light/dark theme, navigation, full Task List |
-| 2 | Focus timer, task linking, automatic time logging, notifications, sessions |
+| 2 (done) | Focus timer, task linking, automatic time logging, notifications, sessions |
 | 3 | Native Android module (Kotlin) that blocks apps: usage access + overlay, schedules, strict mode |
 | 4 | Home dashboard, Analytics, streaks, daily goal |
 | 5 | SSE sign-in (via the token proxy), app icon, signed release builds |

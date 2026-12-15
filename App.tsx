@@ -1,11 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from './src/theme';
+import { useTimer } from './src/timer';
+import { setupNotifications } from './src/notifications';
 import TasksScreen from './src/screens/TasksScreen';
+import FocusScreen from './src/screens/FocusScreen';
 import ComingSoon from './src/screens/ComingSoon';
 
 const Tab = createBottomTabNavigator();
@@ -16,6 +20,17 @@ export default function App() {
   const t = useTheme();
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: t.bg, card: t.card, text: t.text, border: t.border, primary: t.primary } };
+
+  // Drives the countdown and finishes a session that ended while the app was closed.
+  useEffect(() => {
+    void setupNotifications();
+    const tick = () => useTimer.getState().tick();
+    tick();
+    const id = setInterval(tick, 500);
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') tick(); });
+    return () => { clearInterval(id); sub.remove(); };
+  }, []);
+
   return (
     <SafeAreaProvider>
       <NavigationContainer theme={navTheme}>
@@ -31,7 +46,7 @@ export default function App() {
         >
           <Tab.Screen name="Home">{() => <ComingSoon title="Home dashboard" step="Step 4" />}</Tab.Screen>
           <Tab.Screen name="Tasks" component={TasksScreen} />
-          <Tab.Screen name="Focus">{() => <ComingSoon title="Focus timer" step="Step 2" />}</Tab.Screen>
+          <Tab.Screen name="Focus" component={FocusScreen} />
           <Tab.Screen name="Shield">{() => <ComingSoon title="App blocking Shield" step="Step 3" />}</Tab.Screen>
           <Tab.Screen name="Analytics">{() => <ComingSoon title="Analytics" step="Step 4" />}</Tab.Screen>
         </Tab.Navigator>

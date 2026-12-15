@@ -2,16 +2,17 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
-interface Props { label: string; selected?: boolean; dot?: string; onPress: () => void }
+interface Props { label: string; selected?: boolean; dot?: string; disabled?: boolean; onPress: () => void }
 
-export default function Chip({ label, selected, dot, onPress }: Props) {
+export default function Chip({ label, selected, dot, disabled, onPress }: Props) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ selected: !!selected }}
-      style={[styles.chip, { backgroundColor: selected ? t.primary : t.card, borderColor: selected ? t.primary : t.border }]}
+      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      style={[styles.chip, { backgroundColor: selected ? t.primary : t.card, borderColor: selected ? t.primary : t.border, opacity: disabled ? 0.45 : 1 }]}
     >
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
       <Text style={{ color: selected ? t.onPrimary : t.muted, fontWeight: selected ? '700' : '500' }}>{label}</Text>

@@ -20,7 +20,10 @@
     "react-native-safe-area-context": "*",
     "@react-native-async-storage/async-storage": "*",
     "@react-native-community/datetimepicker": "*",
-    "zustand": "^5.0.0"
+    "zustand": "^5.0.0",
+    "expo-notifications": "*",
+    "expo-keep-awake": "*",
+    "react-native-svg": "*"
   },
   "devDependencies": {
     "typescript": "*",
