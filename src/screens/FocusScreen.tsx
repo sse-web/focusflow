@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   picker: { alignSelf: 'stretch', borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 6 },
   banner: { alignSelf: 'stretch', borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   small: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9 },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   btn: { paddingHorizontal: 18, paddingVertical: 12, borderRadius: 11, borderWidth: 1, alignItems: 'center' },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '70%', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16 },
