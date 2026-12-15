@@ -12,7 +12,7 @@ function buildConfig(): string {
     blocked: sh.blocked,
     allowed: sh.allowed,
     strict: sh.strict,
-    focus: { active: focusActive(tm), running: tm.running, endAt: tm.endAt },
+    focus: { active: focusActive(tm), running: tm.running, endAt: tm.endAt, total: tm.total },
     schedules: sh.schedules.map((s) => ({ days: s.days, start: s.startMin, end: s.endMin, enabled: s.enabled })),
   });
 }

@@ -117,7 +117,7 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderLeftWidth: 4, borderRadius: 14, marginBottom: 10, overflow: 'hidden' },
+  card: { borderWidth: 1, borderLeftWidth: 4, borderRadius: 20, marginBottom: 10, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, gap: 10 },
   check: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   body: { flex: 1 },

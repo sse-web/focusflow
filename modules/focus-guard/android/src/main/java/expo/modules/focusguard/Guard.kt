@@ -20,7 +20,8 @@ data class Schedule(val days: Set<Int>, val start: Int, val end: Int, val enable
 
 data class Config(
     val enabled: Boolean, val allowOnly: Boolean, val blocked: Set<String>, val allowed: Set<String>,
-    val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>
+    val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>,
+    val totalSec: Int = 0
 )
 
 /** All blocking rules. The JavaScript side only writes a JSON config; this code decides on its own, even if the app is closed. */
@@ -39,7 +40,7 @@ object Guard {
             enabled = o.optBoolean("enabled", false), allowOnly = o.optBoolean("allowOnly", true),
             blocked = strings("blocked"), allowed = strings("allowed"), strict = o.optBoolean("strict", false),
             focusActive = f?.optBoolean("active", false) ?: false, focusRunning = f?.optBoolean("running", false) ?: false,
-            endAt = f?.optLong("endAt", 0L) ?: 0L,
+            endAt = f?.optLong("endAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0,
             schedules = if (sch == null) emptyList() else (0 until sch.length()).map { i ->
                 val s = sch.getJSONObject(i); val d = s.getJSONArray("days")
                 Schedule((0 until d.length()).map { d.getInt(it) }.toSet(), s.getInt("start"), s.getInt("end"), s.optBoolean("enabled", true))

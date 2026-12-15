@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   h: { fontSize: 28, fontWeight: '800', marginBottom: 12 },
   row: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   sec: { fontSize: 17, fontWeight: '700', marginTop: 14, marginBottom: 10 },
-  card: { borderWidth: 1, borderRadius: 14, padding: 14 },
+  card: { borderWidth: 1, borderRadius: 20, padding: 14 },
   subject: { flexDirection: 'row', alignItems: 'center', marginVertical: 6 },
   track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 160 },

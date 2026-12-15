@@ -2,65 +2,132 @@ package expo.modules.focusguard
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+
+/** Circular progress ring drawn with a Canvas. */
+private class RingView(ctx: Context) : View(ctx) {
+    var fraction = 1f
+        set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFF1F2130.toInt(); strokeCap = Paint.Cap.ROUND }
+    private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = 0xFF8B86FF.toInt(); strokeCap = Paint.Cap.ROUND }
+    private val rect = RectF()
+
+    override fun onDraw(c: Canvas) {
+        val w = resources.displayMetrics.density * 12f
+        track.strokeWidth = w; arc.strokeWidth = w
+        val pad = w / 2f + 1f
+        rect.set(pad, pad, width - pad, height - pad)
+        c.drawArc(rect, 0f, 360f, false, track)
+        if (fraction > 0f) c.drawArc(rect, -90f, 360f * fraction, false, arc)
+    }
+}
 
 /** Full-screen "stay focused" screen drawn over the blocked app. Needs the "display over other apps" permission. */
 class BlockOverlay(private val ctx: Context) {
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var root: View? = null
-    private var nameView: TextView? = null
+    private var titleView: TextView? = null
     private var timeView: TextView? = null
+    private var capView: TextView? = null
+    private var ring: RingView? = null
     private var sub = ""
+    private var frac = 1f
     val visible get() = root != null
 
     private fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
-    private fun msg(app: String) = "$app is blocked right now."
+    private fun title(app: String) = "$app is locked"
 
     private fun goHome() {
         ctx.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    private fun shape(fill: Int, stroke: Int = 0, radiusDp: Int) = GradientDrawable().apply {
+        setColor(fill); cornerRadius = dp(radiusDp).toFloat()
+        if (stroke != 0) setStroke(dp(1), stroke)
+    }
+
+    private fun label(t: String, sizeSp: Float, color: Int, bold: Boolean = false) = TextView(ctx).apply {
+        text = t; textSize = sizeSp; setTextColor(color); gravity = Gravity.CENTER
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+    }
+
+    private fun button(t: String, heightDp: Int, fill: Int, stroke: Int, textColor: Int, bold: Boolean, onClick: () -> Unit) =
+        label(t, 16f, textColor, bold).apply {
+            background = shape(fill, stroke, 16); isClickable = true; setOnClickListener { onClick() }
+        }
+
     fun show(appName: String) {
-        if (root != null) { nameView?.text = msg(appName); return }
+        if (root != null) { titleView?.text = title(appName); return }
         val col = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setBackgroundColor(0xFF121317.toInt()); setPadding(dp(32), dp(32), dp(32), dp(32))
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(0xFF0B0C12.toInt()); setPadding(dp(24), dp(72), dp(24), dp(40))
         }
-        fun tv(t: String, size: Float, color: Int = 0xFFECEEF2.toInt(), bold: Boolean = false) = TextView(ctx).apply {
-            text = t; textSize = size; setTextColor(color); gravity = Gravity.CENTER
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-        }
-        col.addView(tv("\uD83C\uDFAF", 56f))
-        col.addView(tv("Stay focused", 26f, bold = true))
-        nameView = tv(msg(appName), 16f, 0xFFA0A6B1.toInt()).also { col.addView(it) }
-        timeView = tv(sub, 44f, 0xFF8B86FF.toInt(), true).also { col.addView(it) }
-        fun btn(t: String, onClick: () -> Unit) = Button(ctx).apply { text = t; setOnClickListener { onClick() } }
-        val lp = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) } }
-        col.addView(btn("Go to home screen") { goHome() }, lp())
-        col.addView(btn("Back to FocusFlow") {
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        val match = LinearLayout.LayoutParams.MATCH_PARENT
+        fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = dp(top) }
+
+        // status pill
+        col.addView(label("FOCUS MODE ON", 12f, 0xFFC9C6FF.toInt(), true).apply {
+            letterSpacing = 0.08f; setPadding(dp(14), dp(8), dp(14), dp(8)); background = shape(0xFF1A1B26.toInt(), 0xFF2D3039.toInt(), 99)
+        }, lp(wrap, wrap))
+
+        // progress ring with the time inside
+        val ringBox = FrameLayout(ctx)
+        val r = RingView(ctx).also { ring = it; it.fraction = frac }
+        ringBox.addView(r, FrameLayout.LayoutParams(dp(240), dp(240)))
+        val inner = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        timeView = label("", 46f, 0xFFECEEF2.toInt(), true).also { inner.addView(it) }
+        capView = label("", 12f, 0xFFA0A6B1.toInt()).apply { letterSpacing = 0.1f }.also { inner.addView(it, lp(wrap, wrap, 6)) }
+        ringBox.addView(inner, FrameLayout.LayoutParams(dp(240), dp(240)))
+        col.addView(ringBox, lp(dp(240), dp(240), 32))
+
+        // lock badge, title, message
+        col.addView(label("\uD83D\uDD12", 20f, 0xFFFF7377.toInt()).apply {
+            background = shape(0xFF2A1518.toInt(), 0xFF4A2227.toInt(), 14)
+        }, lp(dp(48), dp(48), 28))
+        titleView = label(title(appName), 26f, 0xFFECEEF2.toInt(), true).also { col.addView(it, lp(wrap, wrap, 14)) }
+        col.addView(label("Stay with it. Your future self will thank you.", 15f, 0xFFA0A6B1.toInt()), lp(wrap, wrap, 8))
+
+        // push the buttons to the bottom
+        col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
+        col.addView(button("Back to FocusFlow", 56, 0xFF8B86FF.toInt(), 0, 0xFF14142B.toInt(), true) {
             ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }, lp())
+        }, lp(match, dp(56), 16))
+        col.addView(button("Go to home screen", 52, 0x00000000, 0xFF2D3039.toInt(), 0xFFECEEF2.toInt(), false) { goHome() }, lp(match, dp(52), 12))
+
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.OPAQUE
         )
-        try { wm.addView(col, params); root = col } catch (e: Exception) { goHome() } // fallback: send the user home
+        try { wm.addView(col, params); root = col; setSub(sub) } catch (e: Exception) { goHome() } // fallback: send the user home
     }
 
-    fun setSub(t: String) { sub = t; timeView?.text = t }
+    fun setProgress(f: Float) { frac = f; ring?.fraction = f }
+
+    fun setSub(t: String) {
+        sub = t
+        val left = t.endsWith(" left")
+        timeView?.text = if (left) t.removeSuffix(" left") else t
+        timeView?.textSize = if (left) 46f else 22f
+        capView?.text = if (left) "REMAINING" else ""
+    }
 
     fun hide() {
         root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        root = null; nameView = null; timeView = null
+        root = null; titleView = null; timeView = null; capView = null; ring = null
     }
 }

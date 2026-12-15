@@ -122,8 +122,8 @@ export default function TasksScreen() {
 const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800', marginBottom: 10 },
   quick: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  input: { flex: 1, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 },
+  input: { flex: 1, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 },
   add: { width: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 24 },
-  toast: { position: 'absolute', left: 16, right: 16, bottom: 16, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  toast: { position: 'absolute', left: 16, right: 16, bottom: 16, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

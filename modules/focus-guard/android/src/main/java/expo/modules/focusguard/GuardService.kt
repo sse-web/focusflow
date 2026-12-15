@@ -96,6 +96,11 @@ class GuardService : Service() {
         return "until %02d:%02d".format(sc.end / 60, sc.end % 60)
     }
 
+    private fun progress(now: Long): Float {
+        if (!Guard.focusActive(cfg, now) || !cfg.focusRunning || cfg.totalSec <= 0) return 1f
+        return (((cfg.endAt - now) / 1000f) / cfg.totalSec).coerceIn(0f, 1f)
+    }
+
     /** Returns the delay before the next check. */
     private fun tick(): Long {
         val now = System.currentTimeMillis()
@@ -109,6 +114,7 @@ class GuardService : Service() {
         val busy = Guard.focusActive(cfg, now) || Guard.activeSchedule(cfg, Calendar.getInstance()) != null
         if (busy && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now)) {
             val was = overlay.visible
+            overlay.setProgress(progress(now))
             overlay.setSub(subText(now))
             overlay.show(label(current))
             if (!was) Guard.recordBlock(this)

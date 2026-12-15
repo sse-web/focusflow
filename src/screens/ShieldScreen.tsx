@@ -62,8 +62,11 @@ export default function ShieldScreen() {
         </View>
       )}
 
-      <View style={[styles.line, { marginTop: 8 }]}>
-        <Text style={{ color: t.text, flex: 1 }}>Block apps during focus</Text>
+      <View style={[styles.hero, { backgroundColor: t.primarySoft, borderColor: t.primary }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{sh.enabled ? 'Shield is on' : 'Shield is off'}</Text>
+          <Text style={{ color: t.muted, fontSize: 13, marginTop: 3 }}>Block apps during focus</Text>
+        </View>
         <Switch value={sh.enabled} onValueChange={(v) => sh.update({ enabled: v })} disabled={locked} trackColor={{ true: t.primary }} />
       </View>
 
@@ -136,8 +139,9 @@ export default function ShieldScreen() {
 }
 
 const styles = StyleSheet.create({
-  h: { fontSize: 28, fontWeight: '800', marginBottom: 10 },
-  card: { borderWidth: 1, borderRadius: 14, padding: 14 },
+  h: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5, marginBottom: 14 },
+  hero: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 22, padding: 18, marginTop: 12 },
+  card: { borderWidth: 1, borderRadius: 20, padding: 14 },
   perm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
   allow: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9 },
   line: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },

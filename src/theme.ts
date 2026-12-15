@@ -8,15 +8,18 @@ export interface Palette {
 }
 
 export const light: Palette = {
-  bg: '#F6F5F2', card: '#FFFFFF', text: '#1D1F23', muted: '#666B74', border: '#E4E2DC',
+  bg: '#F5F5FA', card: '#FFFFFF', text: '#15161C', muted: '#666B78', border: '#E6E6EE',
   primary: '#4F46E5', onPrimary: '#FFFFFF', primarySoft: '#ECEEFF',
   danger: '#D92D34', ok: '#15803D', warn: '#C97A00', info: '#3B6FD4', dark: false,
 };
 export const dark: Palette = {
-  bg: '#121317', card: '#1B1D23', text: '#ECEEF2', muted: '#A0A6B1', border: '#2D3039',
-  primary: '#8B86FF', onPrimary: '#14142B', primarySoft: '#25264A',
+  bg: '#0B0C12', card: '#15161D', text: '#ECEEF2', muted: '#9AA0AE', border: '#262833',
+  primary: '#8B86FF', onPrimary: '#14142B', primarySoft: '#22234A',
   danger: '#FF7377', ok: '#4ADE80', warn: '#FBBF4A', info: '#7AA5FF', dark: true,
 };
 
 export const useTheme = (): Palette => (useColorScheme() === 'dark' ? dark : light);
 export const priorityColor = (p: Priority, t: Palette) => (p === 'high' ? t.danger : p === 'low' ? t.info : t.warn);
+
+/** Shared shape tokens so every screen has the same rounded look. */
+export const R = { card: 20, hero: 24, pill: 999, button: 16 };

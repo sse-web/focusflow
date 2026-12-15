@@ -48,7 +48,9 @@ export default function App() {
             headerShown: false,
             tabBarActiveTintColor: t.primary,
             tabBarInactiveTintColor: t.muted,
-            tabBarIcon: ({ color, size }) => <Ionicons name={ICONS[route.name]} size={size} color={color} />,
+            tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.border },
+            tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+            tabBarIcon: ({ color, size, focused }) => <Ionicons name={(focused ? ICONS[route.name] : `${ICONS[route.name]}-outline`) as IconName} size={size} color={color} />,
           })}
         >
           <Tab.Screen name="Home" component={HomeScreen} />
