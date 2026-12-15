@@ -9,6 +9,7 @@ import { useTheme } from './src/theme';
 import { useTimer } from './src/timer';
 import { setupNotifications } from './src/notifications';
 import { startGuardSync } from './src/guardSync';
+import { loadSession } from './src/auth';
 import { FocusGuard } from './modules/focus-guard';
 import TasksScreen from './src/screens/TasksScreen';
 import FocusScreen from './src/screens/FocusScreen';
@@ -28,6 +29,7 @@ export default function App() {
   // Drives the countdown and finishes a session that ended while the app was closed.
   useEffect(() => {
     void setupNotifications();
+    void loadSession();
     const tick = () => useTimer.getState().tick();
     tick();
     const id = setInterval(tick, 500);

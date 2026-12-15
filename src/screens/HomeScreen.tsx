@@ -1,6 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../auth';
+import AccountSheet from '../components/AccountSheet';
 import { useNavigation } from '@react-navigation/native';
 import { useStore } from '../store';
 import { useTimer } from '../timer';
@@ -26,6 +29,8 @@ export default function HomeScreen() {
   const goal = useSettings((s) => s.goalMinutes);
   const setGoal = useSettings((s) => s.setGoal);
   const blocks = useBlockCounts();
+  const [account, setAccount] = useState(false);
+  const profile = useAuth((s) => s.profile);
 
   const minutes = useMemo(() => minutesOn(sessions, today), [sessions, today]);
   const done = doneOn(tasks, today);
@@ -41,7 +46,10 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: 40 }}>
-      <Text style={[styles.h, { color: t.text }]}>{greeting} 👋</Text>
+      <View style={styles.top}>
+        <Text style={[styles.h, { color: t.text, flex: 1, marginBottom: 0 }]}>{greeting}{profile ? `, ${profile.name.split(' ')[0]}` : ''} 👋</Text>
+        <Pressable onPress={() => setAccount(true)} hitSlop={10} accessibilityLabel="Account"><Ionicons name={profile ? 'person-circle' : 'person-circle-outline'} size={32} color={t.primary} /></Pressable>
+      </View>
 
       <View style={styles.row}>
         <Tile value={`${minutes}m`} label="Focused today" />
@@ -73,11 +81,13 @@ export default function HomeScreen() {
         <Text style={{ color: t.onPrimary, fontWeight: '800', fontSize: 16 }}>Start focusing</Text>
       </Pressable>
       {sessions.some((s) => sessionDay(s) === today) ? null : <Text style={{ color: t.muted, textAlign: 'center', marginTop: 10, fontSize: 12.5 }}>Finish one session today to keep your streak going.</Text>}
+      {account ? <AccountSheet onClose={() => setAccount(false)} /> : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   h: { fontSize: 28, fontWeight: '800', marginBottom: 12 },
   row: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   card: { borderWidth: 1, borderRadius: 14, padding: 14 },
