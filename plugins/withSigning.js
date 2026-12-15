@@ -1,36 +1,43 @@
-// Expo config plugin. Runs during `expo prebuild` and edits the generated android/app/build.gradle so that:
-//  - release builds are signed with the key from environment variables (set by the GitHub workflow), and
-//  - versionCode / versionName come from the workflow run number and the git tag.
-// Without those variables, the build falls back to the debug key and version 1.0.0, so local builds still work.
+// Expo config plugin. Runs during `expo prebuild` and APPENDS to the generated android/app/build.gradle:
+//  - release signing from env vars (KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD),
+//  - versionCode / versionName from GITHUB_RUN_NUMBER / APP_VERSION.
+// It never edits the template's own blocks, so it keeps working when the template changes.
+// Without the env vars the build falls back to the template's debug key and version 1.0.0.
 const { withAppBuildGradle } = require('expo/config-plugins');
+
+const BLOCK = `
+// FOCUSFLOW_SIGNING (added by plugins/withSigning.js)
+def ffKeystore = System.getenv("KEYSTORE_PATH")
+if (ffKeystore) {
+    android {
+        signingConfigs {
+            focusflow {
+                storeFile = file(ffKeystore)
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig = signingConfigs.focusflow
+            }
+        }
+    }
+}
+android {
+    defaultConfig {
+        versionCode = Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName = System.getenv("APP_VERSION") ?: "1.0.0"
+    }
+}
+`;
 
 module.exports = function withSigning(config) {
   return withAppBuildGradle(config, (c) => {
-    let s = c.modResults.contents;
-    if (s.includes('FOCUSFLOW_SIGNING')) return c;
-
-    // release build type: use the release key when KEYSTORE_PATH is set
-    s = s.replace(
-      /(release\s*\{[^}]*?)signingConfig signingConfigs\.debug/,
-      '$1signingConfig System.getenv("KEYSTORE_PATH") ? signingConfigs.release : signingConfigs.debug'
-    );
-    // define the release signing config
-    s = s.replace(
-      /signingConfigs\s*\{/,
-      `signingConfigs {
-        // FOCUSFLOW_SIGNING
-        release {
-            if (System.getenv("KEYSTORE_PATH")) {
-                storeFile file(System.getenv("KEYSTORE_PATH"))
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
-            }
-        }`
-    );
-    s = s.replace(/versionCode\s+\d+/, 'versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()');
-    s = s.replace(/versionName\s+"[^"]*"/, 'versionName (System.getenv("APP_VERSION") ?: "1.0.0")');
-    c.modResults.contents = s;
+    if (!c.modResults.contents.includes('FOCUSFLOW_SIGNING')) {
+      c.modResults.contents += BLOCK;
+    }
     return c;
   });
 };

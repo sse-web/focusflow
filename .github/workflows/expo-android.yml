@@ -19,9 +19,9 @@ jobs:
     timeout-minutes: 60
     env:
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
-      # Read by the app at build time (repository variables, Settings > Secrets and variables > Actions > Variables)
-      EXPO_PUBLIC_SSE_CLIENT_ID: ${{ vars.SSE_CLIENT_ID }}
-      EXPO_PUBLIC_TOKEN_PROXY_URL: ${{ vars.TOKEN_PROXY_URL }}
+      # Read by the app at build time. Works with repository secrets OR variables.
+      EXPO_PUBLIC_SSE_CLIENT_ID: ${{ secrets.SSE_CLIENT_ID || vars.SSE_CLIENT_ID }}
+      EXPO_PUBLIC_TOKEN_PROXY_URL: ${{ secrets.TOKEN_PROXY_URL || vars.TOKEN_PROXY_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +54,9 @@ jobs:
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
 
+      - name: Show generated build.gradle (debug aid)
+        run: sed -n '80,140p' android/app/build.gradle; tail -30 android/app/build.gradle
+
       - name: Build APK
         working-directory: android
         env:
@@ -61,7 +64,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:

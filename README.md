@@ -1,6 +1,10 @@
-# Fix kit
-1. android-app/signing-snippet.gradle -> merge into android/app/build.gradle (fixes "Value is null" at line 95).
-2. .github/workflows/build.yml -> replace your workflow (or copy the env: block + keystore decode step).
-3. token-proxy/ -> deploy (Render, Railway, Fly, Vercel...) with CLIENT_ID, CLIENT_SECRET, TOKEN_URL set.
-   Put the deployed URL in the TOKEN_PROXY_URL GitHub secret. Endpoints: POST /token, POST /refresh, GET /health.
-   If your app reads SSE_CLIENT_ID / TOKEN_PROXY_URL via gradle or app config, read them from the environment the same way.
+# FocusFlow
+Expo app. `android/` is generated in CI (`expo prebuild`); signing and versioning are injected by `plugins/withSigning.js`.
+
+## GitHub setup
+Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, SSE_CLIENT_ID, TOKEN_PROXY_URL
+(SSE_CLIENT_ID and TOKEN_PROXY_URL may also be repository Variables.)
+
+## Token proxy
+`token-proxy/` holds the client secret. Deploy it (Render, Railway, Fly...) with CLIENT_ID and CLIENT_SECRET,
+then set TOKEN_PROXY_URL to its public URL (the app posts to it directly).
