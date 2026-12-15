@@ -1,0 +1,18 @@
+// Paste inside android { } in android/app/build.gradle (replace existing signingConfigs/release buildType signing)
+def ksPath = System.getenv("KEYSTORE_PATH")
+
+signingConfigs {
+    release {
+        if (ksPath) {
+            storeFile file(ksPath)
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias System.getenv("KEY_ALIAS")
+            keyPassword System.getenv("KEY_PASSWORD")
+        }
+    }
+}
+buildTypes {
+    release {
+        signingConfig ksPath ? signingConfigs.release : signingConfigs.debug
+    }
+}
