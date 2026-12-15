@@ -13,7 +13,8 @@ import { FocusGuard } from './modules/focus-guard';
 import TasksScreen from './src/screens/TasksScreen';
 import FocusScreen from './src/screens/FocusScreen';
 import ShieldScreen from './src/screens/ShieldScreen';
-import ComingSoon from './src/screens/ComingSoon';
+import HomeScreen from './src/screens/HomeScreen';
+import AnalyticsScreen from './src/screens/AnalyticsScreen';
 
 const Tab = createBottomTabNavigator();
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -40,7 +41,7 @@ export default function App() {
       <NavigationContainer theme={navTheme}>
         <StatusBar style={t.dark ? 'light' : 'dark'} />
         <Tab.Navigator
-          initialRouteName="Tasks"
+          initialRouteName="Home"
           screenOptions={({ route }) => ({
             headerShown: false,
             tabBarActiveTintColor: t.primary,
@@ -48,11 +49,11 @@ export default function App() {
             tabBarIcon: ({ color, size }) => <Ionicons name={ICONS[route.name]} size={size} color={color} />,
           })}
         >
-          <Tab.Screen name="Home">{() => <ComingSoon title="Home dashboard" step="Step 4" />}</Tab.Screen>
+          <Tab.Screen name="Home" component={HomeScreen} />
           <Tab.Screen name="Tasks" component={TasksScreen} />
           <Tab.Screen name="Focus" component={FocusScreen} />
           <Tab.Screen name="Shield" component={ShieldScreen} />
-          <Tab.Screen name="Analytics">{() => <ComingSoon title="Analytics" step="Step 4" />}</Tab.Screen>
+          <Tab.Screen name="Analytics" component={AnalyticsScreen} />
         </Tab.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
