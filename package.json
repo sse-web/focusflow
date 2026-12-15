@@ -1,0 +1,29 @@
+{
+  "name": "focusflow",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "expo": "~58.0.0",
+    "react": "*",
+    "react-native": "*",
+    "expo-status-bar": "*",
+    "@expo/vector-icons": "*",
+    "@react-navigation/native": "^7.0.0",
+    "@react-navigation/bottom-tabs": "^7.0.0",
+    "react-native-screens": "*",
+    "react-native-safe-area-context": "*",
+    "@react-native-async-storage/async-storage": "*",
+    "@react-native-community/datetimepicker": "*",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "typescript": "*",
+    "@types/react": "*"
+  }
+}
