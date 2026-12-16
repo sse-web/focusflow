@@ -174,7 +174,7 @@ export default function FocusScreen() {
         </View>
       ) : null}
 
-      <Modal visible={!!s.reflectId} transparent animationType="fade" onRequestClose={() => useTimer.setState({ reflectId: null })}>
+      <Modal visible={!!s.reflectId} transparent animationType="fade" onRequestClose={() => { useTimer.setState({ reflectId: null }); }}>
         <View style={styles.dim}>
           <View style={[styles.reflect, { backgroundColor: t.bg, borderColor: t.border }]}>
             <Text style={{ color: t.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{tr('ref.title')}</Text>
