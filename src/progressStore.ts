@@ -11,7 +11,7 @@ import { todayStr, useToday } from './util/date';
 /** When each achievement was unlocked on this phone. The achievements themselves are worked out from the data, so they also work after a restore. */
 interface ProgressState { unlocked: Record<string, number>; primed: boolean; lastLevel: number }
 export const useProgress = create<ProgressState>()(
-  persist(() => ({ unlocked: {}, primed: false, lastLevel: 1 }), { name: 'focusflow-progress', version: 1, storage: createJSONStorage(() => AsyncStorage) })
+  persist(() => ({ unlocked: {} as Record<string, number>, primed: false as boolean, lastLevel: 1 }), { name: 'focusflow-progress', version: 1, storage: createJSONStorage(() => AsyncStorage) })
 );
 
 export interface Toast { id: string; title: string; body: string; icon: string }

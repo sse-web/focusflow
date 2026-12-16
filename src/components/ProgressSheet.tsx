@@ -46,7 +46,7 @@ export default function ProgressSheet({ onClose }: { onClose: () => void }) {
         {week.length === 0 ? (
           <Text style={{ color: t.muted, lineHeight: 21 }}>Finish a focus session to plant your first tree.</Text>
         ) : (
-          <View style={styles.grid}>{week.map((s) => <Tree key={s.id} kind={treeKind(s)} color={colorOf(s.subjectTag)} size={42} />)}</View>
+          <View style={styles.grid}>{week.map((s) => <Tree key={s.id} kind={treeKind(s)} color={colorOf(s.subjectTag ?? undefined)} size={42} />)}</View>
         )}
         <Text style={{ color: t.text, fontWeight: '600', marginTop: 12 }}>{week.length} this week · {totalTrees} in total</Text>
         <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 4, lineHeight: 18 }}>

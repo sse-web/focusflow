@@ -51,7 +51,9 @@ export const useTimer = create<Timer>()(
 
       // Strict mode: no pausing, stopping or leaving a focus session early.
       const locked = () => useShield.getState().strict && focusActive(get());
-      const deny = () => set({ message: 'Strict mode is on: finish the session first.' });
+      const deny = (): void => {
+        set({ message: 'Strict mode is on: finish the session first.' });
+      };
 
       const complete = async () => {
         if (completing) return;

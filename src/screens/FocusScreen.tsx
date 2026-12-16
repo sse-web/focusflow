@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   banner: { alignSelf: 'stretch', borderWidth: 1, borderRadius: 16, padding: 12, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   small: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   ctls: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
   shield: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', justifyContent: 'center', paddingVertical: 12, borderRadius: 16, marginTop: 24 },
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 },
