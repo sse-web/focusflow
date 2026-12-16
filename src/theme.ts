@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { useSettings } from './settings';
 import type { Priority } from './types';
 
 export interface Palette {
@@ -18,7 +19,11 @@ export const dark: Palette = {
   danger: '#FF7377', ok: '#4ADE80', warn: '#FBBF4A', info: '#7AA5FF', dark: true,
 };
 
-export const useTheme = (): Palette => (useColorScheme() === 'dark' ? dark : light);
+export const useTheme = (): Palette => {
+  const mode = useSettings((s) => s.themeMode);
+  const system = useColorScheme();
+  return (mode === 'system' ? system === 'dark' : mode === 'dark') ? dark : light;
+};
 export const priorityColor = (p: Priority, t: Palette) => (p === 'high' ? t.danger : p === 'low' ? t.info : t.warn);
 
 /** Shared shape tokens so every screen has the same rounded look. */

@@ -38,3 +38,16 @@ export function bySubject(sessions: Session[], tasks: Task[]) {
 export const doneOn = (tasks: Task[], day: string) =>
   tasks.filter((t) => t.isCompleted && t.completedAt && toDateStr(new Date(t.completedAt)) === day).length;
 export const doneSince = (tasks: Task[], ms: number) => tasks.filter((t) => t.isCompleted && (t.completedAt ?? 0) > ms).length;
+
+/** Average of the 1 to 5 focus ratings the user gave, or null if there are none. */
+export function avgRating(sessions: Session[]): number | null {
+  const r = sessions.filter((s) => typeof s.rating === 'number').map((s) => s.rating as number);
+  return r.length ? r.reduce((a, b) => a + b, 0) / r.length : null;
+}
+
+/** Focus minutes for every day that has a session. */
+export function dayMinutes(sessions: Session[]): Map<string, number> {
+  const m = new Map<string, number>();
+  sessions.forEach((s) => { const d = sessionDay(s); m.set(d, (m.get(d) ?? 0) + s.minutes); });
+  return m;
+}

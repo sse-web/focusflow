@@ -2,13 +2,14 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
-interface Props { label: string; selected?: boolean; dot?: string; disabled?: boolean; onPress: () => void }
+interface Props { label: string; selected?: boolean; dot?: string; disabled?: boolean; onPress: () => void; onLongPress?: () => void }
 
-export default function Chip({ label, selected, dot, disabled, onPress }: Props) {
+export default function Chip({ label, selected, dot, disabled, onPress, onLongPress }: Props) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}

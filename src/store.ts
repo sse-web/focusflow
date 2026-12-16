@@ -39,6 +39,11 @@ interface State {
   swapOrder: (a: string, b: string) => void;
   addTag: (t: Tag) => void;
   logSession: (minutes: number, pomodoro: boolean) => void;
+  rateSession: (id: string, rating: number) => void;
+  setNotes: (id: string, notes: string) => void;
+  addCard: (id: string, q: string, a: string) => void;
+  removeCard: (id: string, cardId: string) => void;
+  gradeCard: (id: string, cardId: string, knew: boolean) => void;
 }
 
 export const useStore = create<State>()(
@@ -116,6 +121,25 @@ export const useStore = create<State>()(
             tasks: t ? s.tasks.map((x) => (x.id === t.id ? { ...x, loggedMinutes: x.loggedMinutes + minutes, completedPomodoros: x.completedPomodoros + (pomodoro ? 1 : 0) } : x)) : s.tasks,
           };
         }),
+
+      rateSession: (id, rating) => set((s) => ({ sessions: s.sessions.map((x) => (x.id === id ? { ...x, rating } : x)) })),
+
+      setNotes: (id, notes) => set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, notes } : x)) })),
+      addCard: (id, q, a) => set((s) => ({
+        tasks: s.tasks.map((x) => (x.id === id && q.trim() && a.trim() ? { ...x, cards: [...(x.cards ?? []), { id: uid(), q: q.trim(), a: a.trim(), box: 0, due: Date.now() }] } : x)),
+      })),
+      removeCard: (id, cardId) => set((s) => ({ tasks: s.tasks.map((x) => (x.id === id ? { ...x, cards: (x.cards ?? []).filter((c) => c.id !== cardId) } : x)) })),
+      // Simple spaced repetition: a known card comes back after 1, 3, 7, then 14 days; a missed card comes back now.
+      gradeCard: (id, cardId, knew) => set((s) => ({
+        tasks: s.tasks.map((x) => (x.id !== id ? x : {
+          ...x,
+          cards: (x.cards ?? []).map((c) => {
+            if (c.id !== cardId) return c;
+            const box = knew ? Math.min(4, c.box + 1) : 0;
+            return { ...c, box, due: Date.now() + [0, 1, 3, 7, 14][box] * 86400000 };
+          }),
+        })),
+      })),
 
       addTag: (t) => set((s) => (s.tags.some((x) => x.name.toLowerCase() === t.name.toLowerCase()) ? s : { tags: [...s.tags, t] })),
     }),

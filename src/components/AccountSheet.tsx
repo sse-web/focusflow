@@ -57,7 +57,7 @@ export default function AccountSheet({ onClose }: { onClose: () => void }) {
                   {profile.email ? <Text style={{ color: t.muted, fontSize: 13 }}>{profile.email}</Text> : null}
                 </View>
               </View>
-              <Text style={{ color: t.muted, fontSize: 13, marginVertical: 10 }}>Signed in with SSE Account. Your tasks and sessions are stored on this phone only.</Text>
+              <Text style={{ color: t.muted, fontSize: 13, marginVertical: 10 }}>Signed in with SSE Account. Your data stays on this phone unless you turn on Cloud sync in Settings.</Text>
               <Pressable onPress={() => signOut()} style={[styles.btn, { borderWidth: 1, borderColor: t.border }]}><Text style={{ color: t.text, fontWeight: '600' }}>Sign out</Text></Pressable>
             </>
           ) : (

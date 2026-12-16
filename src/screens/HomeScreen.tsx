@@ -4,13 +4,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../auth';
 import AccountSheet from '../components/AccountSheet';
+import SettingsSheet from '../components/SettingsSheet';
+import ExamsSheet from '../components/ExamsSheet';
+import { examPlan } from '../plan';
+import { fmtMin } from '../report';
+import { useStudy } from '../study';
+import { useT } from '../i18n';
 import { useNavigation } from '@react-navigation/native';
 import { useStore } from '../store';
 import { useTimer } from '../timer';
 import { useSettings } from '../settings';
 import { R, useTheme } from '../theme';
 import { useToday } from '../util/date';
-import { doneOn, minutesOn, sessionDay, streakDays } from '../stats';
+import { avgRating, doneOn, minutesOn, sessionDay, streakDays } from '../stats';
 import { useBlockCounts } from '../useBlockCounts';
 import Chip from '../components/Chip';
 import Tile from '../components/Tile';
@@ -20,6 +26,10 @@ const RANK = { high: 0, medium: 1, low: 2 } as const;
 
 export default function HomeScreen() {
   const t = useTheme();
+  const tr = useT();
+  const [settings, setSettings] = useState(false);
+  const [exams, setExams] = useState(false);
+  const examList = useStudy((s) => s.exams);
   const insets = useSafeAreaInsets();
   const nav = useNavigation<any>();
   const today = useToday();
@@ -36,6 +46,11 @@ export default function HomeScreen() {
 
   const minutes = useMemo(() => minutesOn(sessions, today), [sessions, today]);
   const done = doneOn(tasks, today);
+  const nextExam = useMemo(() => {
+    const up = examList.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+    return up ? { exam: up, plan: examPlan(up, sessions, today) } : null;
+  }, [examList, sessions, today]);
+  const rating = useMemo(() => avgRating(sessions), [sessions]);
   const blocked = blocks[today] ?? 0;
   const top = useMemo(
     () => tasks.filter((x) => !x.isCompleted && !!x.dueDate && x.dueDate <= today)
@@ -44,7 +59,7 @@ export default function HomeScreen() {
   );
   const active = tasks.find((x) => x.id === activeId) ?? null;
   const h = new Date().getHours();
-  const greeting = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = h < 12 ? tr('home.morning') : h < 18 ? tr('home.afternoon') : tr('home.evening');
   const focus = (id: string) => { setActive(id); void useTimer.getState().quickStart(); nav.navigate('Focus'); };
   const card = { backgroundColor: t.card, borderColor: t.border };
 
@@ -53,8 +68,12 @@ export default function HomeScreen() {
       <View style={styles.top}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: t.muted, fontSize: 14 }}>{greeting}{profile ? `, ${profile.name.split(' ')[0]}` : ''}</Text>
-          <Text style={[styles.h, { color: t.text }]}>Ready to focus?</Text>
+          <Text style={[styles.h, { color: t.text }]}>{tr('home.ready')}</Text>
         </View>
+        <Pressable onPress={() => setSettings(true)} hitSlop={10} accessibilityLabel="Settings"
+          style={[styles.avatar, { backgroundColor: t.card, borderWidth: 1, borderColor: t.border, marginRight: 10 }]}>
+          <Ionicons name="settings-outline" size={20} color={t.text} />
+        </Pressable>
         <Pressable onPress={() => setAccount(true)} hitSlop={10} accessibilityLabel="Account"
           style={[styles.avatar, { backgroundColor: t.primarySoft }]}>
           {profile
@@ -66,26 +85,26 @@ export default function HomeScreen() {
       <View style={[styles.hero, card]}>
         <View style={styles.heroRow}>
           <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={[styles.eyebrow, { color: t.muted }]}>NEXT SESSION</Text>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', marginTop: 4 }} numberOfLines={1}>{active ? active.title : 'Free focus'}</Text>
+            <Text style={[styles.eyebrow, { color: t.muted }]}>{tr('home.next')}</Text>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', marginTop: 4 }} numberOfLines={1}>{active ? active.title : tr('home.free')}</Text>
           </View>
           <Text style={{ color: t.primary, fontSize: 44, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] }}>{String(focusMin).padStart(2, '0')}:00</Text>
         </View>
         <Pressable onPress={() => nav.navigate('Focus')} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primary }]}>
           <Ionicons name="play" size={18} color={t.onPrimary} />
-          <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>Start focus</Text>
+          <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>{tr('home.start')}</Text>
         </Pressable>
       </View>
 
       <View style={styles.row}>
-        <Tile value={minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`} label="Focused today" />
-        <Tile value={String(streakDays(sessions, today))} label="Day streak" />
-        <Tile value={String(done)} label="Tasks done" />
+        <Tile value={minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`} label={tr('home.today')} />
+        <Tile value={String(streakDays(sessions, today))} label={tr('home.streak')} />
+        <Tile value={String(done)} label={tr('home.done')} />
       </View>
 
       <View style={[styles.goal, card]}>
         <View style={styles.heroRow}>
-          <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>Daily goal</Text>
+          <Text style={{ color: t.text, fontWeight: '700', fontSize: 15 }}>{tr('home.goal')}</Text>
           <Text style={{ color: t.muted, fontSize: 13 }}>{minutes} / {goal} min</Text>
         </View>
         <View style={[styles.bar, { backgroundColor: t.primarySoft }]}>
@@ -95,6 +114,12 @@ export default function HomeScreen() {
         <View style={styles.wrap}>
           {[60, 120, 180, 240].map((g) => <Chip key={g} label={`${g / 60}h`} selected={goal === g} onPress={() => setGoal(g)} />)}
         </View>
+        {rating !== null ? (
+          <View style={styles.shieldRow}>
+            <Ionicons name="star-outline" size={16} color={t.muted} />
+            <Text style={{ color: t.muted, fontSize: 13 }}>{tr('home.rating')}: {rating.toFixed(1)} / 5</Text>
+          </View>
+        ) : null}
         {blocked > 0 ? (
           <View style={styles.shieldRow}>
             <Ionicons name="shield-checkmark-outline" size={16} color={t.muted} />
@@ -103,9 +128,28 @@ export default function HomeScreen() {
         ) : null}
       </View>
 
+      <Pressable onPress={() => setExams(true)} accessibilityRole="button" style={[styles.exam, card]}>
+        <View style={[styles.examIcon, { backgroundColor: t.primarySoft }]}><Ionicons name="school-outline" size={22} color={t.primary} /></View>
+        {nextExam ? (
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontWeight: '700', fontSize: 15.5 }} numberOfLines={1}>{nextExam.exam.name}</Text>
+            <Text style={{ color: t.muted, fontSize: 13, marginTop: 2 }}>
+              {nextExam.plan.daysLeft === 0 ? 'Exam today' : `${nextExam.plan.daysLeft} day${nextExam.plan.daysLeft === 1 ? '' : 's'} left`}
+              {nextExam.plan.status === 'done' ? ' · target reached' : ` · ${nextExam.plan.todayLeft > 0 ? `${fmtMin(nextExam.plan.todayLeft)} to study today` : 'today\'s target done'}`}
+            </Text>
+          </View>
+        ) : (
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontWeight: '700', fontSize: 15.5 }}>Exam planner</Text>
+            <Text style={{ color: t.muted, fontSize: 13, marginTop: 2 }}>Plan your study time before an exam</Text>
+          </View>
+        )}
+        <Ionicons name="chevron-forward" size={18} color={t.muted} />
+      </Pressable>
+
       <View style={styles.secRow}>
-        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Up next</Text>
-        <Pressable onPress={() => nav.navigate('Tasks')} hitSlop={8}><Text style={{ color: t.primary, fontWeight: '600', fontSize: 13.5 }}>See all</Text></Pressable>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{tr('home.upnext')}</Text>
+        <Pressable onPress={() => nav.navigate('Tasks')} hitSlop={8}><Text style={{ color: t.primary, fontWeight: '600', fontSize: 13.5 }}>{tr('home.seeall')}</Text></Pressable>
       </View>
       {top.length === 0 ? (
         <View style={styles.empty}>
@@ -115,6 +159,8 @@ export default function HomeScreen() {
       ) : top.map((x) => <TaskCard key={x.id} task={x} today={today} expanded={false} mini onFocus={() => focus(x.id)} />)}
 
       {sessions.some((s) => sessionDay(s) === today) ? null : <Text style={{ color: t.muted, textAlign: 'center', marginTop: 14, fontSize: 12.5 }}>Finish one session today to keep your streak going.</Text>}
+      {exams ? <ExamsSheet onClose={() => setExams(false)} /> : null}
+      {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}
       {account ? <AccountSheet onClose={() => setAccount(false)} /> : null}
     </ScrollView>
   );
@@ -129,6 +175,8 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 1 },
   cta: { marginTop: 18, height: 54, borderRadius: R.button - 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   row: { flexDirection: 'row', gap: 10, marginTop: 12, marginBottom: 12 },
+  exam: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: R.card, padding: 14, marginTop: 12 },
+  examIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   goal: { borderWidth: 1, borderRadius: R.card, padding: 16 },
   bar: { height: 10, borderRadius: 5, overflow: 'hidden', marginVertical: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 },

@@ -1,6 +1,6 @@
 {
   "name": "focusflow",
-  "version": "2.1.0",
+  "version": "1.0.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -22,6 +22,7 @@
     "@react-native-community/datetimepicker": "*",
     "zustand": "^5.0.0",
     "expo-notifications": "*",
+    "expo-audio": "*",
     "expo-keep-awake": "*",
     "react-native-svg": "*",
     "expo-auth-session": "*",

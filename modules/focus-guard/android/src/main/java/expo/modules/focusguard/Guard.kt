@@ -10,18 +10,19 @@ import android.os.Process
 import android.provider.Settings
 import android.provider.Telephony
 import android.view.inputmethod.InputMethodManager
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-data class Schedule(val days: Set<Int>, val start: Int, val end: Int, val enabled: Boolean)
+data class Schedule(val days: Set<Int>, val start: Int, val end: Int, val enabled: Boolean, val name: String = "", val bedtime: Boolean = false)
 
 data class Config(
     val enabled: Boolean, val allowOnly: Boolean, val blocked: Set<String>, val allowed: Set<String>,
     val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>,
-    val totalSec: Int = 0
+    val totalSec: Int = 0, val unlock: String = "off"
 )
 
 /** All blocking rules. The JavaScript side only writes a JSON config; this code decides on its own, even if the app is closed. */
@@ -40,10 +41,10 @@ object Guard {
             enabled = o.optBoolean("enabled", false), allowOnly = o.optBoolean("allowOnly", true),
             blocked = strings("blocked"), allowed = strings("allowed"), strict = o.optBoolean("strict", false),
             focusActive = f?.optBoolean("active", false) ?: false, focusRunning = f?.optBoolean("running", false) ?: false,
-            endAt = f?.optLong("endAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0,
+            endAt = f?.optLong("endAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0, unlock = o.optString("unlock", "off"),
             schedules = if (sch == null) emptyList() else (0 until sch.length()).map { i ->
                 val s = sch.getJSONObject(i); val d = s.getJSONArray("days")
-                Schedule((0 until d.length()).map { d.getInt(it) }.toSet(), s.getInt("start"), s.getInt("end"), s.optBoolean("enabled", true))
+                Schedule((0 until d.length()).map { d.getInt(it) }.toSet(), s.getInt("start"), s.getInt("end"), s.optBoolean("enabled", true), s.optString("name", ""), s.optBoolean("bedtime", false))
             }
         )
     } catch (e: Exception) { Config(false, true, emptySet(), emptySet(), false, false, false, 0L, emptyList()) }
@@ -115,10 +116,37 @@ object Guard {
 
     private fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    fun recordBlock(c: Context) {
+    /** Counts the block per day and keeps the last 600 events (app, time) for the usage insights. */
+    fun recordBlock(c: Context, pkg: String, label: String) {
         val p = c.getSharedPreferences("focusguard_blocks", Context.MODE_PRIVATE)
         val k = today()
         p.edit().putInt(k, p.getInt(k, 0) + 1).apply()
+        val ev = c.getSharedPreferences("focusguard_events", Context.MODE_PRIVATE)
+        val arr = try { JSONArray(ev.getString("list", "[]")) } catch (e: Exception) { JSONArray() }
+        arr.put(JSONObject().put("p", pkg).put("l", label).put("t", System.currentTimeMillis()))
+        val keep = JSONArray()
+        for (i in maxOf(0, arr.length() - 600) until arr.length()) keep.put(arr.get(i))
+        ev.edit().putString("list", keep.toString()).apply()
+    }
+
+    fun blockEventsJson(c: Context): String =
+        c.getSharedPreferences("focusguard_events", Context.MODE_PRIVATE).getString("list", "[]") ?: "[]"
+
+    private const val UNLOCKS = "focusguard_unlocks"
+
+    fun isUnlocked(c: Context, pkg: String, now: Long): Boolean =
+        c.getSharedPreferences(UNLOCKS, Context.MODE_PRIVATE).getLong(pkg, 0L) > now
+
+    /** Lets one app through for a few minutes. Refused while a strict focus session is active. */
+    fun grantUnlock(c: Context, pkg: String, minutes: Int): Boolean {
+        val now = System.currentTimeMillis()
+        val cfg = parse(rawConfig(c))
+        if (cfg.unlock == "off" || (cfg.strict && focusActive(cfg, now))) return false
+        val p = c.getSharedPreferences(UNLOCKS, Context.MODE_PRIVATE)
+        val e = p.edit()
+        p.all.forEach { (k, v) -> if (v is Long && v <= now) e.remove(k) }
+        e.putLong(pkg, now + minutes.coerceIn(1, 60) * 60_000L).apply()
+        return true
     }
 
     fun blockCountsJson(c: Context): String {

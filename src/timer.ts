@@ -17,6 +17,7 @@ interface Timer {
   endAt: number;        // epoch ms when the phase ends, while running
   notifId: string | null;
   message: string | null;
+  reflectId: string | null; // the session that just finished, waiting for a focus rating
   start: () => Promise<void>;
   quickStart: () => Promise<void>;
   pause: () => Promise<void>;
@@ -50,9 +51,7 @@ export const useTimer = create<Timer>()(
 
       // Strict mode: no pausing, stopping or leaving a focus session early.
       const locked = () => useShield.getState().strict && focusActive(get());
-      const deny = (): void => {
-        set({ message: 'Strict mode is on: finish the session first.' });
-      };
+      const deny = () => set({ message: 'Strict mode is on: finish the session first.' });
 
       const complete = async () => {
         if (completing) return;
@@ -63,7 +62,8 @@ export const useTimer = create<Timer>()(
           if (s.mode === 'focus') {
             const m = Math.max(1, Math.round(s.total / 60));
             useStore.getState().logSession(m, true);
-            set({ ...fresh('break', s.focusMin, s.breakMin), message: `Focus complete. Logged ${m} min.` });
+            const all = useStore.getState().sessions;
+            set({ ...fresh('break', s.focusMin, s.breakMin), message: `Focus complete. Logged ${m} min.`, reflectId: all[all.length - 1]?.id ?? null });
           } else {
             set({ ...fresh('focus', s.focusMin, s.breakMin), message: null });
           }
@@ -71,7 +71,7 @@ export const useTimer = create<Timer>()(
       };
 
       return {
-        mode: 'focus', focusMin: 25, breakMin: 5, total: 1500, left: 1500, running: false, endAt: 0, notifId: null, message: null,
+        mode: 'focus', focusMin: 25, breakMin: 5, total: 1500, left: 1500, running: false, endAt: 0, notifId: null, message: null, reflectId: null,
 
         start: async () => {
           const s = get();

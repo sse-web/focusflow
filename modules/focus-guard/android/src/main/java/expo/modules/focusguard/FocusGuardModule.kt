@@ -23,10 +23,20 @@ class FocusGuardModule : Module() {
         Function("openUsageAccessSettings") { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
         Function("openOverlaySettings") { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION) }
 
+        Function("hasDndAccess") { Dnd.granted(ctx) }
+        Function("openDndSettings") { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Function("setDnd") { on: Boolean -> Dnd.set(ctx, on) }
+        Function("updateWidget") { json: String -> FocusWidget.save(ctx, json) }
+
         // The JavaScript side sends its rules as JSON. The service reads them on its own.
         Function("setConfig") { json: String -> Guard.saveConfig(ctx, json); Guard.ensureRunning(ctx) }
         Function("start") { Guard.ensureRunning(ctx) }
         Function("getBlockCounts") { Guard.blockCountsJson(ctx) }
+        Function("getBlockEvents") { Guard.blockEventsJson(ctx) }
+        Function("grantUnlock") { pkg: String, minutes: Int -> Guard.grantUnlock(ctx, pkg, minutes) }
+        Function("launchApp") { pkg: String ->
+            ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
 
         AsyncFunction("listApps") {
             val pm = ctx.packageManager

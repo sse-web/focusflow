@@ -112,12 +112,22 @@ class GuardService : Service() {
         }
         poll()
         val busy = Guard.focusActive(cfg, now) || Guard.activeSchedule(cfg, Calendar.getInstance()) != null
-        if (busy && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now)) {
+        if (busy && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now) && !Guard.isUnlocked(this, current, now)) {
             val was = overlay.visible
+            val focus = Guard.focusActive(cfg, now)
+            val sc = if (focus) null else Guard.activeSchedule(cfg, Calendar.getInstance())
+            val heading = when {
+                focus -> "FOCUS MODE ON"
+                sc?.bedtime == true -> "BEDTIME MODE"
+                sc != null && sc.name.isNotBlank() -> sc.name.uppercase() + " ON"
+                else -> "SCHEDULE ON"
+            }
+            val message = if (sc?.bedtime == true) "Time to wind down. Sleep well and come back fresh." else "Stay with it. Your future self will thank you."
+            val canUnlock = cfg.unlock != "off" && !(cfg.strict && focus)
             overlay.setProgress(progress(now))
             overlay.setSub(subText(now))
-            overlay.show(label(current))
-            if (!was) Guard.recordBlock(this)
+            overlay.show(label(current), current, heading, message, canUnlock)
+            if (!was) Guard.recordBlock(this, current, label(current))
         } else overlay.hide()
         return if (busy) 700L else 4000L
     }

@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
@@ -7,6 +8,12 @@ import { useToday } from '../util/date';
 import { bySubject, doneSince, fmtDuration, lastDays, streakDays } from '../stats';
 import { useBlockCounts } from '../useBlockCounts';
 import Tile from '../components/Tile';
+import Heatmap from '../components/Heatmap';
+import GoalsSheet from '../components/GoalsSheet';
+import { weekMinutesBySubject } from '../plan';
+import { fmtMin } from '../report';
+import { useStudy } from '../study';
+import { useUi } from '../ui';
 
 export default function AnalyticsScreen() {
   const t = useTheme();
@@ -16,6 +23,11 @@ export default function AnalyticsScreen() {
   const sessions = useStore((s) => s.sessions);
   const tags = useStore((s) => s.tags);
   const blocks = useBlockCounts();
+  const goals = useStudy((s) => s.goals);
+  const showReport = useUi((s) => s.showReport);
+  const [editGoals, setEditGoals] = useState(false);
+  const weekBy = useMemo(() => weekMinutesBySubject(sessions, today), [sessions, today]);
+  const goalList = Object.entries(goals);
 
   const total = useMemo(() => sessions.reduce((a, s) => a + s.minutes, 0), [sessions]);
   const subjects = useMemo(() => bySubject(sessions, tasks), [sessions, tasks]);
@@ -34,6 +46,32 @@ export default function AnalyticsScreen() {
       <View style={styles.row}><Tile value={String(completed)} label="Tasks completed" /><Tile value={String(doneSince(tasks, Date.now() - 7 * 864e5))} label="This week" /></View>
       <View style={styles.row}><Tile value={fmtDuration(total)} label="Total focus" /><Tile value={String(sessions.length)} label="Sessions" /></View>
       <View style={styles.row}><Tile value={`🔥 ${streakDays(sessions, today)}`} label="Day streak" /><Tile value={`🛡 ${weekBlocks}`} label="Blocked this week" /></View>
+
+      <Pressable onPress={showReport} accessibilityRole="button" style={[styles.link, { backgroundColor: t.card, borderColor: t.border }]}>
+        <Ionicons name="stats-chart-outline" size={20} color={t.primary} />
+        <View style={{ flex: 1 }}><Text style={{ color: t.text, fontWeight: '700' }}>Weekly report</Text><Text style={{ color: t.muted, fontSize: 12.5 }}>How this week compares with last week</Text></View>
+        <Ionicons name="chevron-forward" size={18} color={t.muted} />
+      </Pressable>
+
+      <View style={styles.secRow}>
+        <Text style={[styles.sec, { color: t.text, marginTop: 0, marginBottom: 0 }]}>Weekly goals</Text>
+        <Pressable onPress={() => setEditGoals(true)} hitSlop={8}><Text style={{ color: t.primary, fontWeight: '600' }}>{goalList.length ? 'Edit' : 'Set goals'}</Text></Pressable>
+      </View>
+      <View style={card}>
+        {goalList.length === 0 ? <Text style={{ color: t.muted }}>Set a weekly focus goal for each subject to see your progress here.</Text> : goalList.map(([name, goal]) => {
+          const done = weekBy[name] ?? 0;
+          const met = done >= goal;
+          return (
+            <View key={name} style={{ marginVertical: 6 }}>
+              <View style={styles.between}><Text style={{ color: t.text, fontWeight: '600' }}>{name}</Text><Text style={{ color: met ? t.ok : t.muted, fontSize: 13 }}>{met ? 'Goal met  ' : ''}{fmtMin(done)} / {fmtMin(goal)}</Text></View>
+              <View style={[styles.track, { backgroundColor: t.border, marginTop: 6 }]}><View style={{ width: `${Math.min(100, (done / goal) * 100)}%`, height: '100%', backgroundColor: met ? t.ok : colorOf(name), borderRadius: 5 }} /></View>
+            </View>
+          );
+        })}
+      </View>
+
+      <Text style={[styles.sec, { color: t.text }]}>Focus calendar</Text>
+      <Heatmap sessions={sessions} today={today} />
 
       <Text style={[styles.sec, { color: t.text }]}>Time by subject</Text>
       <View style={card}>
@@ -58,6 +96,7 @@ export default function AnalyticsScreen() {
           </View>
         ))}
       </View>
+      {editGoals ? <GoalsSheet onClose={() => setEditGoals(false)} /> : null}
     </ScrollView>
   );
 }
@@ -66,6 +105,9 @@ const styles = StyleSheet.create({
   h: { fontSize: 28, fontWeight: '800', marginBottom: 12 },
   row: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   sec: { fontSize: 17, fontWeight: '700', marginTop: 14, marginBottom: 10 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, padding: 14, marginTop: 4 },
+  secRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 18, marginBottom: 10 },
+  between: { flexDirection: 'row', justifyContent: 'space-between' },
   card: { borderWidth: 1, borderRadius: 20, padding: 14 },
   subject: { flexDirection: 'row', alignItems: 'center', marginVertical: 6 },
   track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },

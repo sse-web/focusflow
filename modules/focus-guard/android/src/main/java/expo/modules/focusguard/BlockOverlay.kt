@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -41,6 +42,11 @@ class BlockOverlay(private val ctx: Context) {
     private var titleView: TextView? = null
     private var timeView: TextView? = null
     private var capView: TextView? = null
+    private var pillView: TextView? = null
+    private var msgView: TextView? = null
+    private var unlockView: TextView? = null
+    private var curPkg = ""
+    private var curApp = ""
     private var ring: RingView? = null
     private var sub = ""
     private var frac = 1f
@@ -68,37 +74,47 @@ class BlockOverlay(private val ctx: Context) {
             background = shape(fill, stroke, 16); isClickable = true; setOnClickListener { onClick() }
         }
 
-    fun show(appName: String) {
-        if (root != null) { titleView?.text = title(appName); return }
+    private fun openUnlock() {
+        val uri = Uri.parse("sse.focusflow.app://widget/unlock?pkg=${Uri.encode(curPkg)}&app=${Uri.encode(curApp)}")
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun show(appName: String, pkg: String, heading: String, message: String, canUnlock: Boolean) {
+        curPkg = pkg; curApp = appName
+        if (root != null) {
+            titleView?.text = title(appName); pillView?.text = heading; msgView?.text = message
+            unlockView?.visibility = if (canUnlock) View.VISIBLE else View.GONE
+            return
+        }
         val col = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            setBackgroundColor(0xFF0B0C12.toInt()); setPadding(dp(24), dp(72), dp(24), dp(40))
+            setBackgroundColor(0xFF0B0C12.toInt()); setPadding(dp(24), dp(56), dp(24), dp(32))
         }
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
         val match = LinearLayout.LayoutParams.MATCH_PARENT
         fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = dp(top) }
 
         // status pill
-        col.addView(label("FOCUS MODE ON", 12f, 0xFFC9C6FF.toInt(), true).apply {
+        pillView = label(heading, 12f, 0xFFC9C6FF.toInt(), true).apply {
             letterSpacing = 0.08f; setPadding(dp(14), dp(8), dp(14), dp(8)); background = shape(0xFF1A1B26.toInt(), 0xFF2D3039.toInt(), 99)
-        }, lp(wrap, wrap))
+        }.also { col.addView(it, lp(wrap, wrap)) }
 
         // progress ring with the time inside
         val ringBox = FrameLayout(ctx)
         val r = RingView(ctx).also { ring = it; it.fraction = frac }
-        ringBox.addView(r, FrameLayout.LayoutParams(dp(240), dp(240)))
+        ringBox.addView(r, FrameLayout.LayoutParams(dp(208), dp(208)))
         val inner = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        timeView = label("", 46f, 0xFFECEEF2.toInt(), true).also { inner.addView(it) }
+        timeView = label("", 42f, 0xFFECEEF2.toInt(), true).also { inner.addView(it) }
         capView = label("", 12f, 0xFFA0A6B1.toInt()).apply { letterSpacing = 0.1f }.also { inner.addView(it, lp(wrap, wrap, 6)) }
-        ringBox.addView(inner, FrameLayout.LayoutParams(dp(240), dp(240)))
-        col.addView(ringBox, lp(dp(240), dp(240), 32))
+        ringBox.addView(inner, FrameLayout.LayoutParams(dp(208), dp(208)))
+        col.addView(ringBox, lp(dp(208), dp(208), 28))
 
         // lock badge, title, message
         col.addView(label("\uD83D\uDD12", 20f, 0xFFFF7377.toInt()).apply {
             background = shape(0xFF2A1518.toInt(), 0xFF4A2227.toInt(), 14)
         }, lp(dp(48), dp(48), 28))
         titleView = label(title(appName), 26f, 0xFFECEEF2.toInt(), true).also { col.addView(it, lp(wrap, wrap, 14)) }
-        col.addView(label("Stay with it. Your future self will thank you.", 15f, 0xFFA0A6B1.toInt()), lp(wrap, wrap, 8))
+        msgView = label(message, 15f, 0xFFA0A6B1.toInt()).also { col.addView(it, lp(wrap, wrap, 8)) }
 
         // push the buttons to the bottom
         col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
@@ -106,6 +122,10 @@ class BlockOverlay(private val ctx: Context) {
             ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }, lp(match, dp(56), 16))
         col.addView(button("Go to home screen", 52, 0x00000000, 0xFF2D3039.toInt(), 0xFFECEEF2.toInt(), false) { goHome() }, lp(match, dp(52), 12))
+        unlockView = label("Need it? Unlock\u2026", 14f, 0xFF8B86FF.toInt(), true).apply {
+            setPadding(dp(16), dp(10), dp(16), dp(10)); isClickable = true; setOnClickListener { openUnlock() }
+            visibility = if (canUnlock) View.VISIBLE else View.GONE
+        }.also { col.addView(it, lp(wrap, wrap, 6)) }
 
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
@@ -122,12 +142,12 @@ class BlockOverlay(private val ctx: Context) {
         sub = t
         val left = t.endsWith(" left")
         timeView?.text = if (left) t.removeSuffix(" left") else t
-        timeView?.textSize = if (left) 46f else 22f
+        timeView?.textSize = if (left) 42f else 22f
         capView?.text = if (left) "REMAINING" else ""
     }
 
     fun hide() {
         root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        root = null; titleView = null; timeView = null; capView = null; ring = null
+        root = null; titleView = null; timeView = null; capView = null; ring = null; pillView = null; msgView = null; unlockView = null
     }
 }

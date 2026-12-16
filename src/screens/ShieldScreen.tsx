@@ -1,11 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { FocusGuard } from '../../modules/focus-guard';
 import { PRESETS, Schedule, useShield } from '../shield';
 import { focusActive, useTimer } from '../timer';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useTheme } from '../theme';
+import { summarize, useBlockEvents } from '../insights';
+import Segmented from '../components/Segmented';
+import NamePrompt from '../components/NamePrompt';
+import InsightsSheet from '../components/InsightsSheet';
 import Chip from '../components/Chip';
 import AppPicker from '../components/AppPicker';
 import ScheduleEditor, { dayLabel, hm } from '../components/ScheduleEditor';
@@ -21,6 +26,15 @@ export default function ShieldScreen() {
   const [picker, setPicker] = useState<'allow' | 'block' | null>(null);
   const [editing, setEditing] = useState<{ s: Schedule | null } | null>(null);
   const ready = usage && overlay;
+  const events = useBlockEvents();
+  const week = useMemo(() => summarize(events), [events]);
+  const [insights, setInsights] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const bt = sh.bedtime;
+  const pickBed = (key: 'startMin' | 'endMin') => DateTimePickerAndroid.open({
+    value: new Date(2000, 0, 1, Math.floor(bt[key] / 60), bt[key] % 60), mode: 'time', is24Hour: true,
+    onChange: (e, d) => { if (e.type === 'set' && d) sh.update({ bedtime: { ...bt, [key]: d.getHours() * 60 + d.getMinutes() } }); },
+  });
 
   useEffect(() => {
     const check = () => {
@@ -70,6 +84,27 @@ export default function ShieldScreen() {
         <Switch value={sh.enabled} onValueChange={(v) => sh.update({ enabled: v })} disabled={locked} trackColor={{ true: t.primary }} />
       </View>
 
+      {FocusGuard.available ? (
+        <Pressable onPress={() => setInsights(true)} accessibilityRole="button" style={[styles.insight, { backgroundColor: t.card, borderColor: t.border }]}>
+          <View style={[styles.iconBox, { backgroundColor: t.primarySoft }]}><Ionicons name="bar-chart-outline" size={20} color={t.primary} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontWeight: '700' }}>Usage insights</Text>
+            <Text style={muted}>{week.total ? `${week.total} blocked tries in the last 7 days` : 'See which apps tempt you most'}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={t.muted} />
+        </Pressable>
+      ) : null}
+
+      <Text style={[styles.label, { color: t.muted }]}>Profile</Text>
+      <View style={styles.wrap}>
+        {sh.profiles.map((p) => (
+          <Chip key={p.id} label={p.name} selected={p.id === sh.activeProfileId} disabled={locked}
+            onPress={() => sh.switchProfile(p.id)} onLongPress={() => { if (!locked && p.id !== sh.activeProfileId) sh.removeProfile(p.id); }} />
+        ))}
+        <Chip label="+ New" disabled={locked} onPress={() => setNaming(true)} />
+      </View>
+      <Text style={muted}>Each profile keeps its own apps and schedules. Hold a profile to delete it.</Text>
+
       <Text style={[styles.label, { color: t.muted }]}>Mode</Text>
       <View style={styles.wrap}>
         <Chip label="Block everything except allowed" selected={sh.mode === 'ALLOW_ONLY'} disabled={locked} onPress={() => sh.update({ mode: 'ALLOW_ONLY' })} />
@@ -107,6 +142,20 @@ export default function ShieldScreen() {
         <Switch value={sh.strict} onValueChange={(v) => sh.update({ strict: v })} disabled={locked} trackColor={{ true: t.primary }} />
       </View>
 
+      <Text style={[styles.label, { color: t.muted }]}>Unlocking</Text>
+      <Segmented
+        items={[{ key: 'off', label: 'No unlock' }, { key: 'wait', label: 'Wait 10s' }, { key: 'phrase', label: 'Type phrase' }]}
+        value={sh.unlockMode} disabled={locked} onChange={(m) => sh.update({ unlockMode: m })}
+      />
+      <Text style={[muted, { marginTop: 8 }]}>
+        {sh.unlockMode === 'off' ? 'The block screen has no way through.' : 'The block screen shows "Need it? Unlock". A short wait or a typed phrase makes you stop and think first.'} Strict mode always wins: nothing unlocks during a locked session.
+      </Text>
+      {sh.unlockMode !== 'off' ? (
+        <View style={[styles.wrap, { marginTop: 8 }]}>
+          {[5, 10, 15].map((m) => <Chip key={m} label={`${m} min`} selected={sh.unlockMinutes === m} disabled={locked} onPress={() => sh.update({ unlockMinutes: m })} />)}
+        </View>
+      ) : null}
+
       <Text style={[styles.label, { color: t.muted }]}>Schedules</Text>
       <Text style={muted}>Blocks your selected apps at set times, even without a timer.</Text>
       {sh.schedules.map((s) => (
@@ -123,6 +172,27 @@ export default function ShieldScreen() {
       ))}
       <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>Add schedule</Text></Pressable>
 
+      <Text style={[styles.label, { color: t.muted }]}>Bedtime mode</Text>
+      <View style={styles.line}>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={{ color: t.text }}>Block apps overnight</Text>
+          <Text style={muted}>Uses the apps you block above, every night, with a wind-down reminder.</Text>
+        </View>
+        <Switch value={bt.on} onValueChange={(v) => sh.update({ bedtime: { ...bt, on: v } })} trackColor={{ true: t.primary }} />
+      </View>
+      {bt.on ? (
+        <>
+          <View style={styles.wrap}>
+            <Pressable onPress={() => pickBed('startMin')} style={[styles.outline, { borderColor: t.border, marginRight: 8 }]}><Text style={{ color: t.text }}>Starts {hm(bt.startMin)}</Text></Pressable>
+            <Pressable onPress={() => pickBed('endMin')} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>Ends {hm(bt.endMin)}</Text></Pressable>
+          </View>
+          <Text style={[muted, { marginTop: 10, marginBottom: 6 }]}>Wind-down reminder</Text>
+          <View style={styles.wrap}>
+            {[0, 15, 30, 45, 60].map((m) => <Chip key={m} label={m === 0 ? 'Off' : `${m} min before`} selected={bt.windDownMin === m} onPress={() => sh.update({ bedtime: { ...bt, windDownMin: m } })} />)}
+          </View>
+        </>
+      ) : null}
+
       <Text style={[muted, { marginTop: 16 }]}>YouTube Shorts blocking is not included in this build, because it needs the Accessibility permission that Play Protect flags.</Text>
 
       {picker ? (
@@ -133,6 +203,8 @@ export default function ShieldScreen() {
           onDone={(sel) => { sh.update(picker === 'allow' ? { allowed: sel } : { blocked: sel }); setPicker(null); }}
         />
       ) : null}
+      {insights ? <InsightsSheet events={events} onClose={() => setInsights(false)} /> : null}
+      {naming ? <NamePrompt title="New profile" onClose={() => setNaming(false)} onSave={(n) => { sh.addProfile(n); setNaming(false); }} /> : null}
       {editing ? <ScheduleEditor initial={editing.s} onClose={() => setEditing(null)} onSave={(s) => { sh.upsertSchedule(s); setEditing(null); }} /> : null}
     </ScrollView>
   );
@@ -142,6 +214,8 @@ const styles = StyleSheet.create({
   h: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5, marginBottom: 14 },
   hero: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 22, padding: 18, marginTop: 12 },
   card: { borderWidth: 1, borderRadius: 20, padding: 14 },
+  insight: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 20, padding: 14, marginTop: 12 },
+  iconBox: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   perm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
   allow: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9 },
   line: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },

@@ -1,10 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Task } from '../types';
 import { useStore } from '../store';
 import { priorityColor, useTheme } from '../theme';
 import { fmtDate } from '../util/date';
+import TaskStudySheet from './TaskStudySheet';
 
 interface Props {
   task: Task;
@@ -24,6 +25,8 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
   const toggleSub = useStore((s) => s.toggleSub);
   const tag = useStore((s) => s.tags.find((x) => x.name === task.subjectTag));
   const fade = useRef(new Animated.Value(1)).current;
+  const [study, setStudy] = useState(false);
+  const cardCount = task.cards?.length ?? 0;
   const color = tag?.color ?? '#6B7280';
 
   const done = task.subtasks.filter((s) => s.isCompleted).length;
@@ -67,6 +70,7 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
             {overdue ? <Text style={[styles.m, { color: t.danger, fontWeight: '700' }]}>Overdue · {fmtDate(task.dueDate!)}</Text>
               : task.dueDate && !task.isCompleted ? <Text style={[styles.m, { color: t.muted }]}>{task.dueDate === today ? 'Today' : fmtDate(task.dueDate)}</Text> : null}
             {task.subtasks.length ? <Text style={[styles.m, { color: t.muted }]}>☑ {done}/{task.subtasks.length}</Text> : null}
+            {cardCount ? <Text style={[styles.m, { color: t.muted }]}>🗂 {cardCount}</Text> : null}
             {effort.map((e) => <Text key={e} style={[styles.m, { color: t.muted }]}>{e}</Text>)}
           </View>
         </Pressable>
@@ -101,6 +105,7 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
             </Pressable>
           ))}
           <View style={styles.actions}>
+            <Pressable onPress={() => setStudy(true)} style={[styles.act, { borderColor: t.primary }]}><Text style={{ color: t.primary, fontWeight: '600' }}>Notes & cards</Text></Pressable>
             <Pressable onPress={onEdit} style={[styles.act, { borderColor: t.border }]}><Text style={{ color: t.text }}>✎ Edit</Text></Pressable>
             <Pressable onPress={onDelete} style={[styles.act, { borderColor: t.border }]}><Text style={{ color: t.danger }}>🗑 Delete</Text></Pressable>
             {!task.isCompleted ? (
@@ -112,6 +117,7 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
           </View>
         </View>
       ) : null}
+      {study ? <TaskStudySheet taskId={task.id} onClose={() => setStudy(false)} /> : null}
     </Animated.View>
   );
 }

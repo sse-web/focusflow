@@ -1,4 +1,5 @@
 import { FocusGuard } from '../modules/focus-guard';
+import { useSettings } from './settings';
 import { useShield } from './shield';
 import { focusActive, useTimer } from './timer';
 
@@ -13,7 +14,12 @@ function buildConfig(): string {
     allowed: sh.allowed,
     strict: sh.strict,
     focus: { active: focusActive(tm), running: tm.running, endAt: tm.endAt, total: tm.total },
-    schedules: sh.schedules.map((s) => ({ days: s.days, start: s.startMin, end: s.endMin, enabled: s.enabled })),
+    unlock: sh.unlockMode,
+    // Bedtime mode is sent as one more nightly schedule, so the native guard needs no extra rules for it.
+    schedules: [
+      ...sh.schedules.map((s) => ({ days: s.days, start: s.startMin, end: s.endMin, enabled: s.enabled, name: s.name })),
+      ...(sh.bedtime.on ? [{ days: [1, 2, 3, 4, 5, 6, 7], start: sh.bedtime.startMin, end: sh.bedtime.endMin, enabled: true, name: 'Bedtime', bedtime: true }] : []),
+    ],
   });
 }
 
@@ -26,7 +32,17 @@ export function startGuardSync(): () => void {
     if (json !== last) { last = json; FocusGuard.setConfig(json); }
   };
   push();
+
+  // Do Not Disturb follows the running focus session. The first call also restores a setting left over from a session that ended while the app was closed.
+  let dndOn: boolean | null = null;
+  const syncDnd = () => {
+    const want = useSettings.getState().dnd && useTimer.getState().running && useTimer.getState().mode === 'focus';
+    if (want !== dndOn) { dndOn = want; FocusGuard.setDnd(want); }
+  };
+  syncDnd();
+
   const a = useShield.subscribe(push);
-  const b = useTimer.subscribe(push);
-  return () => { a(); b(); };
+  const b = useTimer.subscribe(() => { push(); syncDnd(); });
+  const c = useSettings.subscribe(syncDnd);
+  return () => { a(); b(); c(); FocusGuard.setDnd(false); };
 }

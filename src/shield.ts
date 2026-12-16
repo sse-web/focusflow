@@ -3,9 +3,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type BlockMode = 'ALLOW_ONLY' | 'BLOCK_SELECTED';
+export type UnlockMode = 'off' | 'wait' | 'phrase';
 
 /** days: 1 = Monday ... 7 = Sunday. Times are minutes since midnight; end < start runs past midnight. */
 export interface Schedule { id: string; name: string; days: number[]; startMin: number; endMin: number; enabled: boolean }
+
+/** The rules a profile remembers. The active profile's rules live at the top level of the store. */
+export interface Profile { id: string; name: string; mode: BlockMode; blocked: string[]; allowed: string[]; schedules: Schedule[] }
+export interface Bedtime { on: boolean; startMin: number; endMin: number; windDownMin: number }
 
 export const PRESETS: [string, string[]][] = [
   ['YouTube', ['com.google.android.youtube']],
@@ -17,6 +22,19 @@ export const PRESETS: [string, string[]][] = [
   ['Reddit', ['com.reddit.frontpage']],
   ['Netflix', ['com.netflix.mediaclient']],
 ];
+const ALL_PRESET_PKGS = PRESETS.flatMap(([, p]) => p);
+const SOCIAL = ['com.instagram.android', 'com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.snapchat.android', 'com.twitter.android', 'com.facebook.katana', 'com.facebook.lite'];
+const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+const newId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+
+/** Ready-made profiles. Their schedules start switched off so nothing changes until the user turns them on. */
+const DEFAULT_PROFILES: Profile[] = [
+  { id: 'study', name: 'Study', mode: 'ALLOW_ONLY', blocked: ALL_PRESET_PKGS, allowed: [], schedules: [] },
+  { id: 'sleep', name: 'Sleep', mode: 'BLOCK_SELECTED', blocked: ALL_PRESET_PKGS, allowed: [],
+    schedules: [{ id: 'sleep-night', name: 'Night', days: ALL_DAYS, startMin: 1380, endMin: 420, enabled: false }] },
+  { id: 'weekend', name: 'Weekend', mode: 'BLOCK_SELECTED', blocked: SOCIAL, allowed: [],
+    schedules: [{ id: 'weekend-morning', name: 'Weekend morning', days: [6, 7], startMin: 540, endMin: 720, enabled: false }] },
+];
 
 interface Shield {
   enabled: boolean;
@@ -25,29 +43,70 @@ interface Shield {
   allowed: string[];
   strict: boolean;
   schedules: Schedule[];
-  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict'>>) => void;
+  profiles: Profile[];
+  activeProfileId: string;
+  bedtime: Bedtime;
+  unlockMode: UnlockMode;
+  unlockMinutes: number;
+  unlocks: { p: string; t: number }[];
+  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes'>>) => void;
   upsertSchedule: (s: Schedule) => void;
   removeSchedule: (id: string) => void;
+  switchProfile: (id: string) => void;
+  addProfile: (name: string) => void;
+  removeProfile: (id: string) => void;
+  logUnlock: (pkg: string) => void;
 }
+
+type Rules = Pick<Shield, 'mode' | 'blocked' | 'allowed' | 'schedules'>;
+const rules = (s: Rules): Rules => ({ mode: s.mode, blocked: s.blocked, allowed: s.allowed, schedules: s.schedules });
 
 export const useShield = create<Shield>()(
   persist(
     (set) => ({
       enabled: true,
       mode: 'ALLOW_ONLY',
-      blocked: PRESETS.flatMap(([, p]) => p),
+      blocked: ALL_PRESET_PKGS,
       allowed: [],
       strict: false,
       schedules: [],
+      profiles: DEFAULT_PROFILES,
+      activeProfileId: 'study',
+      bedtime: { on: false, startMin: 1350, endMin: 390, windDownMin: 30 },
+      unlockMode: 'off',
+      unlockMinutes: 5,
+      unlocks: [],
       update: (p) => set(p),
       upsertSchedule: (s) => set((st) => ({ schedules: st.schedules.some((x) => x.id === s.id) ? st.schedules.map((x) => (x.id === s.id ? s : x)) : [...st.schedules, s] })),
       removeSchedule: (id) => set((st) => ({ schedules: st.schedules.filter((x) => x.id !== id) })),
+
+      // Switching saves the current rules into the old profile and loads the new profile's rules.
+      switchProfile: (id) => set((st) => {
+        const target = st.profiles.find((p) => p.id === id);
+        if (!target || id === st.activeProfileId) return st;
+        const profiles = st.profiles.map((p) => (p.id === st.activeProfileId ? { ...p, ...rules(st) } : p));
+        return { profiles, activeProfileId: id, mode: target.mode, blocked: target.blocked, allowed: target.allowed, schedules: target.schedules };
+      }),
+      addProfile: (name) => set((st) => {
+        const n = name.trim().slice(0, 20);
+        if (!n || st.profiles.length >= 8) return st;
+        const mine: Profile = { id: newId(), name: n, ...rules(st), schedules: st.schedules.map((x) => ({ ...x, id: newId() })) };
+        const profiles = st.profiles.map((p) => (p.id === st.activeProfileId ? { ...p, ...rules(st) } : p));
+        return { profiles: [...profiles, mine], activeProfileId: mine.id };
+      }),
+      removeProfile: (id) => set((st) => (st.profiles.length <= 1 || id === st.activeProfileId ? st : { profiles: st.profiles.filter((p) => p.id !== id) })),
+      logUnlock: (p) => set((st) => ({ unlocks: [...st.unlocks, { p, t: Date.now() }].slice(-100) })),
     }),
     {
       name: 'focusflow-shield',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ enabled: s.enabled, mode: s.mode, blocked: s.blocked, allowed: s.allowed, strict: s.strict, schedules: s.schedules }),
+      // The active profile is saved from the live top-level rules, so the stored list is always current.
+      partialize: (s) => ({
+        enabled: s.enabled, mode: s.mode, blocked: s.blocked, allowed: s.allowed, strict: s.strict, schedules: s.schedules,
+        profiles: s.profiles.map((p) => (p.id === s.activeProfileId ? { ...p, ...rules(s) } : p)), activeProfileId: s.activeProfileId,
+        bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks,
+      }),
     }
   )
 );
