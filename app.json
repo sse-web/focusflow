@@ -2,7 +2,7 @@
   "expo": {
     "name": "FocusFlow",
     "slug": "focusflow",
-    "version": "3.0.0-beta.1",
+    "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "sse.focusflow.app",
     "userInterfaceStyle": "automatic",
@@ -31,7 +31,8 @@
         }
       ],
       "expo-secure-store",
-      "./plugins/withSigning"
+      "./plugins/withSigning",
+      "./plugins/withEdition"
     ],
     "icon": "./assets/icon.png"
   }

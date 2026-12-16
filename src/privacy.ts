@@ -20,6 +20,10 @@ export const POLICY_SECTIONS: { h: string; p: string }[] = [
     "p": "Usage access lets FocusFlow see which app is open so Shield can block it during focus. This is checked on your phone and is not sent anywhere. Display over other apps lets FocusFlow show the block screen. Notifications tell you when a session ends and deliver the reminders you turn on. Do Not Disturb access, if you turn that option on, lets FocusFlow silence notifications during a session. A foreground service keeps Shield running during a session and shows a notification while it runs. FocusFlow also reads the list of installed apps so you can choose which to block. That list stays on your phone."
   },
   {
+    "h": "Website blocking (Full edition only)",
+    "p": "The Full edition of FocusFlow can block websites. To do this it uses Android's Accessibility service, which you must turn on yourself in system settings. While Shield is active, the service reads only the address bar of supported browsers (Chrome, Firefox, Edge, Brave, Opera, Samsung Internet, DuckDuckGo, Vivaldi and Kiwi) and compares the site name with the list of websites you chose to block. If it matches, FocusFlow shows the block screen. What the service reads is checked on your phone, is not stored and is never sent anywhere. It does not read other apps, passwords or messages, and it receives events only from those browsers. The Lite edition contains no accessibility service. You can turn the service off at any time in Accessibility settings."
+  },
+  {
     "h": "Ads and analytics",
     "p": "FocusFlow does not show ads and does not include third-party analytics or tracking."
   },

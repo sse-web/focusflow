@@ -19,3 +19,21 @@ Run `node --check server.js` and see `.env.example` for all settings.
 
 ## Privacy
 `docs/PRIVACY.md` is the privacy policy (the same text is in the app). Replace the contact email before publishing.
+
+## Editions and releases
+The workflow builds two APKs from the same code:
+
+| File | What it has |
+| --- | --- |
+| `FocusFlow-v<version>-lite.apk` | App blocking only. No accessibility service. |
+| `FocusFlow-v<version>-full.apk` | Everything in lite, plus website blocking in supported browsers (needs the Accessibility service). |
+
+The version comes from the tag (tag `v1.1.0` gives `1.1.0`) or, for a plain push, from `expo.version` in `app.json`.
+To publish: push a tag, for example `git tag v1.1.0 && git push --tags`. Both APKs appear on the repository's Releases page.
+Other pushes keep the APKs as downloadable build artifacts on the Actions run.
+
+Both editions use the same package name and signing key, so one can be installed over the other.
+The edition is chosen by `FOCUSFLOW_EDITION` (native build, see `plugins/withEdition.js`) and `EXPO_PUBLIC_EDITION` (app code, see `src/edition.ts`).
+
+To install the Full edition on Android 13 or newer, the Accessibility switch may be greyed out ("Restricted setting").
+Open App info, tap the three dots at the top right, choose Allow restricted settings, then turn the service on.

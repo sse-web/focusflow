@@ -36,7 +36,7 @@ private class RingView(ctx: Context) : View(ctx) {
 }
 
 /** Full-screen "stay focused" screen drawn over the blocked app. Needs the "display over other apps" permission. */
-class BlockOverlay(private val ctx: Context) {
+class BlockOverlay(private val ctx: Context, private val accessibility: Boolean = false) {
     private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var root: View? = null
     private var titleView: TextView? = null
@@ -127,7 +127,8 @@ class BlockOverlay(private val ctx: Context) {
             visibility = if (canUnlock) View.VISIBLE else View.GONE
         }.also { col.addView(it, lp(wrap, wrap, 6)) }
 
-        val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        val type = if (accessibility) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        else if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type,

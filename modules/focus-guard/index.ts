@@ -7,6 +7,8 @@ interface Native {
   hasOverlayPermission(): boolean;
   openUsageAccessSettings(): void;
   openOverlaySettings(): void;
+  hasAccessibility(): boolean;
+  openAccessibilitySettings(): void;
   hasDndAccess(): boolean;
   openDndSettings(): void;
   setDnd(on: boolean): void;
@@ -30,6 +32,8 @@ export const FocusGuard = {
   hasOverlayPermission: () => native?.hasOverlayPermission() ?? false,
   openUsageAccessSettings: () => native?.openUsageAccessSettings(),
   openOverlaySettings: () => native?.openOverlaySettings(),
+  hasAccessibility: () => native?.hasAccessibility() ?? false,
+  openAccessibilitySettings: () => native?.openAccessibilitySettings(),
   hasDndAccess: () => native?.hasDndAccess() ?? false,
   openDndSettings: () => native?.openDndSettings(),
   setDnd: (on: boolean) => native?.setDnd(on),

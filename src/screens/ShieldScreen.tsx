@@ -11,6 +11,8 @@ import { summarize, useBlockEvents } from '../insights';
 import Segmented from '../components/Segmented';
 import NamePrompt from '../components/NamePrompt';
 import InsightsSheet from '../components/InsightsSheet';
+import WebBlockSection from '../components/WebBlockSection';
+import { isFull } from '../edition';
 import Chip from '../components/Chip';
 import AppPicker from '../components/AppPicker';
 import ScheduleEditor, { dayLabel, hm } from '../components/ScheduleEditor';
@@ -171,6 +173,8 @@ export default function ShieldScreen() {
         </View>
       ))}
       <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>Add schedule</Text></Pressable>
+
+      {isFull && FocusGuard.available ? <WebBlockSection locked={locked} /> : null}
 
       <Text style={[styles.label, { color: t.muted }]}>Bedtime mode</Text>
       <View style={styles.line}>

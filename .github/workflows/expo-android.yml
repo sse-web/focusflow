@@ -1,7 +1,12 @@
 name: Expo Android
 
+# Builds two APKs from the same code:
+#   FocusFlow-v<version>-lite.apk  app blocking only, no accessibility service
+#   FocusFlow-v<version>-full.apk  also blocks websites (needs the Accessibility service)
+# Push a tag such as v1.1.0 to publish both on the GitHub Releases page. Other pushes only keep the APKs as build artifacts.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -14,10 +19,17 @@ concurrency:
 
 jobs:
   build:
+    name: build (${{ matrix.edition }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, full]
     env:
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      FOCUSFLOW_EDITION: ${{ matrix.edition }}
+      EXPO_PUBLIC_EDITION: ${{ matrix.edition }}
       # Read by the app at build time. Works with repository secrets OR variables.
       EXPO_PUBLIC_SSE_CLIENT_ID: ${{ secrets.SSE_CLIENT_ID || vars.SSE_CLIENT_ID }}
       EXPO_PUBLIC_TOKEN_PROXY_URL: ${{ secrets.TOKEN_PROXY_URL || vars.TOKEN_PROXY_URL }}
@@ -42,9 +54,11 @@ jobs:
         run: npx tsc --noEmit
         continue-on-error: true
 
-      - name: Version from tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: echo "APP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Work out the version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="$(node -p "require('./app.json').expo.version")"; fi
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Building FocusFlow v$V (${{ matrix.edition }})"
 
       - name: Decode signing key
         if: env.HAS_KEYSTORE == 'true'
@@ -53,8 +67,9 @@ jobs:
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Show generated build.gradle (debug aid)
-        run: sed -n '80,140p' android/app/build.gradle; tail -30 android/app/build.gradle
+      - name: Check the edition in the manifest
+        run: |
+          if grep -q "WebGuardService" android/app/src/main/AndroidManifest.xml; then echo "manifest lists WebGuardService"; else echo "manifest has no WebGuardService (expected for lite)"; fi
 
       - name: Build APK
         working-directory: android
@@ -65,26 +80,30 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
 
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/*.apk "dist/FocusFlow-v${APP_VERSION}-${{ matrix.edition }}.apk"
+          ls -l dist
+
       - uses: actions/upload-artifact@v4
         with:
-          name: focusflow-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          name: FocusFlow-v${{ env.APP_VERSION }}-${{ matrix.edition }}
+          path: dist/*.apk
 
-      - name: Build AAB for Google Play (tags only)
-        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_KEYSTORE == 'true'
-        working-directory: android
-        env:
-          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew bundleRelease --no-daemon
-
-      - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  release:
+    name: publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FocusFlow-v*
+          path: dist
+          merge-multiple: true
+      - run: ls -l dist
+      - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+          files: dist/*.apk

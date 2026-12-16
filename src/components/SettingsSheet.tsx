@@ -4,6 +4,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { FocusGuard } from '../../modules/focus-guard';
 import { ensurePermission } from '../notifications';
 import { authConfigured, useAuth } from '../auth';
+import { EDITION } from '../edition';
 import { deleteCloudData, disableSync, enableSync, syncNow, useSync } from '../sync';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
@@ -139,7 +140,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         <Row icon="battery-charging-outline" title={tr('set.battery')} desc={tr('set.batteryDesc')} onPress={() => setPage('battery')} />
         <Row icon="document-text-outline" title={tr('set.privacy')} onPress={() => setPage('privacy')} />
         <Row icon="play-circle-outline" title={tr('set.replay')} onPress={() => { st.set({ onboarded: false }); onClose(); }} />
-        <Row last icon="information-circle-outline" title={tr('set.version')} right={<Text style={{ color: t.muted }}>{Constants.expoConfig?.version ?? '1.0.0'}</Text>} />
+        <Row last icon="information-circle-outline" title={tr('set.version')} right={<Text style={{ color: t.muted }}>{Constants.expoConfig?.version ?? '1.0.0'} · {EDITION === 'full' ? 'Full' : 'Lite'}</Text>} />
       </View>
     </FullSheet>
   );

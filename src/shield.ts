@@ -12,6 +12,12 @@ export interface Schedule { id: string; name: string; days: number[]; startMin: 
 export interface Profile { id: string; name: string; mode: BlockMode; blocked: string[]; allowed: string[]; schedules: Schedule[] }
 export interface Bedtime { on: boolean; startMin: number; endMin: number; windDownMin: number }
 
+/** Websites that can be blocked with one tap (Full edition). Subdomains such as m.youtube.com are covered too. */
+export const SITE_PRESETS: [string, string[]][] = [
+  ['YouTube', ['youtube.com', 'youtu.be']], ['Facebook', ['facebook.com', 'fb.com']], ['Instagram', ['instagram.com']], ['TikTok', ['tiktok.com']],
+  ['X', ['x.com', 'twitter.com']], ['Snapchat', ['snapchat.com']], ['Reddit', ['reddit.com']], ['Netflix', ['netflix.com']],
+];
+
 export const PRESETS: [string, string[]][] = [
   ['YouTube', ['com.google.android.youtube']],
   ['Facebook', ['com.facebook.katana', 'com.facebook.lite']],
@@ -49,7 +55,9 @@ interface Shield {
   unlockMode: UnlockMode;
   unlockMinutes: number;
   unlocks: { p: string; t: number }[];
-  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes'>>) => void;
+  webOn: boolean;
+  sites: string[];
+  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'sites'>>) => void;
   upsertSchedule: (s: Schedule) => void;
   removeSchedule: (id: string) => void;
   switchProfile: (id: string) => void;
@@ -76,6 +84,8 @@ export const useShield = create<Shield>()(
       unlockMode: 'off',
       unlockMinutes: 5,
       unlocks: [],
+      webOn: true,
+      sites: SITE_PRESETS.flatMap(([, d]) => d),
       update: (p) => set(p),
       upsertSchedule: (s) => set((st) => ({ schedules: st.schedules.some((x) => x.id === s.id) ? st.schedules.map((x) => (x.id === s.id ? s : x)) : [...st.schedules, s] })),
       removeSchedule: (id) => set((st) => ({ schedules: st.schedules.filter((x) => x.id !== id) })),
@@ -105,7 +115,7 @@ export const useShield = create<Shield>()(
       partialize: (s) => ({
         enabled: s.enabled, mode: s.mode, blocked: s.blocked, allowed: s.allowed, strict: s.strict, schedules: s.schedules,
         profiles: s.profiles.map((p) => (p.id === s.activeProfileId ? { ...p, ...rules(s) } : p)), activeProfileId: s.activeProfileId,
-        bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks,
+        bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks, webOn: s.webOn, sites: s.sites,
       }),
     }
   )

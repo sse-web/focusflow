@@ -22,7 +22,7 @@ data class Schedule(val days: Set<Int>, val start: Int, val end: Int, val enable
 data class Config(
     val enabled: Boolean, val allowOnly: Boolean, val blocked: Set<String>, val allowed: Set<String>,
     val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>,
-    val totalSec: Int = 0, val unlock: String = "off"
+    val totalSec: Int = 0, val unlock: String = "off", val sites: Set<String> = emptySet()
 )
 
 /** All blocking rules. The JavaScript side only writes a JSON config; this code decides on its own, even if the app is closed. */
@@ -41,7 +41,7 @@ object Guard {
             enabled = o.optBoolean("enabled", false), allowOnly = o.optBoolean("allowOnly", true),
             blocked = strings("blocked"), allowed = strings("allowed"), strict = o.optBoolean("strict", false),
             focusActive = f?.optBoolean("active", false) ?: false, focusRunning = f?.optBoolean("running", false) ?: false,
-            endAt = f?.optLong("endAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0, unlock = o.optString("unlock", "off"),
+            endAt = f?.optLong("endAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0, unlock = o.optString("unlock", "off"), sites = strings("sites"),
             schedules = if (sch == null) emptyList() else (0 until sch.length()).map { i ->
                 val s = sch.getJSONObject(i); val d = s.getJSONArray("days")
                 Schedule((0 until d.length()).map { d.getInt(it) }.toSet(), s.getInt("start"), s.getInt("end"), s.optBoolean("enabled", true), s.optString("name", ""), s.optBoolean("bedtime", false))
@@ -53,6 +53,22 @@ object Guard {
     fun usageGranted(c: Context): Boolean {
         val ops = c.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         return ops.checkOpNoThrow("android:get_usage_stats", Process.myUid(), c.packageName) == AppOpsManager.MODE_ALLOWED
+    }
+
+    /** Text under the countdown on the block screen. */
+    fun subText(c: Config, now: Long): String {
+        if (focusActive(c, now)) {
+            if (!c.focusRunning) return "paused"
+            val s = ((c.endAt - now) / 1000).toInt().coerceAtLeast(0)
+            return "%02d:%02d left".format(s / 60, s % 60)
+        }
+        val sc = activeSchedule(c) ?: return ""
+        return "until %02d:%02d".format(sc.end / 60, sc.end % 60)
+    }
+
+    fun progress(c: Config, now: Long): Float {
+        if (!focusActive(c, now) || !c.focusRunning || c.totalSec <= 0) return 1f
+        return (((c.endAt - now) / 1000f) / c.totalSec).coerceIn(0f, 1f)
     }
 
     /** A session counts as active while it runs, and while it is paused part-way through. */
