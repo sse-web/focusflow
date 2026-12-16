@@ -8,8 +8,9 @@ Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, SSE_CLIENT
 ## Server (token-proxy/)
 One small Node server with no dependencies. It does two jobs:
 1. **Sign-in:** holds the client secret and exchanges sign-in codes for tokens. Needs CLIENT_ID and CLIENT_SECRET.
-2. **Cloud sync (optional):** `POST /sync` merges the signed-in user's data, `DELETE /sync` erases it.
-   Needs a Redis database: create a free one at upstash.com and set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.
+2. **Friends and groups (optional):** `POST /social/*` (friend codes, weekly leaderboard stats, group focus rooms, report and block). Uses the same database as sync.
+3. **Cloud sync (optional):** `POST /sync` merges the signed-in user's data, `DELETE /sync` erases it.
+   Sync and friends need a Redis database: create a free one at upstash.com and set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.
    Without them the server still handles sign-in and the app shows "The sync server has no database set up yet."
 
 Deploy it (Render, Railway, Fly...) and put its public URL in the TOKEN_PROXY_URL secret. The app finds the sync

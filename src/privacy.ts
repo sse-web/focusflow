@@ -1,7 +1,7 @@
 export const POLICY_SECTIONS: { h: string; p: string }[] = [
   {
     "h": "What FocusFlow stores",
-    "p": "Your tasks, notes, flashcards, exams, subjects, focus sessions, goals, Shield rules and settings are stored on your phone. Shield also keeps a short log of which apps it blocked and when (the last 600 events) so it can show you usage insights. This log stays on your phone. FocusFlow does not upload any of this unless you turn on Cloud sync (see below)."
+    "p": "Your tasks, notes, flashcards, exams, subjects, focus sessions, goals, Shield rules and settings are stored on your phone. Shield also keeps a short log of which apps it blocked and when (the last 600 events) so it can show you usage insights. This log stays on your phone. FocusFlow does not upload any of this unless you turn on Cloud sync or join Friends (see below)."
   },
   {
     "h": "Signing in (optional)",
@@ -10,6 +10,10 @@ export const POLICY_SECTIONS: { h: string; p: string }[] = [
   {
     "h": "Cloud sync (optional, off by default)",
     "p": "If you sign in and turn on Cloud sync in Settings, FocusFlow keeps a copy of your tasks, notes, flashcards, focus sessions, subjects, exams, weekly goals and preferences on a server run by the developer, so you can restore them on a new phone and keep two phones in step. Data is sent over HTTPS. It is stored under an identifier made from your SSE Account, and the developer's service checks your sign-in token with SSE before reading or writing it. Shield rules, the list of apps you block and the block log are never uploaded. If you edit the same item on two phones, the newest edit is kept. You can turn sync off at any time. Delete cloud data in Settings removes your copy from the server. Your data on the phone is not affected."
+  },
+  {
+    "h": "Friends and groups (optional)",
+    "p": "Friends and group focus only work if you sign in and choose to join. When you join, FocusFlow stores on the developer's server a display name you choose, a friend code, and a few numbers about your activity: focus minutes this week and today, your streak, your level, your number of trees, and which of the last 30 days you focused. Friends you accept can see your display name and these numbers. A group room shows its members' display names and whether each is waiting, focusing or finished, and a room is deleted after 8 hours. Your level, achievements and garden are worked out on your phone from your sessions and tasks. In the app you can remove friends, block people and report them. Reports include the reported person and your reason, are kept for up to 90 days, and several reports from different people hide a user from others. Leave friends and delete my profile removes your name, friend code and shared numbers from the server."
   },
   {
     "h": "Permissions and why they are needed",

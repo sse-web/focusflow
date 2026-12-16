@@ -3,14 +3,18 @@
 //                        and forwards it to the SSE token endpoint, so the secret never ships in the app.
 // 2) POST /sync        : merges the signed-in user's records "newest edit wins" and returns what changed (see sync.js).
 // 3) DELETE /sync      : deletes everything stored for the signed-in user.
+// 4) POST /social/*    : friends, leaderboard stats, group focus rooms, report/block (see social.js).
 // Sync needs a database: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Without them, only sign-in works.
 const http = require("http");
 const { createStore } = require("./storage");
 const { sync } = require("./sync");
+const { createSocial } = require("./social");
 const { CLIENT_ID, CLIENT_SECRET, PORT = 3000 } = process.env;
 const TOKEN_URL = process.env.TOKEN_URL || "https://sse-account.vercel.app/api/auth/oauth2/token";
 const USERINFO_URL = process.env.USERINFO_URL || "https://sse-account.vercel.app/api/auth/oauth2/userinfo";
 const store = createStore(process.env);
+const social = store ? createSocial(store) : null;
+const crypto = require("crypto");
 
 if (!CLIENT_ID || !CLIENT_SECRET) { console.error("Set CLIENT_ID and CLIENT_SECRET"); process.exit(1); }
 
@@ -68,8 +72,25 @@ async function handleSync(req, res) {
   } catch { return send(res, 502, { error: "storage_failed" }); }
 }
 
+async function handleSocial(req, res, action) {
+  if (!social) return send(res, 501, { error: "sync_not_configured" });
+  if (req.method !== "POST") return send(res, 405, { error: "method_not_allowed" });
+  const uid = await userOf(req);
+  if (!uid) return send(res, 401, { error: "unauthorized" });
+  if (limited(uid)) return send(res, 429, { error: "rate_limited" });
+  const raw = await readBody(req, 20000);
+  if (raw === null) return send(res, 413, { error: "too_large" });
+  let body; try { body = JSON.parse(raw || "{}"); } catch { return send(res, 400, { error: "invalid_json" }); }
+  try {
+    const pid = crypto.createHash("sha256").update("pid:" + uid).digest("hex").slice(0, 24);
+    const out = await social(pid, action, body);
+    return send(res, out.status, out.body);
+  } catch { return send(res, 502, { error: "storage_failed" }); }
+}
+
 http.createServer(async (req, res) => {
   const path = (req.url || "/").split("?")[0];
+  if (path.startsWith("/social/")) return handleSocial(req, res, path.slice(8));
   if (path === "/sync") return handleSync(req, res);
   if (req.method === "GET") return send(res, 200, { ok: true, sync: !!store });
   if (req.method !== "POST") return send(res, 405, { error: "method_not_allowed" });

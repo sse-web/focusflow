@@ -16,6 +16,17 @@ function memoryStore() {
     async all(uid) { return [...u(uid).map.entries()]; },
     async count(uid) { return u(uid).map.size; },
     async clear(uid) { users.delete(keyOf(uid)); },
+    ...memoryKv(),
+  };
+}
+
+// Small key-value documents (used by the social features). Values are JSON strings; ttl is in seconds.
+function memoryKv() {
+  const kv = new Map();
+  return {
+    async kvGet(k) { const e = kv.get(k); if (!e) return null; if (e.exp && e.exp < Date.now()) { kv.delete(k); return null; } return e.v; },
+    async kvSet(k, v, ttl) { kv.set(k, { v, exp: ttl ? Date.now() + ttl * 1000 : 0 }); },
+    async kvDel(k) { kv.delete(k); },
   };
 }
 
@@ -39,6 +50,9 @@ function upstashStore(url, token) {
     },
     async count(uid) { return Number(await run(["HLEN", keyOf(uid)])); },
     async clear(uid) { await run(["DEL", keyOf(uid), keyOf(uid) + ":rev"]); },
+    async kvGet(k) { return (await run(["GET", "ffs:" + k])) ?? null; },
+    async kvSet(k, v, ttl) { await run(ttl ? ["SET", "ffs:" + k, v, "EX", ttl] : ["SET", "ffs:" + k, v]); },
+    async kvDel(k) { await run(["DEL", "ffs:" + k]); },
   };
 }
 

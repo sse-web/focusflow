@@ -22,6 +22,9 @@ import { startWidgetSync } from './src/widgetSync';
 import { startSoundSync } from './src/sounds';
 import { startReminderSync } from './src/reminders';
 import { startSync } from './src/sync';
+import { startSocial } from './src/social';
+import { startProgressWatch } from './src/progressStore';
+import AchievementToast from './src/components/AchievementToast';
 import { loadSession } from './src/auth';
 import { FocusGuard } from './modules/focus-guard';
 import TasksScreen from './src/screens/TasksScreen';
@@ -60,6 +63,8 @@ export default function App() {
     const stopSound = startSoundSync();
     const stopReminders = startReminderSync();
     const stopCloud = startSync();
+    const stopSocial = startSocial();
+    const stopProgress = startProgressWatch();
     // The block screen's "Need it? Unlock" link opens the app at .../widget/unlock?pkg=...&app=...
     const onUrl = (url: string | null) => {
       if (!url || !url.includes('/unlock')) return;
@@ -69,7 +74,7 @@ export default function App() {
     void Linking.getInitialURL().then(onUrl);
     const urlSub = Linking.addEventListener('url', (e) => onUrl(e.url));
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
-    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); urlSub.remove(); };
+    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopSocial(); stopProgress(); urlSub.remove(); };
   }, []);
 
   if (!hydrated) return null;
@@ -108,6 +113,7 @@ export default function App() {
           <Tab.Screen name="Analytics" component={AnalyticsScreen} options={{ title: tr('tab.analytics') }} />
         </Tab.Navigator>
         <UnlockSheet />
+        <AchievementToast />
         {reportOpen ? <ReportSheet onClose={() => useUi.getState().hideReport()} /> : null}
       </NavigationContainer>
     </SafeAreaProvider>

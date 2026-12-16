@@ -6,6 +6,10 @@ import { useAuth } from '../auth';
 import AccountSheet from '../components/AccountSheet';
 import SettingsSheet from '../components/SettingsSheet';
 import ExamsSheet from '../components/ExamsSheet';
+import ProgressSheet from '../components/ProgressSheet';
+import SocialSheet from '../components/SocialSheet';
+import { useProgressInfo } from '../progressStore';
+import { addDaysTo, mondayOf } from '../plan';
 import { examPlan } from '../plan';
 import { fmtMin } from '../report';
 import { useStudy } from '../study';
@@ -29,6 +33,9 @@ export default function HomeScreen() {
   const tr = useT();
   const [settings, setSettings] = useState(false);
   const [exams, setExams] = useState(false);
+  const [progress, setProgress] = useState(false);
+  const [friends, setFriends] = useState(false);
+  const { info: lvl } = useProgressInfo();
   const examList = useStudy((s) => s.exams);
   const insets = useSafeAreaInsets();
   const nav = useNavigation<any>();
@@ -50,6 +57,10 @@ export default function HomeScreen() {
     const up = examList.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
     return up ? { exam: up, plan: examPlan(up, sessions, today) } : null;
   }, [examList, sessions, today]);
+  const treesWeek = useMemo(() => {
+    const from = mondayOf(today), to = addDaysTo(from, 6);
+    return sessions.filter((s) => { const d = sessionDay(s); return d >= from && d <= to; }).length;
+  }, [sessions, today]);
   const rating = useMemo(() => avgRating(sessions), [sessions]);
   const blocked = blocks[today] ?? 0;
   const top = useMemo(
@@ -147,6 +158,19 @@ export default function HomeScreen() {
         <Ionicons name="chevron-forward" size={18} color={t.muted} />
       </Pressable>
 
+      <View style={styles.duo}>
+        <Pressable onPress={() => setProgress(true)} accessibilityRole="button" style={[styles.mini, card]}>
+          <View style={[styles.lvl, { backgroundColor: t.primarySoft }]}><Text style={{ color: t.primary, fontWeight: '700', fontSize: 18 }}>{lvl.level}</Text></View>
+          <Text style={{ color: t.text, fontWeight: '700', marginTop: 10 }}>{lvl.title}</Text>
+          <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 2 }}>{treesWeek} tree{treesWeek === 1 ? '' : 's'} this week</Text>
+        </Pressable>
+        <Pressable onPress={() => setFriends(true)} accessibilityRole="button" style={[styles.mini, card]}>
+          <View style={[styles.lvl, { backgroundColor: t.primarySoft }]}><Ionicons name="people-outline" size={20} color={t.primary} /></View>
+          <Text style={{ color: t.text, fontWeight: '700', marginTop: 10 }}>Friends</Text>
+          <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 2 }}>Leaderboard and groups</Text>
+        </Pressable>
+      </View>
+
       <View style={styles.secRow}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{tr('home.upnext')}</Text>
         <Pressable onPress={() => nav.navigate('Tasks')} hitSlop={8}><Text style={{ color: t.primary, fontWeight: '600', fontSize: 13.5 }}>{tr('home.seeall')}</Text></Pressable>
@@ -159,6 +183,8 @@ export default function HomeScreen() {
       ) : top.map((x) => <TaskCard key={x.id} task={x} today={today} expanded={false} mini onFocus={() => focus(x.id)} />)}
 
       {sessions.some((s) => sessionDay(s) === today) ? null : <Text style={{ color: t.muted, textAlign: 'center', marginTop: 14, fontSize: 12.5 }}>Finish one session today to keep your streak going.</Text>}
+      {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
+      {friends ? <SocialSheet onClose={() => setFriends(false)} /> : null}
       {exams ? <ExamsSheet onClose={() => setExams(false)} /> : null}
       {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}
       {account ? <AccountSheet onClose={() => setAccount(false)} /> : null}
@@ -175,6 +201,9 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 1 },
   cta: { marginTop: 18, height: 54, borderRadius: R.button - 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   row: { flexDirection: 'row', gap: 10, marginTop: 12, marginBottom: 12 },
+  duo: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  mini: { flex: 1, borderWidth: 1, borderRadius: R.card, padding: 14 },
+  lvl: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   exam: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: R.card, padding: 14, marginTop: 12 },
   examIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   goal: { borderWidth: 1, borderRadius: R.card, padding: 16 },
