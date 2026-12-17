@@ -6,6 +6,7 @@ name: Expo Android
 # Push a tag such as v1.1.0 to publish both on the GitHub Releases page. Other pushes only keep the APKs as build artifacts.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -48,6 +49,9 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npx expo install --fix
+
+      - name: Bundle the languages in locales/
+        run: node scripts/gen-locales.js
 
       - name: Type check
         run: npx tsc --noEmit

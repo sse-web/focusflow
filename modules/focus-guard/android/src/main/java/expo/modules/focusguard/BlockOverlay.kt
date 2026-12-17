@@ -3,6 +3,7 @@ package expo.modules.focusguard
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
@@ -45,6 +46,8 @@ class BlockOverlay(private val ctx: Context, private val accessibility: Boolean 
     private var pillView: TextView? = null
     private var msgView: TextView? = null
     private var unlockView: TextView? = null
+    private var webParams: WindowManager.LayoutParams? = null
+    private var compact = false
     private var curPkg = ""
     private var curApp = ""
     private var ring: RingView? = null
@@ -143,12 +146,69 @@ class BlockOverlay(private val ctx: Context, private val accessibility: Boolean 
         sub = t
         val left = t.endsWith(" left")
         timeView?.text = if (left) t.removeSuffix(" left") else t
-        timeView?.textSize = if (left) 42f else 22f
+        timeView?.textSize = if (compact) (if (left) 32f else 18f) else (if (left) 42f else 22f)
+        timeView?.visibility = if (compact && t.isBlank()) View.GONE else View.VISIBLE
         capView?.text = if (left) "REMAINING" else ""
+        capView?.visibility = if (compact && !left) View.GONE else View.VISIBLE
+    }
+
+    /**
+     * A compact block screen that covers only the web page (the rectangle given), so the browser's own address bar,
+     * tab button and buttons stay usable: the user can close the tab or switch tabs.
+     */
+    fun showWeb(bounds: Rect, host: String, heading: String, message: String, onBack: () -> Unit) {
+        if (root != null) {
+            titleView?.text = "$host is blocked"; pillView?.text = heading; msgView?.text = message
+            updateRegion(bounds)
+            return
+        }
+        compact = true
+        val match = LinearLayout.LayoutParams.MATCH_PARENT
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        fun lp(w: Int, h: Int, top: Int = 0) = LinearLayout.LayoutParams(w, h).apply { topMargin = dp(top) }
+        val col = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(0xFF0B0C12.toInt()); setPadding(dp(24), dp(20), dp(24), dp(20))
+        }
+        pillView = label(heading, 12f, 0xFFC9C6FF.toInt(), true).apply {
+            letterSpacing = 0.08f; setPadding(dp(14), dp(8), dp(14), dp(8)); background = shape(0xFF1A1B26.toInt(), 0xFF2D3039.toInt(), 99)
+        }.also { col.addView(it, lp(wrap, wrap)) }
+        col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
+        col.addView(label("\uD83D\uDD12", 20f, 0xFFFF7377.toInt()).apply { background = shape(0xFF2A1518.toInt(), 0xFF4A2227.toInt(), 14) }, lp(dp(48), dp(48)))
+        titleView = label("$host is blocked", 24f, 0xFFECEEF2.toInt(), true).also { col.addView(it, lp(wrap, wrap, 14)) }
+        msgView = label(message, 15f, 0xFFA0A6B1.toInt()).also { col.addView(it, lp(wrap, wrap, 8)) }
+        timeView = label("", 32f, 0xFFECEEF2.toInt(), true).also { col.addView(it, lp(wrap, wrap, 14)) }
+        capView = label("", 12f, 0xFFA0A6B1.toInt()).apply { letterSpacing = 0.1f }.also { col.addView(it, lp(wrap, wrap, 2)) }
+        col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
+        col.addView(button("Go back", 52, 0xFF8B86FF.toInt(), 0, 0xFF14142B.toInt(), true) { onBack() }, lp(match, dp(52)))
+        col.addView(button("Back to FocusFlow", 48, 0x00000000, 0xFF2D3039.toInt(), 0xFFECEEF2.toInt(), false) {
+            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }, lp(match, dp(48), 10))
+
+        val type = if (accessibility) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        else if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+        val p = WindowManager.LayoutParams(
+            bounds.width(), bounds.height(), type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.OPAQUE
+        )
+        p.gravity = Gravity.TOP or Gravity.START; p.x = bounds.left; p.y = bounds.top
+        try { wm.addView(col, p); root = col; webParams = p; setSub(sub) } catch (e: Exception) { compact = false }
+    }
+
+    /** Follows the page area when the browser moves or resizes it. */
+    fun updateRegion(bounds: Rect) {
+        val p = webParams ?: return
+        val v = root ?: return
+        if (p.x == bounds.left && p.y == bounds.top && p.width == bounds.width() && p.height == bounds.height()) return
+        p.x = bounds.left; p.y = bounds.top; p.width = bounds.width(); p.height = bounds.height()
+        try { wm.updateViewLayout(v, p) } catch (_: Exception) {}
     }
 
     fun hide() {
         root?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         root = null; titleView = null; timeView = null; capView = null; ring = null; pillView = null; msgView = null; unlockView = null
+        webParams = null; compact = false
     }
 }

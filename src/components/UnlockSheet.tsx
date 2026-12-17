@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FocusGuard } from '../../modules/focus-guard';
 import { useBlockEvents } from '../insights';
@@ -13,6 +14,7 @@ const WAIT = 10;
 /** Opened from the block screen's "Need it? Unlock" link. Adds a small delay or a typed phrase before letting an app through. */
 export default function UnlockSheet() {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const target = useUnlock((s) => s.target);
   const close = useUnlock((s) => s.close);
   const sh = useShield();
@@ -45,7 +47,7 @@ export default function UnlockSheet() {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close}>
       <View style={styles.scrim}>
-        <View style={[styles.sheet, { backgroundColor: t.bg }]}>
+        <View style={[styles.sheet, { backgroundColor: t.bg, paddingBottom: 24 + insets.bottom }]}>
           <Text style={{ color: t.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 }}>Unlock {target.app}?</Text>
           {tries > 0 ? <Text style={{ color: t.muted, marginTop: 6 }}>You have tried to open it {tries} time{tries === 1 ? '' : 's'} today.</Text> : null}
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FocusGuard } from '../../modules/focus-guard';
+import { useT } from '../i18n';
 import { SITE_PRESETS, useShield } from '../shield';
 import { R, useTheme } from '../theme';
 import Chip from './Chip';
@@ -12,9 +13,10 @@ export function cleanDomain(raw: string): string | null {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) ? s : null;
 }
 
-/** Full edition: block websites in supported browsers. Needs the Accessibility service, which the user turns on in system settings. */
-export default function WebBlockSection({ locked }: { locked: boolean }) {
+/** Full edition: block websites in supported browsers, and 18+ content. Needs the Accessibility service, which the user turns on in system settings. */
+export default function WebBlockSection({ locked, focusLocked }: { locked: boolean; focusLocked: boolean }) {
   const t = useTheme();
+  const tr = useT();
   const sh = useShield();
   const [on, setOn] = useState(FocusGuard.hasAccessibility());
   const [text, setText] = useState('');
@@ -35,34 +37,37 @@ export default function WebBlockSection({ locked }: { locked: boolean }) {
   const custom = sh.sites.filter((d) => !presetDomains.has(d));
   const add = () => {
     const d = cleanDomain(text);
-    if (!d) { setErr('Enter a website such as example.com'); return; }
+    if (!d) { setErr(tr('web.err')); return; }
     sh.update({ sites: [...new Set([...sh.sites, d])] }); setText(''); setErr('');
   };
 
   return (
     <View>
-      <Text style={[styles.label, { color: t.muted }]}>Blocked websites</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{tr('web.title')}</Text>
       {!on ? (
         <View style={[styles.box, card]}>
-          <View style={styles.head}><Ionicons name="globe-outline" size={22} color={t.primary} /><Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>Block websites</Text></View>
-          <Text style={[muted, { marginTop: 8 }]}>
-            To block websites, FocusFlow uses Android's Accessibility service. It reads only the address bar of supported browsers (Chrome, Firefox, Edge, Brave, Opera, Samsung Internet, DuckDuckGo, Vivaldi, Kiwi) to check the site name, and only while Shield is active. It never records, stores or sends what you browse, and it does not read other apps, passwords or messages.
-          </Text>
+          <View style={styles.head}><Ionicons name="globe-outline" size={22} color={t.primary} /><Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>{tr('web.enable.t')}</Text></View>
+          <Text style={[muted, { marginTop: 8 }]}>{tr('web.enable.b')}</Text>
           <Pressable onPress={() => FocusGuard.openAccessibilitySettings()} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primary }]}>
-            <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 15.5 }}>Open Accessibility settings</Text>
+            <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 15.5 }}>{tr('web.open')}</Text>
           </Pressable>
-          <Text style={[muted, { marginTop: 12 }]}>Find FocusFlow under Installed apps (or Downloaded apps) and turn it on.</Text>
-          <Text style={[muted, { marginTop: 8 }]}>
-            If the switch is greyed out with "Restricted setting": open App info, tap the three dots at the top right, choose Allow restricted settings, then try again.
-          </Text>
-          <Pressable onPress={() => { void Linking.openSettings(); }} style={[styles.soft, { backgroundColor: t.primarySoft }]}><Text style={{ color: t.primary, fontWeight: '700' }}>Open App info</Text></Pressable>
+          <Text style={[muted, { marginTop: 12 }]}>{tr('web.find')}</Text>
+          <Text style={[muted, { marginTop: 8 }]}>{tr('web.restricted')}</Text>
+          <Pressable onPress={() => { void Linking.openSettings(); }} style={[styles.soft, { backgroundColor: t.primarySoft }]}><Text style={{ color: t.primary, fontWeight: '700' }}>{tr('web.appinfo')}</Text></Pressable>
         </View>
       ) : (
         <>
           <View style={styles.line}>
             <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={{ color: t.text }}>Block these websites</Text>
-              <Text style={muted}>Blocked during focus sessions, schedules and bedtime, in supported browsers.</Text>
+              <Text style={{ color: t.text }}>{tr('adult.t')}</Text>
+              <Text style={muted}>{tr('adult.d')}</Text>
+            </View>
+            <Switch value={sh.adultOn} onValueChange={(v) => sh.update({ adultOn: v })} disabled={focusLocked} trackColor={{ true: t.primary }} />
+          </View>
+          <View style={[styles.line, { marginTop: 6 }]}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={{ color: t.text }}>{tr('web.block')}</Text>
+              <Text style={muted}>{tr('web.block.d')}</Text>
             </View>
             <Switch value={sh.webOn} onValueChange={(v) => sh.update({ webOn: v })} disabled={locked} trackColor={{ true: t.primary }} />
           </View>
@@ -71,14 +76,12 @@ export default function WebBlockSection({ locked }: { locked: boolean }) {
           </View>
           {custom.length > 0 ? <View style={[styles.wrap, { marginTop: 4 }]}>{custom.map((d) => <Chip key={d} label={`${d}  ✕`} selected disabled={locked} onPress={() => sh.update({ sites: sh.sites.filter((x) => x !== d) })} />)}</View> : null}
           <View style={styles.addRow}>
-            <TextInput value={text} onChangeText={(v) => { setText(v); setErr(''); }} onSubmitEditing={add} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="Add a website, e.g. example.com"
+            <TextInput value={text} onChangeText={(v) => { setText(v); setErr(''); }} onSubmitEditing={add} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder={tr('web.add.ph')}
               placeholderTextColor={t.muted} style={[styles.input, { backgroundColor: t.card, borderColor: t.border, color: t.text }]} />
-            <Pressable onPress={add} disabled={locked} accessibilityRole="button" style={[styles.addBtn, { backgroundColor: t.primarySoft, opacity: locked ? 0.5 : 1 }]}><Text style={{ color: t.primary, fontWeight: '700' }}>Add</Text></Pressable>
+            <Pressable onPress={add} disabled={locked} accessibilityRole="button" style={[styles.addBtn, { backgroundColor: t.primarySoft, opacity: locked ? 0.5 : 1 }]}><Text style={{ color: t.primary, fontWeight: '700' }}>{tr('web.add')}</Text></Pressable>
           </View>
           {err ? <Text style={{ color: t.danger, marginTop: 6 }}>{err}</Text> : null}
-          <Text style={[muted, { marginTop: 10 }]}>
-            Only the browsers listed above are covered. To stop someone switching to another browser, add that browser to your blocked apps. Websites are blocked in whole, with no unlock option.
-          </Text>
+          <Text style={[muted, { marginTop: 10 }]}>{tr('web.note')}</Text>
         </>
       )}
     </View>

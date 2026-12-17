@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Pressable } from 'react-native';
 import * as Linking from 'expo-linking';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -25,6 +25,7 @@ import { startSync } from './src/sync';
 import { startSocial } from './src/social';
 import { startProgressWatch } from './src/progressStore';
 import AchievementToast from './src/components/AchievementToast';
+import StatusBarCover from './src/components/StatusBarCover';
 import { loadSession } from './src/auth';
 import { FocusGuard } from './modules/focus-guard';
 import TasksScreen from './src/screens/TasksScreen';
@@ -103,6 +104,11 @@ export default function App() {
             tabBarInactiveTintColor: t.muted,
             tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.border },
             tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+            // A plain press target: the default one draws a ripple that spreads down under the navigation bar.
+            tabBarButton: (p: any) => (
+              <Pressable accessibilityRole="button" accessibilityState={p.accessibilityState} accessibilityLabel={p.accessibilityLabel ?? p['aria-label']}
+                testID={p.testID} onPress={p.onPress} onLongPress={p.onLongPress} style={p.style}>{p.children}</Pressable>
+            ),
             tabBarIcon: ({ color, size, focused }) => <Ionicons name={(focused ? ICONS[route.name] : `${ICONS[route.name]}-outline`) as IconName} size={size} color={color} />,
           })}
         >
@@ -113,6 +119,7 @@ export default function App() {
           <Tab.Screen name="Analytics" component={AnalyticsScreen} options={{ title: tr('tab.analytics') }} />
         </Tab.Navigator>
         <UnlockSheet />
+        <StatusBarCover />
         <AchievementToast />
         {reportOpen ? <ReportSheet onClose={() => useUi.getState().hideReport()} /> : null}
       </NavigationContainer>

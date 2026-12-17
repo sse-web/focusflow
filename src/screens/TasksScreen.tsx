@@ -64,7 +64,7 @@ export default function TasksScreen() {
       <Text style={[styles.title, { color: t.text }]}>Tasks</Text>
       <View style={styles.quick}>
         <TextInput
-          value={quick} onChangeText={setQuick} onSubmitEditing={submit} returnKeyType="done"
+          value={quick} onChangeText={setQuick} onSubmitEditing={submit} returnKeyType="done" blurOnSubmit={false}
           placeholder="Add a task and press Enter…" placeholderTextColor={t.muted} maxLength={120}
           style={[styles.input, { backgroundColor: t.card, borderColor: t.border, color: t.text }]}
         />

@@ -14,7 +14,8 @@ import InsightsSheet from '../components/InsightsSheet';
 import WebBlockSection from '../components/WebBlockSection';
 import { isFull } from '../edition';
 import Chip from '../components/Chip';
-import AppPicker from '../components/AppPicker';
+import AppsSheet from '../components/AppsSheet';
+import { useT } from '../i18n';
 import ScheduleEditor, { dayLabel, hm } from '../components/ScheduleEditor';
 
 export default function ShieldScreen() {
@@ -25,6 +26,7 @@ export default function ShieldScreen() {
   const locked = sh.strict && focusActive(timer);
   const [usage, setUsage] = useState(FocusGuard.hasUsageAccess());
   const [overlay, setOverlay] = useState(FocusGuard.hasOverlayPermission());
+  const tr = useT();
   const [picker, setPicker] = useState<'allow' | 'block' | null>(null);
   const [editing, setEditing] = useState<{ s: Schedule | null } | null>(null);
   const ready = usage && overlay;
@@ -174,7 +176,8 @@ export default function ShieldScreen() {
       ))}
       <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>Add schedule</Text></Pressable>
 
-      {isFull && FocusGuard.available ? <WebBlockSection locked={locked} /> : null}
+      {isFull && FocusGuard.available ? <WebBlockSection locked={locked} focusLocked={locked} /> : null}
+      {!isFull ? <Text style={[muted, { marginTop: 16 }]}>{tr('web.lite')}</Text> : null}
 
       <Text style={[styles.label, { color: t.muted }]}>Bedtime mode</Text>
       <View style={styles.line}>
@@ -197,14 +200,14 @@ export default function ShieldScreen() {
         </>
       ) : null}
 
-      <Text style={[muted, { marginTop: 16 }]}>YouTube Shorts blocking is not included in this build, because it needs the Accessibility permission that Play Protect flags.</Text>
 
       {picker ? (
-        <AppPicker
-          title={picker === 'allow' ? 'Apps allowed during focus' : 'Apps to block'}
-          initial={picker === 'allow' ? sh.allowed : sh.blocked}
+        <AppsSheet
+          title={picker === 'allow' ? tr('apps.allow') : tr('apps.block')}
+          hint={picker === 'allow' ? tr('apps.hint.allow') : tr('apps.hint.block')}
+          selected={picker === 'allow' ? sh.allowed : sh.blocked}
           onClose={() => setPicker(null)}
-          onDone={(sel) => { sh.update(picker === 'allow' ? { allowed: sel } : { blocked: sel }); setPicker(null); }}
+          onChange={(sel) => sh.update(picker === 'allow' ? { allowed: sel } : { blocked: sel })}
         />
       ) : null}
       {insights ? <InsightsSheet events={events} onClose={() => setInsights(false)} /> : null}

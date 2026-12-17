@@ -21,19 +21,10 @@ interface SocialState {
   friends: Friend[]; incoming: { id: string; name: string }[]; group: GroupView | null;
   busy: boolean; error: string | null;
 }
-
-interface SocialPersist {
-  joined: boolean;
-  name: string;
-  code: string;
-  myId: string;
-  groupCode: string | null;
-}
-
 export const useSocial = create<SocialState>()(
-  persist<SocialState, [], [], SocialPersist>(
+  persist(
     () => ({ joined: false, name: '', code: '', myId: '', groupCode: null, friends: [], incoming: [], group: null, busy: false, error: null }),
-    { name: 'focusflow-social', version: 1, storage: createJSONStorage<SocialPersist>(() => AsyncStorage), partialize: (s): SocialPersist => ({ joined: s.joined, name: s.name, code: s.code, myId: s.myId, groupCode: s.groupCode }) }
+    { name: 'focusflow-social', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ joined: s.joined, name: s.name, code: s.code, myId: s.myId, groupCode: s.groupCode }) }
   )
 );
 const set = useSocial.setState;

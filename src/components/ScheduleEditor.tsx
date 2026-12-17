@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import type { Schedule } from '../shield';
@@ -17,6 +18,7 @@ interface Props { initial: Schedule | null; onSave: (s: Schedule) => void; onClo
 
 export default function ScheduleEditor({ initial, onSave, onClose }: Props) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState(initial?.name ?? 'Work hours');
   const [days, setDays] = useState<number[]>(initial?.days ?? [1, 2, 3, 4, 5]);
   const [start, setStart] = useState(initial?.startMin ?? 540);
@@ -31,7 +33,7 @@ export default function ScheduleEditor({ initial, onSave, onClose }: Props) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <View style={[styles.sheet, { backgroundColor: t.bg }]}>
+        <View style={[styles.sheet, { backgroundColor: t.bg, paddingBottom: 24 + insets.bottom }]}>
           <Text style={{ color: t.text, fontSize: 20, fontWeight: '700', marginBottom: 10 }}>{initial ? 'Edit schedule' : 'New schedule'}</Text>
           <TextInput value={name} onChangeText={setName} maxLength={30} placeholder="Name" placeholderTextColor={t.muted}
             style={[styles.input, { backgroundColor: t.card, borderColor: t.border, color: t.text }]} />

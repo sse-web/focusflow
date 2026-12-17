@@ -1,15 +1,15 @@
 export const POLICY_SECTIONS: { h: string; p: string }[] = [
   {
     "h": "What FocusFlow stores",
-    "p": "Your tasks, notes, flashcards, exams, subjects, focus sessions, goals, Shield rules and settings are stored on your phone. Shield also keeps a short log of which apps it blocked and when (the last 600 events) so it can show you usage insights. This log stays on your phone. FocusFlow does not upload any of this unless you turn on Cloud sync or join Friends (see below)."
+    "p": "Your tasks, notes, flashcards, exams, subjects, focus sessions, goals, Shield rules and settings are stored on your phone. Shield also keeps a short log of which apps it blocked and when (the last 600 events) so it can show you usage insights. This log stays on your phone. FocusFlow does not upload any of this unless you sign in, which turns on Cloud sync, or join Friends (see below)."
   },
   {
     "h": "Signing in (optional)",
-    "p": "You can sign in with your SSE Account. Sign-in opens in your browser. FocusFlow keeps the sign-in tokens in your phone's secure storage and shows your name and email. A small service run by the developer completes the sign-in by exchanging the sign-in code for tokens. You can sign out at any time, which removes the tokens from your phone."
+    "p": "You can sign in with your SSE Account. Sign-in opens in your browser. FocusFlow keeps the sign-in tokens in your phone's secure storage and shows your name and email. A small service run by the developer completes the sign-in by exchanging the sign-in code for tokens. Signing in also turns on Cloud sync (see below), which you can switch off in Settings. You can sign out at any time, which removes the tokens from your phone."
   },
   {
-    "h": "Cloud sync (optional, off by default)",
-    "p": "If you sign in and turn on Cloud sync in Settings, FocusFlow keeps a copy of your tasks, notes, flashcards, focus sessions, subjects, exams, weekly goals and preferences on a server run by the developer, so you can restore them on a new phone and keep two phones in step. Data is sent over HTTPS. It is stored under an identifier made from your SSE Account, and the developer's service checks your sign-in token with SSE before reading or writing it. Shield rules, the list of apps you block and the block log are never uploaded. If you edit the same item on two phones, the newest edit is kept. You can turn sync off at any time. Delete cloud data in Settings removes your copy from the server. Your data on the phone is not affected."
+    "h": "Cloud sync (starts when you sign in)",
+    "p": "When you sign in, FocusFlow turns on Cloud sync and keeps a copy of your tasks, notes, flashcards, focus sessions, subjects, exams, weekly goals and preferences on a server run by the developer, so you can restore them on a new phone and keep two phones in step. Data is sent over HTTPS. It is stored under an identifier made from your SSE Account, and the developer's service checks your sign-in token with SSE before reading or writing it. Shield rules, the list of apps you block and the block log are never uploaded. If you edit the same item on two phones, the newest edit is kept. You can turn sync off at any time in Settings. Delete cloud data in Settings removes your copy from the server. Your data on the phone is not affected."
   },
   {
     "h": "Friends and groups (optional)",
@@ -21,7 +21,7 @@ export const POLICY_SECTIONS: { h: string; p: string }[] = [
   },
   {
     "h": "Website blocking (Full edition only)",
-    "p": "The Full edition of FocusFlow can block websites. To do this it uses Android's Accessibility service, which you must turn on yourself in system settings. While Shield is active, the service reads only the address bar of supported browsers (Chrome, Firefox, Edge, Brave, Opera, Samsung Internet, DuckDuckGo, Vivaldi and Kiwi) and compares the site name with the list of websites you chose to block. If it matches, FocusFlow shows the block screen. What the service reads is checked on your phone, is not stored and is never sent anywhere. It does not read other apps, passwords or messages, and it receives events only from those browsers. The Lite edition contains no accessibility service. You can turn the service off at any time in Accessibility settings."
+    "p": "The Full edition of FocusFlow can block websites and 18+ websites, and can cover a blocked app the moment it opens. To do this it uses Android's Accessibility service, which you must turn on yourself in system settings. The service is told when an app's window opens and uses only the app's name, to check it against your list of blocked apps. In supported browsers (Chrome, Firefox, Edge, Brave, Opera, Samsung Internet, DuckDuckGo, Vivaldi and Kiwi) it also reads the address bar, to compare the site name with your list of blocked websites and with words that mark 18+ content. What it reads is checked on your phone, is not stored and is never sent anywhere. It does not read other screens, passwords or messages. Blocked 18+ websites are not written to the usage insights log. The Lite edition contains no accessibility service. You can turn the service off at any time in Accessibility settings."
   },
   {
     "h": "Ads and analytics",

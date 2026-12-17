@@ -37,3 +37,11 @@ The edition is chosen by `FOCUSFLOW_EDITION` (native build, see `plugins/withEdi
 
 To install the Full edition on Android 13 or newer, the Accessibility switch may be greyed out ("Restricted setting").
 Open App info, tap the three dots at the top right, choose Allow restricted settings, then turn the service on.
+
+## Languages
+Each language is one JSON file in `locales/` (`en.json`, `hi.json`, ...). To add a language, add a file there: the build finds it
+and it appears in Settings > Language. See `locales/README.md`. Missing strings fall back to English.
+
+## How blocking works
+- **Both editions:** while a focus session, schedule or bedtime is active, the Shield service checks the open app about five times a second and covers a blocked app with the block screen.
+- **Full edition:** the Accessibility service also tells Shield the moment a window opens, so the block screen appears at once. In supported browsers it covers only the web page, so the tab and address bar still work, and it filters 18+ websites all the time.

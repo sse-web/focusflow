@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +15,7 @@ interface Props { task: Task; isNew: boolean; onClose: () => void; onSave: (t: T
 
 export default function TaskEditor({ task, isNew, onClose, onSave }: Props) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const tags = useStore((s) => s.tags);
   const addTag = useStore((s) => s.addTag);
   const [title, setTitle] = useState(task.title);
@@ -67,7 +69,7 @@ export default function TaskEditor({ task, isNew, onClose, onSave }: Props) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.scrim}>
-        <View style={[styles.sheet, { backgroundColor: t.bg }]}>
+        <View style={[styles.sheet, { backgroundColor: t.bg, paddingBottom: 16 + insets.bottom }]}>
           <View style={styles.head}>
             <Text style={[styles.h, { color: t.text }]}>{isNew ? 'New task' : 'Edit task'}</Text>
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close"><Ionicons name="close" size={24} color={t.muted} /></Pressable>

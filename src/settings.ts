@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LOCALES } from './locales.generated';
 
-export type Lang = 'en' | 'hi';
+export type Lang = string; // a code from locales/, such as 'en' or 'hi'
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type Ambient = 'off' | 'rain' | 'white' | 'brown' | 'waves';
 export interface Preset { f: number; b: number }
@@ -29,12 +30,20 @@ interface Settings {
   removePreset: (p: Preset) => void;
 }
 
+/** The phone's language if the app has it, otherwise English. Only used before the user chooses one. */
+const detectLang = (): string => {
+  try {
+    const l = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
+    return LOCALES[l] ? l : LOCALES[l.split('-')[0]] ? l.split('-')[0] : 'en';
+  } catch { return 'en'; }
+};
+
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n)));
 
 export const useSettings = create<Settings>()(
   persist(
     (set) => ({
-      goalMinutes: 120, lang: 'en', themeMode: 'system', sound: true, vibrate: true, onboarded: false,
+      goalMinutes: 120, lang: detectLang(), themeMode: 'system', sound: true, vibrate: true, onboarded: false,
       presets: [{ f: 25, b: 5 }, { f: 50, b: 10 }],
       reportOn: false, reminderOn: false, reminderH: 18, reminderM: 0, saverOn: false, dnd: false, ambient: 'off',
       setGoal: (goalMinutes) => set({ goalMinutes }),

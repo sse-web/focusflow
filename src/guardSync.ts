@@ -17,6 +17,7 @@ function buildConfig(): string {
     focus: { active: focusActive(tm), running: tm.running, endAt: tm.endAt, total: tm.total },
     unlock: sh.unlockMode,
     sites: isFull && sh.webOn ? sh.sites : [],
+    adult: isFull && sh.adultOn,
     // Bedtime mode is sent as one more nightly schedule, so the native guard needs no extra rules for it.
     schedules: [
       ...sh.schedules.map((s) => ({ days: s.days, start: s.startMin, end: s.endMin, enabled: s.enabled, name: s.name })),

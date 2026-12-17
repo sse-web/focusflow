@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ff_web_guard_description">FocusFlow checks the address bar of supported browsers so it can block the websites you chose while Shield is active. It does not record, store or send what you browse.</string>
+    <string name="ff_web_guard_description">FocusFlow uses this to notice which app opens, so it can block apps at once, and to read the address bar of supported browsers, so it can block the websites you chose and 18+ websites. It does not record, store or send what you do.</string>
 </resources>

@@ -56,8 +56,9 @@ interface Shield {
   unlockMinutes: number;
   unlocks: { p: string; t: number }[];
   webOn: boolean;
+  adultOn: boolean;
   sites: string[];
-  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'sites'>>) => void;
+  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'adultOn' | 'sites'>>) => void;
   upsertSchedule: (s: Schedule) => void;
   removeSchedule: (id: string) => void;
   switchProfile: (id: string) => void;
@@ -85,6 +86,7 @@ export const useShield = create<Shield>()(
       unlockMinutes: 5,
       unlocks: [],
       webOn: true,
+      adultOn: true,
       sites: SITE_PRESETS.flatMap(([, d]) => d),
       update: (p) => set(p),
       upsertSchedule: (s) => set((st) => ({ schedules: st.schedules.some((x) => x.id === s.id) ? st.schedules.map((x) => (x.id === s.id ? s : x)) : [...st.schedules, s] })),
@@ -115,7 +117,7 @@ export const useShield = create<Shield>()(
       partialize: (s) => ({
         enabled: s.enabled, mode: s.mode, blocked: s.blocked, allowed: s.allowed, strict: s.strict, schedules: s.schedules,
         profiles: s.profiles.map((p) => (p.id === s.activeProfileId ? { ...p, ...rules(s) } : p)), activeProfileId: s.activeProfileId,
-        bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks, webOn: s.webOn, sites: s.sites,
+        bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks, webOn: s.webOn, adultOn: s.adultOn, sites: s.sites,
       }),
     }
   )

@@ -29,6 +29,11 @@ class GuardService : Service() {
     private var labelPkg = ""
     private var labelText = ""
     private var stopped = false
+    private var hintPkg = ""
+    private var hintAt = 0L
+    private var lastEventAt = 0L // time of the newest app-switch event seen by poll()
+
+    companion object { @Volatile var instance: GuardService? = null }
 
     private val loop = object : Runnable {
         override fun run() {
@@ -37,11 +42,21 @@ class GuardService : Service() {
         }
     }
 
+    /** Called by the accessibility service the moment an app's window opens, so the block screen needs no waiting for the next poll. */
+    fun hint(pkg: String) {
+        handler.post {
+            if (stopped) return@post
+            hintPkg = pkg; hintAt = System.currentTimeMillis()
+            handler.removeCallbacks(loop); handler.post(loop)
+        }
+    }
+
     override fun onBind(i: Intent?): IBinder? = null
     override fun onStartCommand(i: Intent?, f: Int, id: Int) = START_STICKY
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         startForegroundNow()
         overlay = BlockOverlay(this)
         lastTs = System.currentTimeMillis() - 2 * 3600_000L
@@ -80,7 +95,7 @@ class GuardService : Service() {
             events.getNextEvent(e)
             if (e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
                 val p = e.packageName ?: continue
-                if (p !in ignored) current = p
+                if (p !in ignored) { current = p; lastEventAt = e.timeStamp }
             }
         }
         lastTs = now - 1000
@@ -111,6 +126,8 @@ class GuardService : Service() {
             ignored = Guard.ignored(this); allowed = Guard.alwaysAllowed(this); strictSet = Guard.strictBlocked(this); setsAt = now
         }
         poll()
+        // The accessibility hint is only used while no newer app switch has been reported, so leaving an app is never held back by an old hint.
+        if (hintPkg.isNotEmpty() && now - hintAt < 1500 && hintAt > lastEventAt && hintPkg !in ignored) current = hintPkg
         val busy = Guard.focusActive(cfg, now) || Guard.activeSchedule(cfg, Calendar.getInstance()) != null
         if (busy && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now) && !Guard.isUnlocked(this, current, now)) {
             val was = overlay.visible
@@ -129,10 +146,11 @@ class GuardService : Service() {
             overlay.show(label(current), current, heading, message, canUnlock)
             if (!was) Guard.recordBlock(this, current, label(current))
         } else overlay.hide()
-        return if (busy) 700L else 4000L
+        return if (busy) 200L else 4000L
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         stopped = true
         handler.removeCallbacksAndMessages(null)
         if (::overlay.isInitialized) overlay.hide()

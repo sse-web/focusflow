@@ -8,7 +8,8 @@ import { EDITION } from '../edition';
 import { deleteCloudData, disableSync, enableSync, syncNow, useSync } from '../sync';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
-import { useT } from '../i18n';
+import { LANGUAGES, useT } from '../i18n';
+import LanguageSheet from './LanguageSheet';
 import { useSettings } from '../settings';
 import { useStore } from '../store';
 import { R, useTheme } from '../theme';
@@ -23,7 +24,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
   const tr = useT();
   const st = useSettings();
-  const [page, setPage] = useState<'battery' | 'privacy' | null>(null);
+  const [page, setPage] = useState<'battery' | 'privacy' | 'language' | null>(null);
   const [dndOk, setDndOk] = useState(FocusGuard.hasDndAccess());
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setDndOk(FocusGuard.hasDndAccess()); });
@@ -71,6 +72,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
 
   if (page === 'battery') return <BatteryGuide onClose={() => setPage(null)} />;
   if (page === 'privacy') return <PrivacySheet onClose={() => setPage(null)} />;
+  if (page === 'language') return <LanguageSheet onClose={() => setPage(null)} />;
 
   return (
     <FullSheet title={tr('set.title')} onClose={onClose}>
@@ -81,7 +83,9 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
       />
 
       <Label text={tr('set.language')} />
-      <Segmented items={[{ key: 'en', label: 'English' }, { key: 'hi', label: 'हिन्दी' }]} value={st.lang} onChange={(l) => st.set({ lang: l })} />
+      <View style={[styles.group, card]}>
+        <Row last icon="language-outline" title={LANGUAGES.find((l) => l.code === st.lang)?.name ?? 'English'} desc={tr('set.langChoose')} onPress={() => setPage('language')} />
+      </View>
 
       <Label text={tr('set.alerts')} />
       <View style={[styles.group, card]}>

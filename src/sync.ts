@@ -16,6 +16,7 @@ import type { Exam } from './plan';
  */
 interface SyncStore extends SyncState {
   enabled: boolean;
+  userOff: boolean; // the user turned sync off (or deleted the cloud copy), so signing in must not turn it back on
   accountEmail: string | null;
   lastRev: number;
   lastSyncAt: number | null;
@@ -28,10 +29,10 @@ const EMPTY = { hashes: {}, stamps: {}, pushed: {}, lastRev: 0, lastSyncAt: null
 
 export const useSync = create<SyncStore>()(
   persist(
-    (set) => ({ enabled: false, status: 'idle', error: null, ...EMPTY, reset: () => set({ ...EMPTY, status: 'idle', error: null }) }),
+    (set) => ({ enabled: false, userOff: false, status: 'idle', error: null, ...EMPTY, reset: () => set({ ...EMPTY, status: 'idle', error: null }) }),
     {
       name: 'focusflow-sync', version: 1, storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ enabled: s.enabled, accountEmail: s.accountEmail, lastRev: s.lastRev, lastSyncAt: s.lastSyncAt, hashes: s.hashes, stamps: s.stamps, pushed: s.pushed }),
+      partialize: (s) => ({ enabled: s.enabled, userOff: s.userOff, accountEmail: s.accountEmail, lastRev: s.lastRev, lastSyncAt: s.lastSyncAt, hashes: s.hashes, stamps: s.stamps, pushed: s.pushed }),
     }
   )
 );
@@ -164,7 +165,7 @@ export async function syncNow(): Promise<void> {
     const email = auth.email || '';
     if (s.accountEmail && email && s.accountEmail !== email) {
       useSync.getState().reset();
-      useSync.setState({ enabled: false, status: 'error', error: 'This phone was synced with a different account. Turn sync on again to merge its data into this account.' });
+      useSync.setState({ enabled: false, userOff: true, status: 'error', error: 'This phone was synced with a different account. Turn sync on again to merge its data into this account.' });
       return;
     }
     const first = s.lastRev === 0 && Object.keys(s.pushed).length === 0;
@@ -178,8 +179,15 @@ export async function syncNow(): Promise<void> {
   } finally { running = false; }
 }
 
-export function enableSync() { useSync.setState({ enabled: true, error: null }); void syncNow(); }
-export function disableSync() { useSync.setState({ enabled: false, status: 'idle', error: null }); }
+export function enableSync() { useSync.setState({ enabled: true, userOff: false, error: null }); void syncNow(); }
+export function disableSync() { useSync.setState({ enabled: false, userOff: true, status: 'idle', error: null }); }
+
+/** Signing in turns sync on, unless the user switched it off before. */
+function autoEnable() {
+  const s = useSync.getState();
+  if (!authConfigured || !useSync.persist.hasHydrated() || !useAuth.getState().profile || s.enabled || s.userOff) return;
+  enableSync();
+}
 
 /** Removes this account's copy from the server and switches sync off. The data on this phone stays. */
 export async function deleteCloudData(): Promise<string | null> {
@@ -188,7 +196,7 @@ export async function deleteCloudData(): Promise<string | null> {
     if (!token) return 'Sign in again first.';
     await call(token, 'DELETE');
     useSync.getState().reset();
-    useSync.setState({ enabled: false });
+    useSync.setState({ enabled: false, userOff: true });
     return null;
   } catch (e) { return (e as Error).message; }
 }
@@ -207,9 +215,10 @@ export function startSync(): () => void {
   const subs = [useStore.subscribe(onChange), useStudy.subscribe(onChange), useSettings.subscribe(onChange)];
   const app = AppState.addEventListener('change', (st) => { if (st === 'active') void syncNow(); });
   const every = setInterval(() => { void syncNow(); }, 5 * 60 * 1000);
-  const first = setTimeout(() => { void syncNow(); }, 3000);
-  const auth = useAuth.subscribe((s, p) => { if (s.profile && !p.profile) void syncNow(); });
-  return () => { subs.forEach((u) => u()); app.remove(); clearInterval(every); clearTimeout(first); auth(); if (stampTimer) clearTimeout(stampTimer); if (syncTimer) clearTimeout(syncTimer); };
+  const first = setTimeout(() => { autoEnable(); void syncNow(); }, 3000);
+  const hydrated = useSync.persist.onFinishHydration(() => setTimeout(autoEnable, 500));
+  const auth = useAuth.subscribe((s, p) => { if (s.profile && !p.profile) { autoEnable(); void syncNow(); } });
+  return () => { subs.forEach((u) => u()); app.remove(); clearInterval(every); clearTimeout(first); hydrated(); auth(); if (stampTimer) clearTimeout(stampTimer); if (syncTimer) clearTimeout(syncTimer); };
 }
 
 export { TOMB };
