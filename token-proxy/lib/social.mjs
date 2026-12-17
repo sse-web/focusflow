@@ -1,7 +1,7 @@
 // Social features: friend codes, friends' weekly stats, group focus rooms, and basic moderation (report, block, delete).
 // Everything is opt-in: a user only exists here after they join and choose a display name.
 // Documents (JSON in the key-value store):  u:{pid} user,  c:{code} friend code -> pid,  g:{code} group room,  r:{id} report.
-const crypto = require("crypto");
+import crypto from "node:crypto";
 
 const pidOf = (uid) => crypto.createHash("sha256").update("pid:" + uid).digest("hex").slice(0, 24); // the SSE user id is never stored
 const CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0, O, 1, I or L, which are easy to mix up
@@ -188,4 +188,4 @@ function createSocial(store) {
   };
 }
 
-module.exports = { createSocial };
+export { createSocial };

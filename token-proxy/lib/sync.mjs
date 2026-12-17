@@ -56,4 +56,4 @@ async function sync(store, uid, body) {
   return { status: 200, body: { rev: await store.getRev(uid), records: [...out.values()] } };
 }
 
-module.exports = { sync };
+export { sync };
