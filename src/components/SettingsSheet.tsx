@@ -10,6 +10,8 @@ import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import { LANGUAGES, useT } from '../i18n';
 import LanguageSheet from './LanguageSheet';
+import UpdateSheet from './UpdateSheet';
+import { useUpdate } from '../updates';
 import { useSettings } from '../settings';
 import { useStore } from '../store';
 import { R, useTheme } from '../theme';
@@ -24,7 +26,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
   const tr = useT();
   const st = useSettings();
-  const [page, setPage] = useState<'battery' | 'privacy' | 'language' | null>(null);
+  const [page, setPage] = useState<'battery' | 'privacy' | 'language' | 'updates' | null>(null);
   const [dndOk, setDndOk] = useState(FocusGuard.hasDndAccess());
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setDndOk(FocusGuard.hasDndAccess()); });
@@ -32,6 +34,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   }, []);
 
   const profile = useAuth((s) => s.profile);
+  const upd = useUpdate();
   const sync = useSync();
   const syncText = sync.status === 'syncing' ? 'Syncing…' : sync.status === 'error' ? (sync.error ?? 'Could not sync.')
     : sync.lastSyncAt ? `Synced ${Math.max(0, Math.round((Date.now() - sync.lastSyncAt) / 60000)) < 1 ? 'just now' : `${Math.round((Date.now() - sync.lastSyncAt) / 60000)} min ago`}` : 'Not synced yet';
@@ -73,6 +76,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   if (page === 'battery') return <BatteryGuide onClose={() => setPage(null)} />;
   if (page === 'privacy') return <PrivacySheet onClose={() => setPage(null)} />;
   if (page === 'language') return <LanguageSheet onClose={() => setPage(null)} />;
+  if (page === 'updates') return <UpdateSheet onClose={() => setPage(null)} />;
 
   return (
     <FullSheet title={tr('set.title')} onClose={onClose}>
@@ -141,6 +145,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
 
       <Label text={tr('set.help')} />
       <View style={[styles.group, card]}>
+        <Row icon="cloud-download-outline" title={tr('upd.title')} desc={upd.latest && ['available', 'downloading', 'ready'].includes(upd.status) ? `${tr('upd.banner.available')}: ${upd.latest.version}` : `${tr('upd.version').replace('{v}', upd.installed?.versionName ?? Constants.expoConfig?.version ?? '')} · ${EDITION === 'full' ? 'Full' : 'Lite'}`} onPress={() => setPage('updates')} />
         <Row icon="battery-charging-outline" title={tr('set.battery')} desc={tr('set.batteryDesc')} onPress={() => setPage('battery')} />
         <Row icon="document-text-outline" title={tr('set.privacy')} onPress={() => setPage('privacy')} />
         <Row icon="play-circle-outline" title={tr('set.replay')} onPress={() => { st.set({ onboarded: false }); onClose(); }} />

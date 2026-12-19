@@ -23,7 +23,7 @@ interface SocialState {
 }
 export const useSocial = create<SocialState>()(
   persist(
-    (): SocialState => ({ joined: false, name: '', code: '', myId: '', groupCode: null, friends: [], incoming: [], group: null, busy: false, error: null }),
+    () => ({ joined: false, name: '', code: '', myId: '', groupCode: null, friends: [], incoming: [], group: null, busy: false, error: null }),
     { name: 'focusflow-social', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ joined: s.joined, name: s.name, code: s.code, myId: s.myId, groupCode: s.groupCode }) }
   )
 );

@@ -45,3 +45,10 @@ and it appears in Settings > Language. See `locales/README.md`. Missing strings 
 ## How blocking works
 - **Both editions:** while a focus session, schedule or bedtime is active, the Shield service checks the open app about five times a second and covers a blocked app with the block screen.
 - **Full edition:** the Accessibility service also tells Shield the moment a window opens, so the block screen appears at once. In supported browsers it covers only the web page, so the tab and address bar still work, and it filters 18+ websites all the time.
+
+## In-app updates
+The app updates itself from the SSE APK website with small patches. See `docs/UPDATES.md`. Test the tooling with
+`python3 tests/updates/test_updates.py`.
+
+## Sign-in redirect address
+The URL scheme is `sse.world.focusflow`. The SSE account OAuth client must allow the redirect address `sse.world.focusflow:/oauth2redirect`.

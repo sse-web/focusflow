@@ -22,6 +22,7 @@ import { startWidgetSync } from './src/widgetSync';
 import { startSoundSync } from './src/sounds';
 import { startReminderSync } from './src/reminders';
 import { startSync } from './src/sync';
+import { startUpdates } from './src/updates';
 import { startSocial } from './src/social';
 import { startProgressWatch } from './src/progressStore';
 import AchievementToast from './src/components/AchievementToast';
@@ -64,6 +65,7 @@ export default function App() {
     const stopSound = startSoundSync();
     const stopReminders = startReminderSync();
     const stopCloud = startSync();
+    const stopUpdates = startUpdates();
     const stopSocial = startSocial();
     const stopProgress = startProgressWatch();
     // The block screen's "Need it? Unlock" link opens the app at .../widget/unlock?pkg=...&app=...
@@ -75,7 +77,7 @@ export default function App() {
     void Linking.getInitialURL().then(onUrl);
     const urlSub = Linking.addEventListener('url', (e) => onUrl(e.url));
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
-    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopSocial(); stopProgress(); urlSub.remove(); };
+    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopUpdates(); stopSocial(); stopProgress(); urlSub.remove(); };
   }, []);
 
   if (!hydrated) return null;
@@ -92,8 +94,8 @@ export default function App() {
     <SafeAreaProvider>
       <NavigationContainer
         theme={navTheme}
-        // Opened by the home screen widget, e.g. sse.focusflow.app://widget/focus?start=1
-        linking={{ prefixes: ['sse.focusflow.app://widget'], config: { screens: { Home: 'home', Tasks: 'tasks', Focus: 'focus', Shield: 'shield', Analytics: 'analytics' } } }}
+        // Opened by the home screen widget, e.g. sse.world.focusflow://widget/focus?start=1
+        linking={{ prefixes: ['sse.world.focusflow://widget'], config: { screens: { Home: 'home', Tasks: 'tasks', Focus: 'focus', Shield: 'shield', Analytics: 'analytics' } } }}
       >
         <StatusBar style={t.dark ? 'light' : 'dark'} />
         <Tab.Navigator

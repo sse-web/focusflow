@@ -78,7 +78,7 @@ class BlockOverlay(private val ctx: Context, private val accessibility: Boolean 
         }
 
     private fun openUnlock() {
-        val uri = Uri.parse("sse.focusflow.app://widget/unlock?pkg=${Uri.encode(curPkg)}&app=${Uri.encode(curApp)}")
+        val uri = Uri.parse("sse.world.focusflow://widget/unlock?pkg=${Uri.encode(curPkg)}&app=${Uri.encode(curApp)}")
         ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 

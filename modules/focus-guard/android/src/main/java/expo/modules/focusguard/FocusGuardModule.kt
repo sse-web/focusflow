@@ -42,6 +42,19 @@ class FocusGuardModule : Module() {
             ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
 
+        // ---------- in-app updates ----------
+        Function("updateInfo") { Updater.installedInfo(ctx) }
+        AsyncFunction("installedSha") { Updater.installedSha(ctx) }
+        Function("canInstallPackages") { Updater.canInstall(ctx) }
+        Function("openInstallSettings") { open(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) }
+        Function("isMetered") { Updater.isMetered(ctx) }
+        AsyncFunction("prepareUpdate") { plan: String -> Updater.prepare(ctx, plan) }
+        Function("updateProgress") { Updater.progressJson() }
+        Function("cancelUpdate") { Updater.cancel() }
+        Function("installUpdate") { Updater.install(ctx) }
+        Function("updateResult") { Updater.resultJson(ctx) }
+        Function("clearUpdateFiles") { Updater.clearFiles(ctx) }
+
         AsyncFunction("listApps") {
             val pm = ctx.packageManager
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)

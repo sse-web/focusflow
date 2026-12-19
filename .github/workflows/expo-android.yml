@@ -6,6 +6,7 @@ name: Expo Android
 # Push a tag such as v1.1.0 to publish both on the GitHub Releases page. Other pushes only keep the APKs as build artifacts.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -32,6 +33,9 @@ jobs:
       # Read by the app at build time. Works with repository secrets OR variables.
       EXPO_PUBLIC_SSE_CLIENT_ID: ${{ secrets.SSE_CLIENT_ID || vars.SSE_CLIENT_ID }}
       EXPO_PUBLIC_TOKEN_PROXY_URL: ${{ secrets.TOKEN_PROXY_URL || vars.TOKEN_PROXY_URL }}
+      # Where the app looks for updates: the SSE APK website, and this app's slug on it. Leave unset to use the defaults.
+      EXPO_PUBLIC_UPDATE_URL: ${{ vars.UPDATE_URL }}
+      EXPO_PUBLIC_UPDATE_SLUG: ${{ vars.UPDATE_SLUG }}
     steps:
       - uses: actions/checkout@v4
 
@@ -98,14 +102,48 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           pattern: FocusFlow-v*
           path: dist
           merge-multiple: true
-      - run: ls -l dist
+
+      - name: Install bsdiff
+        run: sudo apt-get update && sudo apt-get install -y bsdiff
+
+      - name: Get the last releases (patches are made from these)
+        run: |
+          mkdir -p prev
+          for tag in $(gh release list --limit 8 --json tagName --jq '.[].tagName' | grep -v "^${GITHUB_REF_NAME}$" | head -4); do
+            mkdir -p "prev/$tag"
+            gh release download "$tag" --pattern 'FocusFlow-v*.apk' --pattern 'FocusFlow-update-*.json' --dir "prev/$tag" || true
+          done
+          find prev -type f | sort
+
+      - name: Release notes from the tag message
+        run: |
+          git fetch --tags --force
+          git for-each-ref --format='%(contents)' "refs/tags/${GITHUB_REF_NAME}" > notes.md || true
+          cat notes.md
+
+      - name: Make the patches and update manifests
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          for ed in lite full; do
+            python3 scripts/make-update.py --edition "$ed" --apk "dist/FocusFlow-v${VERSION}-${ed}.apk" \
+              --version "$VERSION" --code "${{ github.run_number }}" --prev prev --out dist --notes-file notes.md --max-patches 3
+          done
+          ls -l dist
+
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: dist/*.apk
+          files: |
+            dist/*.apk
+            dist/*.patch
+            dist/FocusFlow-update-*.json

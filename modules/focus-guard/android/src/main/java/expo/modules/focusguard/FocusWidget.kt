@@ -21,7 +21,7 @@ class FocusWidget : AppWidgetProvider() {
 
     companion object {
         private const val PREFS = "focusflow_widget"
-        private const val BASE = "sse.focusflow.app://widget"
+        private const val BASE = "sse.world.focusflow://widget"
 
         /** Called from JavaScript whenever the timer or stats change. */
         fun save(ctx: Context, json: String) {

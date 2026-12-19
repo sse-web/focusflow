@@ -20,6 +20,17 @@ interface Native {
   grantUnlock(pkg: string, minutes: number): boolean;
   launchApp(pkg: string): void;
   listApps(): Promise<InstalledApp[]>;
+  updateInfo(): string;
+  installedSha(): Promise<string>;
+  canInstallPackages(): boolean;
+  openInstallSettings(): void;
+  isMetered(): boolean;
+  prepareUpdate(plan: string): Promise<string>;
+  updateProgress(): string;
+  cancelUpdate(): void;
+  installUpdate(): void;
+  updateResult(): string;
+  clearUpdateFiles(): void;
 }
 
 let native: Native | null = null;
@@ -45,4 +56,19 @@ export const FocusGuard = {
   launchApp: (pkg: string) => native?.launchApp(pkg),
   getBlockCounts: (): Record<string, number> => { try { return JSON.parse(native?.getBlockCounts() ?? '{}'); } catch { return {}; } },
   listApps: async (): Promise<InstalledApp[]> => (native ? await native.listApps() : []),
+
+  // ---- in-app updates ----
+  updateInfo: (): { versionCode: number; versionName: string; size: number } | null => { try { return native ? JSON.parse(native.updateInfo()) : null; } catch { return null; } },
+  installedSha: async (): Promise<string> => (native ? await native.installedSha() : ''),
+  canInstallPackages: () => native?.canInstallPackages() ?? false,
+  openInstallSettings: () => native?.openInstallSettings(),
+  isMetered: () => native?.isMetered() ?? true,
+  prepareUpdate: async (plan: string): Promise<string> => { if (!native) throw new Error('Updates need the installed app.'); return native.prepareUpdate(plan); },
+  updateProgress: (): { stage: string; done: number; total: number; error: string | null; usedPatch: boolean; patchProblem: string | null; downloaded: number } => {
+    try { return native ? JSON.parse(native.updateProgress()) : { stage: 'idle', done: 0, total: 0, error: null, usedPatch: false, patchProblem: null, downloaded: 0 }; } catch { return { stage: 'idle', done: 0, total: 0, error: null, usedPatch: false, patchProblem: null, downloaded: 0 }; }
+  },
+  cancelUpdate: () => native?.cancelUpdate(),
+  installUpdate: () => native?.installUpdate(),
+  updateResult: (): { state: string; message: string | null } => { try { return native ? JSON.parse(native.updateResult()) : { state: '', message: null }; } catch { return { state: '', message: null }; } },
+  clearUpdateFiles: () => native?.clearUpdateFiles(),
 };

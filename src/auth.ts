@@ -10,7 +10,7 @@ import * as SecureStore from 'expo-secure-store';
 const BASE = 'https://sse-account.vercel.app/api/auth';
 export const CLIENT_ID = process.env.EXPO_PUBLIC_SSE_CLIENT_ID ?? '';
 export const PROXY_URL = process.env.EXPO_PUBLIC_TOKEN_PROXY_URL ?? '';
-export const REDIRECT = 'sse.focusflow.app:/oauth2redirect';
+export const REDIRECT = 'sse.world.focusflow:/oauth2redirect';
 export const SCOPES = ['openid', 'profile', 'email', 'offline_access'];
 export const authConfigured = !!CLIENT_ID && !!PROXY_URL;
 

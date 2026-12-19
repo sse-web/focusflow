@@ -18,6 +18,7 @@ interface Settings {
   onboarded: boolean;
   presets: Preset[];
   reportOn: boolean;
+  autoUpdate: boolean;
   reminderOn: boolean;
   reminderH: number;
   reminderM: number;
@@ -25,7 +26,7 @@ interface Settings {
   dnd: boolean;
   ambient: Ambient;
   setGoal: (m: number) => void;
-  set: (p: Partial<Pick<Settings, 'lang' | 'themeMode' | 'sound' | 'vibrate' | 'onboarded' | 'reportOn' | 'reminderOn' | 'reminderH' | 'reminderM' | 'saverOn' | 'dnd' | 'ambient'>>) => void;
+  set: (p: Partial<Pick<Settings, 'lang' | 'themeMode' | 'sound' | 'vibrate' | 'onboarded' | 'reportOn' | 'autoUpdate' | 'reminderOn' | 'reminderH' | 'reminderM' | 'saverOn' | 'dnd' | 'ambient'>>) => void;
   addPreset: (p: Preset) => void;
   removePreset: (p: Preset) => void;
 }
@@ -45,7 +46,7 @@ export const useSettings = create<Settings>()(
     (set) => ({
       goalMinutes: 120, lang: detectLang(), themeMode: 'system', sound: true, vibrate: true, onboarded: false,
       presets: [{ f: 25, b: 5 }, { f: 50, b: 10 }],
-      reportOn: false, reminderOn: false, reminderH: 18, reminderM: 0, saverOn: false, dnd: false, ambient: 'off',
+      reportOn: false, autoUpdate: true, reminderOn: false, reminderH: 18, reminderM: 0, saverOn: false, dnd: false, ambient: 'off',
       setGoal: (goalMinutes) => set({ goalMinutes }),
       set: (p) => set(p),
       addPreset: (p) => set((s) => {
@@ -57,7 +58,7 @@ export const useSettings = create<Settings>()(
     }),
     {
       name: 'focusflow-settings', version: 1, storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ goalMinutes: s.goalMinutes, lang: s.lang, themeMode: s.themeMode, sound: s.sound, vibrate: s.vibrate, onboarded: s.onboarded, presets: s.presets, reportOn: s.reportOn, reminderOn: s.reminderOn, reminderH: s.reminderH, reminderM: s.reminderM, saverOn: s.saverOn, dnd: s.dnd, ambient: s.ambient }),
+      partialize: (s) => ({ goalMinutes: s.goalMinutes, lang: s.lang, themeMode: s.themeMode, sound: s.sound, vibrate: s.vibrate, onboarded: s.onboarded, presets: s.presets, reportOn: s.reportOn, autoUpdate: s.autoUpdate, reminderOn: s.reminderOn, reminderH: s.reminderH, reminderM: s.reminderM, saverOn: s.saverOn, dnd: s.dnd, ambient: s.ambient }),
     }
   )
 );

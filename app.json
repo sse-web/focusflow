@@ -2,9 +2,9 @@
   "expo": {
     "name": "FocusFlow",
     "slug": "focusflow",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "orientation": "portrait",
-    "scheme": "sse.focusflow.app",
+    "scheme": "sse.world.focusflow",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "sse.focusflow.app",

@@ -6,6 +6,7 @@ import { useAuth } from '../auth';
 import AccountSheet from '../components/AccountSheet';
 import SettingsSheet from '../components/SettingsSheet';
 import ExamsSheet from '../components/ExamsSheet';
+import UpdateSheet, { UpdateBanner } from '../components/UpdateSheet';
 import ProgressSheet from '../components/ProgressSheet';
 import SocialSheet from '../components/SocialSheet';
 import { useProgressInfo } from '../progressStore';
@@ -33,6 +34,7 @@ export default function HomeScreen() {
   const tr = useT();
   const [settings, setSettings] = useState(false);
   const [exams, setExams] = useState(false);
+  const [updates, setUpdates] = useState(false);
   const [progress, setProgress] = useState(false);
   const [friends, setFriends] = useState(false);
   const { info: lvl } = useProgressInfo();
@@ -92,6 +94,8 @@ export default function HomeScreen() {
             : <Ionicons name="person-outline" size={20} color={t.primary} />}
         </Pressable>
       </View>
+
+      <UpdateBanner onPress={() => setUpdates(true)} />
 
       <View style={[styles.hero, card]}>
         <View style={styles.heroRow}>
@@ -185,6 +189,7 @@ export default function HomeScreen() {
       {sessions.some((s) => sessionDay(s) === today) ? null : <Text style={{ color: t.muted, textAlign: 'center', marginTop: 14, fontSize: 12.5 }}>Finish one session today to keep your streak going.</Text>}
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
       {friends ? <SocialSheet onClose={() => setFriends(false)} /> : null}
+      {updates ? <UpdateSheet onClose={() => setUpdates(false)} /> : null}
       {exams ? <ExamsSheet onClose={() => setExams(false)} /> : null}
       {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}
       {account ? <AccountSheet onClose={() => setAccount(false)} /> : null}
