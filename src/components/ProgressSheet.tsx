@@ -16,7 +16,7 @@ export default function ProgressSheet({ onClose }: { onClose: () => void }) {
   const { ctx, done, info } = useProgressInfo();
   const tags = useStore((s) => s.tags);
   const card = { backgroundColor: t.card, borderColor: t.border };
-  const colorOf = (n?: string) => tags.find((x) => x.name === n)?.color ?? t.ok;
+  const colorOf = (n?: string | null) => tags.find((x) => x.name === n)?.color ?? t.ok;
 
   const week = useMemo(() => {
     const from = mondayOf(ctx.today), to = addDaysTo(from, 6);
