@@ -7,7 +7,7 @@ import bz2
 import os
 import sys
 
-import numpy as np
+import numpy as np  # test helper only
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
 from bsdiff40 import offtout  # noqa: E402

@@ -8,5 +8,7 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action == Intent.ACTION_BOOT_COMPLETED) Guard.ensureRunning(c)
+        // Alarms are cleared by a restart and by an app update, so set the countdown wallpaper's alarm again.
+        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == Intent.ACTION_MY_PACKAGE_REPLACED) CountdownWallpaper.schedule(c)
     }
 }

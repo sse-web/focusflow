@@ -38,7 +38,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 't25', title: 'Task master', desc: 'Complete 25 tasks', icon: 'checkbox-outline', target: 25, value: (c) => c.tasks.filter((t) => t.isCompleted).length },
   { id: 't100', title: 'Getting things done', desc: 'Complete 100 tasks', icon: 'list-circle-outline', target: 100, value: (c) => c.tasks.filter((t) => t.isCompleted).length },
   { id: 'g1', title: 'On target', desc: 'Reach your daily goal', icon: 'flag-outline', target: 1, value: (c) => (c.goalMinutes > 0 ? [...dayMinutes(c.sessions).values()].filter((m) => m >= c.goalMinutes).length : 0) },
-  { id: 'e1', title: 'Exam ready', desc: 'Reach the study target for an exam', icon: 'school-outline', target: 1, value: (c) => c.exams.filter((e) => examPlan(e, c.sessions, c.today).done >= e.targetMin).length },
+  { id: 'e1', title: 'Exam ready', desc: 'Reach the study target for an exam', icon: 'school-outline', target: 1, value: (c) => c.exams.filter((e) => (() => { const p = examPlan(e, c.sessions, c.today); return p.done >= p.target; })()).length },
   { id: 'd10', title: 'Deep focus', desc: 'Rate 10 sessions as 5 out of 5', icon: 'eye-outline', target: 10, value: (c) => c.sessions.filter((s) => s.rating === 5).length },
   { id: 'c20', title: 'Card collector', desc: 'Make 20 flashcards', icon: 'albums-outline', target: 20, value: (c) => c.tasks.reduce((a, t) => a + (t.cards?.length ?? 0), 0) },
   { id: 'eb', title: 'Early bird', desc: 'Start a session before 7 am', icon: 'sunny-outline', target: 1, value: (c) => c.sessions.filter((s) => hourOf(s) < 7).length },

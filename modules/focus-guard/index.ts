@@ -20,6 +20,11 @@ interface Native {
   grantUnlock(pkg: string, minutes: number): boolean;
   launchApp(pkg: string): void;
   listApps(): Promise<InstalledApp[]>;
+  importImage(uri: string): Promise<string>;
+  renderCountdownPreview(json: string): Promise<string>;
+  setCountdownWallpaper(json: string): Promise<string>;
+  refreshCountdownWallpaper(json: string): Promise<string>;
+  clearCountdownWallpaper(): void;
   updateInfo(): string;
   installedSha(): Promise<string>;
   canInstallPackages(): boolean;
@@ -56,6 +61,13 @@ export const FocusGuard = {
   launchApp: (pkg: string) => native?.launchApp(pkg),
   getBlockCounts: (): Record<string, number> => { try { return JSON.parse(native?.getBlockCounts() ?? '{}'); } catch { return {}; } },
   listApps: async (): Promise<InstalledApp[]> => (native ? await native.listApps() : []),
+
+  // ---- exam countdown wallpaper ----
+  importImage: async (uri: string): Promise<string> => { if (!native) throw new Error('Needs the installed app.'); return native.importImage(uri); },
+  renderCountdownPreview: async (json: string): Promise<string> => (native ? await native.renderCountdownPreview(json) : ''),
+  setCountdownWallpaper: async (json: string): Promise<string> => (native ? await native.setCountdownWallpaper(json) : 'Needs the installed app.'),
+  refreshCountdownWallpaper: async (json: string): Promise<string> => (native ? await native.refreshCountdownWallpaper(json) : ''),
+  clearCountdownWallpaper: (): void => { native?.clearCountdownWallpaper(); },
 
   // ---- in-app updates ----
   updateInfo: (): { versionCode: number; versionName: string; size: number } | null => { try { return native ? JSON.parse(native.updateInfo()) : null; } catch { return null; } },
