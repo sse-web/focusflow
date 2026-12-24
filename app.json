@@ -2,12 +2,12 @@
   "expo": {
     "name": "FocusFlow",
     "slug": "focusflow",
-    "version": "3.4.0",
+    "version": "3.4.1",
     "orientation": "portrait",
     "scheme": "sse.world.focusflow",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "sse.focusflow.app",
+      "package": "sse.world.focusflow.lite",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "monochromeImage": "./assets/adaptive-icon.png",

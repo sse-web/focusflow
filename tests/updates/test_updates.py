@@ -25,7 +25,7 @@ def fake_apk(version, js_edit=0, dex_edit=0):
     dex = bytearray(rnd(11, 70_000)) + bytearray(b"classes " * 8000)
     for j in range(dex_edit):
         dex[1000 + j * 977] ^= 0x55
-    manifest = f"<manifest versionName='{version}' package='sse.focusflow.app'/>".encode()
+    manifest = f"<manifest versionName='{version}' package='sse.world.focusflow.lite'/>".encode()
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr(zipfile.ZipInfo("AndroidManifest.xml"), manifest)
