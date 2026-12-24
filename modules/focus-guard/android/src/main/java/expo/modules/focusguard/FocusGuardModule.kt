@@ -23,10 +23,8 @@ class FocusGuardModule : Module() {
         Function("openUsageAccessSettings") { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
         Function("openOverlaySettings") { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION) }
 
-        Function("hasAccessibility") {
-            (Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "").contains("expo.modules.focusguard.WebGuardService")
-        }
-        Function("openAccessibilitySettings") { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Function("hasAccessibility") { EditionSupport.hasAccessibility(ctx) }
+        Function("openAccessibilitySettings") { EditionSupport.openAccessibilitySettings(ctx) }
         Function("hasDndAccess") { Dnd.granted(ctx) }
         Function("openDndSettings") { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         Function("setDnd") { on: Boolean -> Dnd.set(ctx, on) }
