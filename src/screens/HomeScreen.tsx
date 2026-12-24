@@ -7,6 +7,7 @@ import AccountSheet from '../components/AccountSheet';
 import SettingsSheet from '../components/SettingsSheet';
 import ExamsSheet from '../components/ExamsSheet';
 import UpdateSheet, { UpdateBanner } from '../components/UpdateSheet';
+import HomeTimer from '../components/HomeTimer';
 import ProgressSheet from '../components/ProgressSheet';
 import SocialSheet from '../components/SocialSheet';
 import { useProgressInfo } from '../progressStore';
@@ -97,19 +98,21 @@ export default function HomeScreen() {
 
       <UpdateBanner onPress={() => setUpdates(true)} />
 
-      <View style={[styles.hero, card]}>
-        <View style={styles.heroRow}>
-          <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={[styles.eyebrow, { color: t.muted }]}>{tr('home.next')}</Text>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', marginTop: 4 }} numberOfLines={1}>{active ? active.title : tr('home.free')}</Text>
+      <HomeTimer>
+        <View style={[styles.hero, card]}>
+          <View style={styles.heroRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={[styles.eyebrow, { color: t.muted }]}>{tr('home.next')}</Text>
+              <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', marginTop: 4 }} numberOfLines={1}>{active ? active.title : tr('home.free')}</Text>
+            </View>
+            <Text style={{ color: t.primary, fontSize: 44, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] }}>{String(focusMin).padStart(2, '0')}:00</Text>
           </View>
-          <Text style={{ color: t.primary, fontSize: 44, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] }}>{String(focusMin).padStart(2, '0')}:00</Text>
+          <Pressable onPress={() => nav.navigate('Focus')} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primary }]}>
+            <Ionicons name="play" size={18} color={t.onPrimary} />
+            <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>{tr('home.start')}</Text>
+          </Pressable>
         </View>
-        <Pressable onPress={() => nav.navigate('Focus')} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primary }]}>
-          <Ionicons name="play" size={18} color={t.onPrimary} />
-          <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>{tr('home.start')}</Text>
-        </Pressable>
-      </View>
+      </HomeTimer>
 
       <View style={styles.row}>
         <Tile value={minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`} label={tr('home.today')} />

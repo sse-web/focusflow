@@ -42,6 +42,13 @@ class FocusGuardModule : Module() {
             ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
 
+        // ---------- exam countdown wallpaper ----------
+        AsyncFunction("importImage") { uri: String -> CountdownWallpaper.importImage(ctx, uri) }
+        AsyncFunction("renderCountdownPreview") { json: String -> CountdownWallpaper.preview(ctx, json) }
+        AsyncFunction("setCountdownWallpaper") { json: String -> CountdownWallpaper.set(ctx, json) }
+        AsyncFunction("refreshCountdownWallpaper") { json: String -> CountdownWallpaper.refresh(ctx, json) }
+        Function("clearCountdownWallpaper") { CountdownWallpaper.clear(ctx) }
+
         // ---------- in-app updates ----------
         Function("updateInfo") { Updater.installedInfo(ctx) }
         AsyncFunction("installedSha") { Updater.installedSha(ctx) }

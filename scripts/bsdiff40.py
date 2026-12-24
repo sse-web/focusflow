@@ -3,15 +3,13 @@ Reader for the standard BSDIFF40 patch format (what the `bsdiff` command writes)
 
 This is the same algorithm as the Kotlin code in modules/focus-guard/.../Updater.kt, written a second time in Python.
 The release workflow uses it to rebuild every new APK from every patch before the patch is published, so a patch that would
-not rebuild the exact APK on a phone never reaches users.
+not rebuild the exact APK on a phone never reaches users. It needs nothing but the Python standard library.
 
 Format: "BSDIFF40", then three 8-byte numbers (length of the control block, length of the diff block, size of the new file),
 then three bzip2 blocks: control triples, diff bytes, extra bytes.
 """
 import bz2
 import hashlib
-
-import numpy as np
 
 
 class PatchError(Exception):
@@ -33,6 +31,22 @@ def offtout(x: int) -> bytes:
     return bytes(out)
 
 
+def add_bytes(a: bytes, b: bytes) -> bytes:
+    """Adds two equal-length byte strings byte by byte, wrapping at 256.
+
+    Done with big integers so no extra package is needed and it stays fast on tens of megabytes. Even-numbered and
+    odd-numbered bytes are added in separate passes, so a carry out of one byte can never reach the next one.
+    """
+    n = len(a)
+    if n == 0:
+        return b""
+    x, y = int.from_bytes(a, "little"), int.from_bytes(b, "little")
+    even = int.from_bytes(b"\xff\x00" * ((n + 1) // 2), "little") & ((1 << (8 * n)) - 1)
+    lo = ((x & even) + (y & even)) & even
+    hi = ((((x >> 8) & even) + ((y >> 8) & even)) & even) << 8
+    return (lo | hi).to_bytes(n, "little")
+
+
 def apply(old: bytes, patch: bytes, expected_size: int | None = None) -> bytes:
     if len(patch) < 32 or patch[:8] != b"BSDIFF40":
         raise PatchError("not a BSDIFF40 patch")
@@ -48,7 +62,6 @@ def apply(old: bytes, patch: bytes, expected_size: int | None = None) -> bytes:
     except (OSError, ValueError) as e:
         raise PatchError(f"damaged block: {e}")
 
-    old_arr = np.frombuffer(old, dtype=np.uint8)
     out = bytearray()
     old_pos = new_pos = 0
     ci = di = ei = 0
@@ -61,12 +74,13 @@ def apply(old: bytes, patch: bytes, expected_size: int | None = None) -> bytes:
             raise PatchError("damaged control entry")
         if di + x > len(diff) or ei + y > len(extra):
             raise PatchError("data block ended early")
-        # old bytes plus correction; bytes outside the old file count as zero
-        chunk = np.frombuffer(diff, dtype=np.uint8, count=x, offset=di).copy()
-        lo, hi = max(old_pos, 0), min(old_pos + x, len(old_arr))
-        if lo < hi:
-            chunk[lo - old_pos:hi - old_pos] += old_arr[lo:hi]  # uint8 arithmetic wraps, as it should
-        out += chunk.tobytes()
+        # old bytes plus a correction; bytes that fall outside the old file count as zero
+        lo, hi = max(old_pos, 0), min(old_pos + x, len(old))
+        if hi > lo:
+            base = bytes(lo - old_pos) + old[lo:hi] + bytes(old_pos + x - hi)
+        else:
+            base = bytes(x)
+        out += add_bytes(diff[di:di + x], base)
         di += x
         out += extra[ei:ei + y]
         ei += y

@@ -32,6 +32,11 @@ class GuardService : Service() {
     private var hintPkg = ""
     private var hintAt = 0L
     private var lastEventAt = 0L // time of the newest app-switch event seen by poll()
+    private var clearTicks = 0   // how many checks in a row said "nothing to block" while the block screen is up
+    private val launchable = HashMap<String, Boolean>()
+
+    /** True for real apps (they have a launcher icon). Pop-ups, keyboards, recorders and other system windows are not. */
+    private fun isLaunchable(pkg: String): Boolean = launchable.getOrPut(pkg) { packageManager.getLaunchIntentForPackage(pkg) != null }
 
     companion object { @Volatile var instance: GuardService? = null }
 
@@ -126,10 +131,15 @@ class GuardService : Service() {
             ignored = Guard.ignored(this); allowed = Guard.alwaysAllowed(this); strictSet = Guard.strictBlocked(this); setsAt = now
         }
         poll()
-        // The accessibility hint is only used while no newer app switch has been reported, so leaving an app is never held back by an old hint.
-        if (hintPkg.isNotEmpty() && now - hintAt < 1500 && hintAt > lastEventAt && hintPkg !in ignored) current = hintPkg
+        // The accessibility hint is a head start, nothing more. It can only raise the block screen early, and only for a real app that is
+        // blocked. It never changes the foreground app to anything else, so a pop-up, the screen recorder or another system window
+        // cannot make the block screen think the blocked app is gone. The usage events above stay the source of truth.
+        if (hintPkg.isNotEmpty() && hintPkg != current && now - hintAt < 1500 && hintAt > lastEventAt && hintPkg !in ignored && isLaunchable(hintPkg) &&
+            Guard.shouldBlock(hintPkg, cfg, ignored, allowed, strictSet, now)) current = hintPkg
         val busy = Guard.focusActive(cfg, now) || Guard.activeSchedule(cfg, Calendar.getInstance()) != null
-        if (busy && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now) && !Guard.isUnlocked(this, current, now)) {
+        val blockNow = busy && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now) && !Guard.isUnlocked(this, current, now)
+        if (blockNow) {
+            clearTicks = 0
             val was = overlay.visible
             val focus = Guard.focusActive(cfg, now)
             val sc = if (focus) null else Guard.activeSchedule(cfg, Calendar.getInstance())
@@ -145,7 +155,10 @@ class GuardService : Service() {
             overlay.setSub(subText(now))
             overlay.show(label(current), current, heading, message, canUnlock)
             if (!was) Guard.recordBlock(this, current, label(current))
-        } else overlay.hide()
+        } else if (!busy || !overlay.visible || ++clearTicks >= 2) {
+            // Not blocking any more. While a session is on, wait for two checks in a row (about 0.4 s) before taking the screen away.
+            overlay.hide(); clearTicks = 0
+        }
         return if (busy) 200L else 4000L
     }
 

@@ -23,6 +23,7 @@ import { startSoundSync } from './src/sounds';
 import { startReminderSync } from './src/reminders';
 import { startSync } from './src/sync';
 import { startUpdates } from './src/updates';
+import { startWallpaper } from './src/wallpaper';
 import { startSocial } from './src/social';
 import { startProgressWatch } from './src/progressStore';
 import AchievementToast from './src/components/AchievementToast';
@@ -66,6 +67,7 @@ export default function App() {
     const stopReminders = startReminderSync();
     const stopCloud = startSync();
     const stopUpdates = startUpdates();
+    const stopWallpaper = startWallpaper();
     const stopSocial = startSocial();
     const stopProgress = startProgressWatch();
     // The block screen's "Need it? Unlock" link opens the app at .../widget/unlock?pkg=...&app=...
@@ -77,7 +79,7 @@ export default function App() {
     void Linking.getInitialURL().then(onUrl);
     const urlSub = Linking.addEventListener('url', (e) => onUrl(e.url));
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
-    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopUpdates(); stopSocial(); stopProgress(); urlSub.remove(); };
+    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopSocial(); stopProgress(); urlSub.remove(); };
   }, []);
 
   if (!hydrated) return null;
