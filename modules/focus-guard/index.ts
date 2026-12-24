@@ -1,0 +1,92 @@
+import { requireNativeModule } from 'expo';
+
+export interface InstalledApp { packageName: string; label: string }
+export interface AppTimerState { pkg: string; usedSec: number; limitSec: number; strikeCount: number; cooldownUntil: number; studyPaused: boolean }
+export interface ScrollStats { date: string; total: number; limit: number; byPkg: Record<string, number> }
+
+interface Native {
+  hasUsageAccess(): boolean;
+  hasOverlayPermission(): boolean;
+  openUsageAccessSettings(): void;
+  openOverlaySettings(): void;
+  hasAccessibility(): boolean;
+  openAccessibilitySettings(): void;
+  hasDndAccess(): boolean;
+  openDndSettings(): void;
+  setDnd(on: boolean): void;
+  updateWidget(json: string): void;
+  setConfig(json: string): void;
+  start(): void;
+  getBlockCounts(): string;
+  getBlockEvents(): string;
+  grantUnlock(pkg: string, minutes: number): boolean;
+  getAppTimerStates(): string;
+  getScrollStats(): string;
+  launchApp(pkg: string): void;
+  listApps(): Promise<InstalledApp[]>;
+  importImage(uri: string): Promise<string>;
+  renderCountdownPreview(json: string): Promise<string>;
+  setCountdownWallpaper(json: string): Promise<string>;
+  refreshCountdownWallpaper(json: string): Promise<string>;
+  clearCountdownWallpaper(): void;
+  updateInfo(): string;
+  installedSha(): Promise<string>;
+  canInstallPackages(): boolean;
+  openInstallSettings(): void;
+  isMetered(): boolean;
+  prepareUpdate(plan: string): Promise<string>;
+  updateProgress(): string;
+  cancelUpdate(): void;
+  installUpdate(): void;
+  updateResult(): string;
+  clearUpdateFiles(): void;
+}
+
+let native: Native | null = null;
+try { native = requireNativeModule<Native>('FocusGuard'); } catch { native = null; } // e.g. Expo Go
+
+/** Bridge to the Kotlin blocker. Every call is safe to make when the native module is missing. */
+export const FocusGuard = {
+  available: native !== null,
+  hasUsageAccess: () => native?.hasUsageAccess() ?? false,
+  hasOverlayPermission: () => native?.hasOverlayPermission() ?? false,
+  openUsageAccessSettings: () => native?.openUsageAccessSettings(),
+  openOverlaySettings: () => native?.openOverlaySettings(),
+  hasAccessibility: () => native?.hasAccessibility() ?? false,
+  openAccessibilitySettings: () => native?.openAccessibilitySettings(),
+  hasDndAccess: () => native?.hasDndAccess() ?? false,
+  openDndSettings: () => native?.openDndSettings(),
+  setDnd: (on: boolean) => native?.setDnd(on),
+  updateWidget: (json: string) => native?.updateWidget(json),
+  setConfig: (json: string) => native?.setConfig(json),
+  start: () => native?.start(),
+  getBlockEvents: (): { p: string; l: string; t: number }[] => { try { return JSON.parse(native?.getBlockEvents() ?? '[]'); } catch { return []; } },
+  grantUnlock: (pkg: string, minutes: number): boolean => native?.grantUnlock(pkg, minutes) ?? false,
+  launchApp: (pkg: string) => native?.launchApp(pkg),
+  getAppTimerStates: (): AppTimerState[] => { try { return JSON.parse(native?.getAppTimerStates() ?? '[]'); } catch { return []; } },
+  getScrollStats: (): ScrollStats => { const none = { date: '', total: 0, limit: 100, byPkg: {} }; try { return native ? JSON.parse(native.getScrollStats()) : none; } catch { return none; } },
+  getBlockCounts: (): Record<string, number> => { try { return JSON.parse(native?.getBlockCounts() ?? '{}'); } catch { return {}; } },
+  listApps: async (): Promise<InstalledApp[]> => (native ? await native.listApps() : []),
+
+  // ---- exam countdown wallpaper ----
+  importImage: async (uri: string): Promise<string> => { if (!native) throw new Error('Needs the installed app.'); return native.importImage(uri); },
+  renderCountdownPreview: async (json: string): Promise<string> => (native ? await native.renderCountdownPreview(json) : ''),
+  setCountdownWallpaper: async (json: string): Promise<string> => (native ? await native.setCountdownWallpaper(json) : 'Needs the installed app.'),
+  refreshCountdownWallpaper: async (json: string): Promise<string> => (native ? await native.refreshCountdownWallpaper(json) : ''),
+  clearCountdownWallpaper: (): void => { native?.clearCountdownWallpaper(); },
+
+  // ---- in-app updates ----
+  updateInfo: (): { versionCode: number; versionName: string; size: number } | null => { try { return native ? JSON.parse(native.updateInfo()) : null; } catch { return null; } },
+  installedSha: async (): Promise<string> => (native ? await native.installedSha() : ''),
+  canInstallPackages: () => native?.canInstallPackages() ?? false,
+  openInstallSettings: () => native?.openInstallSettings(),
+  isMetered: () => native?.isMetered() ?? true,
+  prepareUpdate: async (plan: string): Promise<string> => { if (!native) throw new Error('Updates need the installed app.'); return native.prepareUpdate(plan); },
+  updateProgress: (): { stage: string; done: number; total: number; error: string | null; usedPatch: boolean; patchProblem: string | null; downloaded: number } => {
+    try { return native ? JSON.parse(native.updateProgress()) : { stage: 'idle', done: 0, total: 0, error: null, usedPatch: false, patchProblem: null, downloaded: 0 }; } catch { return { stage: 'idle', done: 0, total: 0, error: null, usedPatch: false, patchProblem: null, downloaded: 0 }; }
+  },
+  cancelUpdate: () => native?.cancelUpdate(),
+  installUpdate: () => native?.installUpdate(),
+  updateResult: (): { state: string; message: string | null } => { try { return native ? JSON.parse(native.updateResult()) : { state: '', message: null }; } catch { return { state: '', message: null }; } },
+  clearUpdateFiles: () => native?.clearUpdateFiles(),
+};
