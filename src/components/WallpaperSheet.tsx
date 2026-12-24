@@ -5,11 +5,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { FocusGuard } from '../../modules/focus-guard';
 import { useT } from '../i18n';
 import type { Exam } from '../plan';
-import { useStudy, type WallpaperCfg } from '../study';
+import { useStudy, type WallpaperCfg, type WallpaperPos } from '../study';
 import { R, useTheme } from '../theme';
 import { defaultWallpaper, nativeConfig } from '../wallpaper';
 import FullSheet from './FullSheet';
 import Segmented from './Segmented';
+
+const POSITIONS: WallpaperPos[][] = [['tl', 'tc', 'tr'], ['ml', 'mc', 'mr'], ['bl', 'bc', 'br']];
 
 /** Sets the exam countdown as the phone's wallpaper: a default picture or the user's own photo, updated every day. */
 export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose: () => void }): React.ReactElement {
@@ -84,6 +86,24 @@ export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose:
         </Pressable>
       ) : null}
 
+      <Label text={tr('wp.pos')} />
+      <View style={[styles.grid, card]}>
+        {POSITIONS.map((row, r) => (
+          <View key={r} style={styles.gridRow}>
+            {row.map((p, c) => {
+              const sel = cfg.pos === p;
+              return (
+                <Pressable key={p} onPress={() => up({ pos: p })} accessibilityRole="button" accessibilityState={{ selected: sel }}
+                  accessibilityLabel={`${tr((['wp.pos.top', 'wp.pos.middle', 'wp.pos.bottom'] as const)[r])}, ${tr((['wp.pos.left', 'wp.pos.center', 'wp.pos.right'] as const)[c])}`}
+                  style={[styles.cell, { borderColor: sel ? t.primary : t.border, backgroundColor: sel ? t.primarySoft : 'transparent' }]}>
+                  <View style={{ width: sel ? 16 : 8, height: sel ? 16 : 8, borderRadius: 8, backgroundColor: sel ? t.primary : t.muted }} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+
       <Label text={tr('wp.size')} />
       <Segmented items={[{ key: 'small', label: tr('wp.small') }, { key: 'medium', label: tr('wp.medium') }, { key: 'large', label: tr('wp.large') }]} value={cfg.size} onChange={(k) => up({ size: k })} />
 
@@ -119,6 +139,9 @@ export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose:
 const styles = StyleSheet.create({
   previewBox: { alignSelf: 'center', borderWidth: 1, borderRadius: 24, padding: 10, marginTop: 16 },
   label: { fontSize: 12, fontWeight: '600', letterSpacing: 1, marginTop: 22, marginBottom: 10 },
+  grid: { alignSelf: 'center', borderWidth: 1, borderRadius: 18, padding: 8, gap: 8 },
+  gridRow: { flexDirection: 'row', gap: 8 },
+  cell: { width: 56, height: 48, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   soft: { height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
   group: { borderWidth: 1, borderRadius: R.card, paddingHorizontal: 16, paddingVertical: 8 },
   toggle: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },

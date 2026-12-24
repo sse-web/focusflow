@@ -1,7 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { FocusGuard } from '../../modules/focus-guard';
+import { isFull } from '../edition';
+import { useT } from '../i18n';
 import { hourLabel, summarize, type BlockEvent } from '../insights';
-import { useShield } from '../shield';
+import { SHORT_PLATFORMS, useShield } from '../shield';
 import { R, useTheme } from '../theme';
 import FullSheet from './FullSheet';
 import Tile from './Tile';
@@ -16,10 +19,45 @@ export default function InsightsSheet({ events, onClose }: { events: BlockEvent[
   const maxHour = Math.max(1, ...sum.byHour);
   const maxDay = Math.max(1, ...sum.byDay.map((d) => d.count));
   const card = { backgroundColor: t.card, borderColor: t.border };
+  const tr = useT();
+  const [live, setLive] = useState(() => ({ scroll: FocusGuard.getScrollStats(), timers: FocusGuard.getAppTimerStates(), now: Date.now() }));
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    FocusGuard.listApps().then((a) => setNames(Object.fromEntries(a.map((x) => [x.packageName, x.label])))).catch(() => {});
+    const id = setInterval(() => setLive({ scroll: FocusGuard.getScrollStats(), timers: FocusGuard.getAppTimerStates(), now: Date.now() }), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const cooling = live.timers.filter((s) => s.cooldownUntil > live.now);
+  const perApp = SHORT_PLATFORMS.map(([name, pkgs]) => ({ name, count: pkgs.reduce((n, p) => n + (live.scroll.byPkg[p] ?? 0), 0) })).filter((x) => x.count > 0);
+  const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
   const Label = ({ text }: { text: string }) => <Text style={[styles.label, { color: t.muted }]}>{text.toUpperCase()}</Text>;
 
   return (
-    <FullSheet title="Usage insights" onClose={onClose}>
+    <FullSheet title={tr('shield.insights')} onClose={onClose}>
+      {isFull ? (
+        <>
+          <Text style={[styles.label, { color: t.muted, marginTop: 0 }]}>{tr('ins.shorts')}</Text>
+          <View style={[styles.group, card, { marginBottom: 16 }]}>
+            <Text style={{ color: t.text, fontWeight: '700', fontSize: 18 }}>{tr('scroll.today').replace('{n}', String(live.scroll.total)).replace('{limit}', String(live.scroll.limit))}</Text>
+            {perApp.map((a) => (
+              <View key={a.name} style={[styles.between, { marginTop: 8, marginBottom: 0 }]}><Text style={{ color: t.text }}>{a.name}</Text><Text style={{ color: t.muted }}>{a.count}</Text></View>
+            ))}
+          </View>
+        </>
+      ) : null}
+      {cooling.length > 0 ? (
+        <>
+          <Text style={[styles.label, { color: t.muted, marginTop: 0 }]}>{tr('ins.cooldowns')}</Text>
+          <View style={[styles.group, card, { marginBottom: 16 }]}>
+            {cooling.map((s) => (
+              <View key={s.pkg} style={styles.between}>
+                <Text style={{ color: t.text, fontWeight: '600', flex: 1 }}>{names[s.pkg] ?? s.pkg}</Text>
+                <Text style={{ color: t.muted }}>{tr('timer.cooling').replace('{n}', String(s.strikeCount)).replace('{t}', clock(s.cooldownUntil - live.now))}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
       {sum.total === 0 ? (
         <Text style={{ color: t.muted, fontSize: 15, lineHeight: 22 }}>
           Nothing yet. When Shield blocks an app, it is counted here, so you can see which apps and times tempt you most. Only the last 7 days are shown, and everything stays on your phone.

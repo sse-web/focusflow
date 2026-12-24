@@ -16,6 +16,9 @@ import { isFull } from '../edition';
 import Chip from '../components/Chip';
 import AppsSheet from '../components/AppsSheet';
 import { useT } from '../i18n';
+import AppTimerSheet from '../components/AppTimerSheet';
+import StudySection from '../components/StudySection';
+import ScrollLimitCard from '../components/ScrollLimitCard';
 import ScheduleEditor, { dayLabel, hm } from '../components/ScheduleEditor';
 
 export default function ShieldScreen() {
@@ -34,6 +37,8 @@ export default function ShieldScreen() {
   const week = useMemo(() => summarize(events), [events]);
   const [insights, setInsights] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [timers, setTimers] = useState(false);
+  const timersOn = sh.appTimers.filter((r) => r.enabled).length;
   const bt = sh.bedtime;
   const pickBed = (key: 'startMin' | 'endMin') => DateTimePickerAndroid.open({
     value: new Date(2000, 0, 1, Math.floor(bt[key] / 60), bt[key] % 60), mode: 'time', is24Hour: true,
@@ -61,29 +66,29 @@ export default function ShieldScreen() {
         <Text style={{ color: t.text, fontWeight: '600' }}>{title}</Text>
         <Text style={muted}>{why}</Text>
       </View>
-      {!ok ? <Pressable onPress={onPress} style={[styles.allow, { backgroundColor: t.primary }]}><Text style={{ color: t.onPrimary, fontWeight: '700' }}>Allow</Text></Pressable> : null}
+      {!ok ? <Pressable onPress={onPress} style={[styles.allow, { backgroundColor: t.primary }]}><Text style={{ color: t.onPrimary, fontWeight: '700' }}>{tr('shield.allow')}</Text></Pressable> : null}
     </View>
   );
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: 40 }}>
-      <Text style={[styles.h, { color: t.text }]}>Shield</Text>
+      <Text style={[styles.h, { color: t.text }]}>{tr('tab.shield')}</Text>
 
       {!FocusGuard.available ? (
-        <View style={card}><Text style={{ color: t.text }}>Blocking needs the installed FocusFlow app. It can't run in Expo Go.</Text></View>
+        <View style={card}><Text style={{ color: t.text }}>{tr('shield.expoGo')}</Text></View>
       ) : (
         <View style={card}>
-          <Text style={{ color: t.text, fontWeight: '700', marginBottom: 6 }}>{ready ? (focusActive(timer) ? '🛡 Blocking now' : '🛡 Ready') : 'Blocking is off'}</Text>
-          {!ready ? <Text style={[muted, { marginBottom: 8 }]}>Blocking needs two permissions first.</Text> : <Text style={muted}>Apps are blocked during focus sessions and schedules.</Text>}
-          <Perm ok={usage} title="Usage access" why="Lets FocusFlow see which app is open." onPress={FocusGuard.openUsageAccessSettings} />
-          <Perm ok={overlay} title="Display over other apps" why="Lets FocusFlow show the block screen." onPress={FocusGuard.openOverlaySettings} />
+          <Text style={{ color: t.text, fontWeight: '700', marginBottom: 6 }}>{ready ? `🛡 ${focusActive(timer) ? tr('shield.blockingNow') : tr('shield.ready')}` : tr('shield.blockingOff')}</Text>
+          {!ready ? <Text style={[muted, { marginBottom: 8 }]}>{tr('shield.needPerms')}</Text> : <Text style={muted}>{tr('shield.blockedWhen')}</Text>}
+          <Perm ok={usage} title={tr('shield.usage')} why={tr('shield.usageWhy')} onPress={FocusGuard.openUsageAccessSettings} />
+          <Perm ok={overlay} title={tr('shield.overlay')} why={tr('shield.overlayWhy')} onPress={FocusGuard.openOverlaySettings} />
         </View>
       )}
 
       <View style={[styles.hero, { backgroundColor: t.primarySoft, borderColor: t.primary }]}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{sh.enabled ? 'Shield is on' : 'Shield is off'}</Text>
-          <Text style={{ color: t.muted, fontSize: 13, marginTop: 3 }}>Block apps during focus</Text>
+          <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{sh.enabled ? tr('shield.on') : tr('shield.off')}</Text>
+          <Text style={{ color: t.muted, fontSize: 13, marginTop: 3 }}>{tr('shield.blockDuring')}</Text>
         </View>
         <Switch value={sh.enabled} onValueChange={(v) => sh.update({ enabled: v })} disabled={locked} trackColor={{ true: t.primary }} />
       </View>
@@ -92,34 +97,34 @@ export default function ShieldScreen() {
         <Pressable onPress={() => setInsights(true)} accessibilityRole="button" style={[styles.insight, { backgroundColor: t.card, borderColor: t.border }]}>
           <View style={[styles.iconBox, { backgroundColor: t.primarySoft }]}><Ionicons name="bar-chart-outline" size={20} color={t.primary} /></View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontWeight: '700' }}>Usage insights</Text>
-            <Text style={muted}>{week.total ? `${week.total} blocked tries in the last 7 days` : 'See which apps tempt you most'}</Text>
+            <Text style={{ color: t.text, fontWeight: '700' }}>{tr('shield.insights')}</Text>
+            <Text style={muted}>{week.total ? tr('shield.tries').replace('{n}', String(week.total)) : tr('shield.insightsHint')}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Pressable>
       ) : null}
 
-      <Text style={[styles.label, { color: t.muted }]}>Profile</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{tr('shield.profile')}</Text>
       <View style={styles.wrap}>
         {sh.profiles.map((p) => (
           <Chip key={p.id} label={p.name} selected={p.id === sh.activeProfileId} disabled={locked}
             onPress={() => sh.switchProfile(p.id)} onLongPress={() => { if (!locked && p.id !== sh.activeProfileId) sh.removeProfile(p.id); }} />
         ))}
-        <Chip label="+ New" disabled={locked} onPress={() => setNaming(true)} />
+        <Chip label={tr('shield.new')} disabled={locked} onPress={() => setNaming(true)} />
       </View>
-      <Text style={muted}>Each profile keeps its own apps and schedules. Hold a profile to delete it.</Text>
+      <Text style={muted}>{tr('shield.profileHint')}</Text>
 
-      <Text style={[styles.label, { color: t.muted }]}>Mode</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{tr('shield.mode')}</Text>
       <View style={styles.wrap}>
-        <Chip label="Block everything except allowed" selected={sh.mode === 'ALLOW_ONLY'} disabled={locked} onPress={() => sh.update({ mode: 'ALLOW_ONLY' })} />
-        <Chip label="Block selected apps" selected={sh.mode === 'BLOCK_SELECTED'} disabled={locked} onPress={() => sh.update({ mode: 'BLOCK_SELECTED' })} />
+        <Chip label={tr('shield.modeAllow')} selected={sh.mode === 'ALLOW_ONLY'} disabled={locked} onPress={() => sh.update({ mode: 'ALLOW_ONLY' })} />
+        <Chip label={tr('shield.modeBlock')} selected={sh.mode === 'BLOCK_SELECTED'} disabled={locked} onPress={() => sh.update({ mode: 'BLOCK_SELECTED' })} />
       </View>
 
       {sh.mode === 'ALLOW_ONLY' ? (
         <>
-          <Text style={muted}>Always allowed: FocusFlow, your home screen, phone, messages, maps and the keyboard.</Text>
+          <Text style={muted}>{tr('shield.alwaysAllowed')}</Text>
           <Pressable disabled={locked} onPress={() => setPicker('allow')} style={[styles.outline, { borderColor: t.border, opacity: locked ? 0.4 : 1 }]}>
-            <Text style={{ color: t.text }}>Also allow: {sh.allowed.length} app{sh.allowed.length === 1 ? '' : 's'}</Text>
+            <Text style={{ color: t.text }}>{tr('shield.alsoAllow').replace('{n}', String(sh.allowed.length))}</Text>
           </Pressable>
         </>
       ) : (
@@ -132,36 +137,36 @@ export default function ShieldScreen() {
             })}
           </View>
           <Pressable disabled={locked} onPress={() => setPicker('block')} style={[styles.outline, { borderColor: t.border, opacity: locked ? 0.4 : 1 }]}>
-            <Text style={{ color: t.text }}>Choose more apps ({sh.blocked.length} blocked)</Text>
+            <Text style={{ color: t.text }}>{tr('shield.chooseMore').replace('{n}', String(sh.blocked.length))}</Text>
           </Pressable>
         </>
       )}
 
-      <Text style={[styles.label, { color: t.muted }]}>Strict mode</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{tr('shield.strict')}</Text>
       <View style={styles.line}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={{ color: t.text }}>Lock focus sessions</Text>
-          <Text style={muted}>While a session is active you can't pause, stop or finish early, and Settings is blocked so blocking can't be switched off.</Text>
+          <Text style={{ color: t.text }}>{tr('shield.lockSessions')}</Text>
+          <Text style={muted}>{tr('shield.lockDesc')}</Text>
         </View>
         <Switch value={sh.strict} onValueChange={(v) => sh.update({ strict: v })} disabled={locked} trackColor={{ true: t.primary }} />
       </View>
 
-      <Text style={[styles.label, { color: t.muted }]}>Unlocking</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{tr('shield.unlocking')}</Text>
       <Segmented
-        items={[{ key: 'off', label: 'No unlock' }, { key: 'wait', label: 'Wait 10s' }, { key: 'phrase', label: 'Type phrase' }]}
+        items={[{ key: 'off', label: tr('shield.unlockOff') }, { key: 'wait', label: tr('shield.unlockWait') }, { key: 'phrase', label: tr('shield.unlockPhrase') }]}
         value={sh.unlockMode} disabled={locked} onChange={(m) => sh.update({ unlockMode: m })}
       />
       <Text style={[muted, { marginTop: 8 }]}>
-        {sh.unlockMode === 'off' ? 'The block screen has no way through.' : 'The block screen shows "Need it? Unlock". A short wait or a typed phrase makes you stop and think first.'} Strict mode always wins: nothing unlocks during a locked session.
+        {sh.unlockMode === 'off' ? tr('shield.unlockNone') : tr('shield.unlockSome')} {tr('shield.strictWins')}
       </Text>
       {sh.unlockMode !== 'off' ? (
         <View style={[styles.wrap, { marginTop: 8 }]}>
-          {[5, 10, 15].map((m) => <Chip key={m} label={`${m} min`} selected={sh.unlockMinutes === m} disabled={locked} onPress={() => sh.update({ unlockMinutes: m })} />)}
+          {[5, 10, 15].map((m) => <Chip key={m} label={tr('shield.min').replace('{n}', String(m))} selected={sh.unlockMinutes === m} disabled={locked} onPress={() => sh.update({ unlockMinutes: m })} />)}
         </View>
       ) : null}
 
-      <Text style={[styles.label, { color: t.muted }]}>Schedules</Text>
-      <Text style={muted}>Blocks your selected apps at set times, even without a timer.</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{tr('shield.schedules')}</Text>
+      <Text style={muted}>{tr('shield.schedulesDesc')}</Text>
       {sh.schedules.map((s) => (
         <View key={s.id} style={[styles.line, { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}>
           <Pressable style={{ flex: 1 }} onPress={() => setEditing({ s })}>
@@ -169,33 +174,46 @@ export default function ShieldScreen() {
             <Text style={muted}>{dayLabel(s.days)} · {hm(s.startMin)}–{hm(s.endMin)}</Text>
           </Pressable>
           <Switch value={s.enabled} onValueChange={(v) => sh.upsertSchedule({ ...s, enabled: v })} trackColor={{ true: t.primary }} />
-          <Pressable onPress={() => sh.removeSchedule(s.id)} hitSlop={8} accessibilityLabel="Delete schedule" style={{ padding: 8 }}>
+          <Pressable onPress={() => sh.removeSchedule(s.id)} hitSlop={8} accessibilityLabel={tr('shield.delSchedule')} style={{ padding: 8 }}>
             <Ionicons name="trash-outline" size={20} color={t.muted} />
           </Pressable>
         </View>
       ))}
-      <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>Add schedule</Text></Pressable>
+      <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>{tr('shield.addSchedule')}</Text></Pressable>
+
+      <Text style={[styles.label, { color: t.muted }]}>{tr('timer.title')}</Text>
+      <Pressable onPress={() => setTimers(true)} accessibilityRole="button" style={[styles.insight, { backgroundColor: t.card, borderColor: t.border, marginTop: 0 }]}>
+        <View style={[styles.iconBox, { backgroundColor: t.primarySoft }]}><Ionicons name="hourglass-outline" size={20} color={t.primary} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontWeight: '700' }}>{tr('timer.title')}</Text>
+          <Text style={muted}>{timersOn ? tr('timer.count').replace('{n}', String(timersOn)) : tr('timer.desc')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={t.muted} />
+      </Pressable>
+
+      <StudySection locked={locked} />
+      {isFull ? <ScrollLimitCard locked={locked} /> : null}
 
       {isFull && FocusGuard.available ? <WebBlockSection locked={locked} focusLocked={locked} /> : null}
       {!isFull ? <Text style={[muted, { marginTop: 16 }]}>{tr('web.lite')}</Text> : null}
 
-      <Text style={[styles.label, { color: t.muted }]}>Bedtime mode</Text>
+      <Text style={[styles.label, { color: t.muted }]}>{tr('shield.bedtime')}</Text>
       <View style={styles.line}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={{ color: t.text }}>Block apps overnight</Text>
-          <Text style={muted}>Uses the apps you block above, every night, with a wind-down reminder.</Text>
+          <Text style={{ color: t.text }}>{tr('shield.overnight')}</Text>
+          <Text style={muted}>{tr('shield.overnightDesc')}</Text>
         </View>
         <Switch value={bt.on} onValueChange={(v) => sh.update({ bedtime: { ...bt, on: v } })} trackColor={{ true: t.primary }} />
       </View>
       {bt.on ? (
         <>
           <View style={styles.wrap}>
-            <Pressable onPress={() => pickBed('startMin')} style={[styles.outline, { borderColor: t.border, marginRight: 8 }]}><Text style={{ color: t.text }}>Starts {hm(bt.startMin)}</Text></Pressable>
-            <Pressable onPress={() => pickBed('endMin')} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>Ends {hm(bt.endMin)}</Text></Pressable>
+            <Pressable onPress={() => pickBed('startMin')} style={[styles.outline, { borderColor: t.border, marginRight: 8 }]}><Text style={{ color: t.text }}>{tr('shield.starts').replace('{t}', hm(bt.startMin))}</Text></Pressable>
+            <Pressable onPress={() => pickBed('endMin')} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>{tr('shield.ends').replace('{t}', hm(bt.endMin))}</Text></Pressable>
           </View>
-          <Text style={[muted, { marginTop: 10, marginBottom: 6 }]}>Wind-down reminder</Text>
+          <Text style={[muted, { marginTop: 10, marginBottom: 6 }]}>{tr('shield.windDown')}</Text>
           <View style={styles.wrap}>
-            {[0, 15, 30, 45, 60].map((m) => <Chip key={m} label={m === 0 ? 'Off' : `${m} min before`} selected={bt.windDownMin === m} onPress={() => sh.update({ bedtime: { ...bt, windDownMin: m } })} />)}
+            {[0, 15, 30, 45, 60].map((m) => <Chip key={m} label={m === 0 ? tr('shield.offShort') : tr('shield.minBefore').replace('{n}', String(m))} selected={bt.windDownMin === m} onPress={() => sh.update({ bedtime: { ...bt, windDownMin: m } })} />)}
           </View>
         </>
       ) : null}
@@ -210,8 +228,9 @@ export default function ShieldScreen() {
           onChange={(sel) => sh.update(picker === 'allow' ? { allowed: sel } : { blocked: sel })}
         />
       ) : null}
+      {timers ? <AppTimerSheet locked={locked} onClose={() => setTimers(false)} /> : null}
       {insights ? <InsightsSheet events={events} onClose={() => setInsights(false)} /> : null}
-      {naming ? <NamePrompt title="New profile" onClose={() => setNaming(false)} onSave={(n) => { sh.addProfile(n); setNaming(false); }} /> : null}
+      {naming ? <NamePrompt title={tr('shield.newProfile')} onClose={() => setNaming(false)} onSave={(n) => { sh.addProfile(n); setNaming(false); }} /> : null}
       {editing ? <ScheduleEditor initial={editing.s} onClose={() => setEditing(null)} onSave={(s) => { sh.upsertSchedule(s); setEditing(null); }} /> : null}
     </ScrollView>
   );

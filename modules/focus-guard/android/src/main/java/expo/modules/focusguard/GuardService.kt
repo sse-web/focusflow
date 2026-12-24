@@ -3,12 +3,17 @@ package expo.modules.focusguard
 import android.app.*
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
 import java.util.Calendar
 
 /**
@@ -34,11 +39,31 @@ class GuardService : Service() {
     private var lastEventAt = 0L // time of the newest app-switch event seen by poll()
     private var clearTicks = 0   // how many checks in a row said "nothing to block" while the block screen is up
     private val launchable = HashMap<String, Boolean>()
+    private val resumed = HashSet<String>() // activities of `current` that are resumed; empty = it is paused
+    private var screenOn = true
+    private var countPkg = ""               // the timed app that was being counted at the last check
+    private var countAt = 0L
+
+    /** The app the block screen is covering, so the accessibility service doesn't draw a second screen over it. */
+    @Volatile var blockingPkg = ""
+        private set
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            screenOn = i.action == Intent.ACTION_SCREEN_ON
+            countPkg = "" // never count across a screen-off gap
+            if (!screenOn) StudyState.clear()
+            else if (!stopped) { handler.removeCallbacks(loop); handler.post(loop) }
+        }
+    }
 
     /** True for real apps (they have a launcher icon). Pop-ups, keyboards, recorders and other system windows are not. */
     private fun isLaunchable(pkg: String): Boolean = launchable.getOrPut(pkg) { packageManager.getLaunchIntentForPackage(pkg) != null }
 
-    companion object { @Volatile var instance: GuardService? = null }
+    companion object {
+        @Volatile var instance: GuardService? = null
+        private const val HINT = "hint"
+    }
 
     private val loop = object : Runnable {
         override fun run() {
@@ -65,6 +90,8 @@ class GuardService : Service() {
         startForegroundNow()
         overlay = BlockOverlay(this)
         lastTs = System.currentTimeMillis() - 2 * 3600_000L
+        screenOn = (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
+        registerReceiver(screenReceiver, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) })
         handler.post(loop)
     }
 
@@ -90,35 +117,40 @@ class GuardService : Service() {
         return labelText
     }
 
+    private fun setCurrent(p: String) { if (p != current) { current = p; resumed.clear() } }
+
     @Suppress("DEPRECATION")
     private fun poll() {
         val usm = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
         val events = try { usm.queryEvents(lastTs, now) } catch (_: Exception) { return }
         val e = UsageEvents.Event()
+        // API 29 renamed these events; older phones send the same values under the old names.
+        val resume = if (Build.VERSION.SDK_INT >= 29) UsageEvents.Event.ACTIVITY_RESUMED else UsageEvents.Event.MOVE_TO_FOREGROUND
+        val pause = if (Build.VERSION.SDK_INT >= 29) UsageEvents.Event.ACTIVITY_PAUSED else UsageEvents.Event.MOVE_TO_BACKGROUND
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
-            if (e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                val p = e.packageName ?: continue
-                if (p !in ignored) { current = p; lastEventAt = e.timeStamp }
+            val p = e.packageName ?: continue
+            if (p in ignored) continue
+            if (e.eventType == resume) {
+                setCurrent(p); resumed.remove(HINT); resumed.add(e.className ?: ""); lastEventAt = e.timeStamp
+            } else if (e.eventType == pause && p == current) {
+                // A pause does not change which app is "in front" for blocking. It only stops the usage timer.
+                resumed.remove(e.className ?: ""); resumed.remove(HINT)
             }
         }
         lastTs = now - 1000
     }
 
-    private fun subText(now: Long): String {
-        if (Guard.focusActive(cfg, now)) {
-            if (!cfg.focusRunning) return "paused"
-            val s = ((cfg.endAt - now) / 1000).toInt().coerceAtLeast(0)
-            return "%02d:%02d left".format(s / 60, s % 60)
-        }
-        val sc = Guard.activeSchedule(cfg) ?: return ""
-        return "until %02d:%02d".format(sc.end / 60, sc.end % 60)
-    }
-
-    private fun progress(now: Long): Float {
-        if (!Guard.focusActive(cfg, now) || !cfg.focusRunning || cfg.totalSec <= 0) return 1f
-        return (((cfg.endAt - now) / 1000f) / cfg.totalSec).coerceIn(0f, 1f)
+    /** Adds the time since the last check to the timer of the app in front, if it really is being used. */
+    private fun count(rule: AppTimerRule?, blocked: Boolean, now: Long) {
+        val tick = SystemClock.elapsedRealtime()
+        val using = rule != null && !blocked && screenOn && resumed.isNotEmpty() &&
+            !getSystemService(KeyguardManager::class.java).isKeyguardLocked &&
+            !(rule.exemptStudy && StudyState.isStudying(rule.pkg, now))
+        if (rule != null && using && countPkg == rule.pkg) AppTimerManager.addUsage(this, rule, (tick - countAt).coerceIn(0L, 2000L), now)
+        countPkg = if (rule != null && using) rule.pkg else ""
+        countAt = tick
     }
 
     /** Returns the delay before the next check. */
@@ -126,7 +158,7 @@ class GuardService : Service() {
         val now = System.currentTimeMillis()
         val r = Guard.rawConfig(this)
         if (r != raw) { raw = r; cfg = Guard.parse(r) }
-        if (!cfg.enabled) { overlay.hide(); stopped = true; stopSelf(); return 0L }
+        if (!cfg.enabled) { overlay.hide(); blockingPkg = ""; stopped = true; stopSelf(); return 0L }
         if (now - setsAt > 60_000 || setsAt == 0L) {
             ignored = Guard.ignored(this); allowed = Guard.alwaysAllowed(this); strictSet = Guard.strictBlocked(this); setsAt = now
         }
@@ -135,37 +167,63 @@ class GuardService : Service() {
         // blocked. It never changes the foreground app to anything else, so a pop-up, the screen recorder or another system window
         // cannot make the block screen think the blocked app is gone. The usage events above stay the source of truth.
         if (hintPkg.isNotEmpty() && hintPkg != current && now - hintAt < 1500 && hintAt > lastEventAt && hintPkg !in ignored && isLaunchable(hintPkg) &&
-            Guard.shouldBlock(hintPkg, cfg, ignored, allowed, strictSet, now)) current = hintPkg
-        val busy = Guard.focusActive(cfg, now) || Guard.activeSchedule(cfg, Calendar.getInstance()) != null
-        val blockNow = busy && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now) && !Guard.isUnlocked(this, current, now)
-        if (blockNow) {
+            (Guard.shouldBlock(hintPkg, cfg, ignored, allowed, strictSet, now) ||
+                (cfg.timerFor(hintPkg) != null && AppTimerManager.isInCooldown(this, hintPkg, now)))) { setCurrent(hintPkg); resumed.add(HINT) }
+
+        val session = Guard.focusActive(cfg, now) || Guard.activeSchedule(cfg, Calendar.getInstance()) != null
+        val busy = session || cfg.appTimers.any { it.enabled } || cfg.scrollLimit.enabled
+        val sessionBlock = session && current.isNotEmpty() && Guard.shouldBlock(current, cfg, ignored, allowed, strictSet, now) && !Guard.isUnlocked(this, current, now)
+        // Home, phone, messages and FocusFlow itself are never timed.
+        val rule = if (current in allowed) null else cfg.timerFor(current)
+        count(rule, sessionBlock || (rule != null && AppTimerManager.isInCooldown(this, rule.pkg, now)), now)
+        val timer = rule?.let { AppTimerManager.read(this, it.pkg, now) }?.takeIf { it.cooldownUntil > now }
+
+        if (timer != null || sessionBlock) {
             clearTicks = 0
             val was = overlay.visible
-            val focus = Guard.focusActive(cfg, now)
-            val sc = if (focus) null else Guard.activeSchedule(cfg, Calendar.getInstance())
-            val heading = when {
-                focus -> "FOCUS MODE ON"
-                sc?.bedtime == true -> "BEDTIME MODE"
-                sc != null && sc.name.isNotBlank() -> sc.name.uppercase() + " ON"
-                else -> "SCHEDULE ON"
+            if (timer != null) {
+                // A cooldown can't be unlocked, so it wins over an ordinary block.
+                val minutes = AppTimerManager.cooldownMinutes(timer.strikeCount)
+                val left = ((timer.cooldownUntil - now + 999) / 1000).toInt()
+                overlay.setProgress((timer.cooldownUntil - now) / (minutes * 60_000f))
+                overlay.setSub("%02d:%02d left".format(left / 60, left % 60))
+                val strike = cfg.label("strike", "Cooldown #{n} · {m} min").replace("{n}", timer.strikeCount.toString()).replace("{m}", minutes.toString())
+                overlay.show(label(current), current, cfg.label("timerHeading", "APP TIMER COOLDOWN"), strike, false)
+            } else {
+                val focus = Guard.focusActive(cfg, now)
+                val sc = if (focus) null else Guard.activeSchedule(cfg, Calendar.getInstance())
+                val heading = when {
+                    focus -> "FOCUS MODE ON"
+                    sc?.bedtime == true -> "BEDTIME MODE"
+                    sc != null && sc.name.isNotBlank() -> sc.name.uppercase() + " ON"
+                    else -> "SCHEDULE ON"
+                }
+                val message = if (sc?.bedtime == true) "Time to wind down. Sleep well and come back fresh." else "Stay with it. Your future self will thank you."
+                val canUnlock = cfg.unlock != "off" && !(cfg.strict && focus)
+                overlay.setProgress(Guard.progress(cfg, now))
+                overlay.setSub(Guard.subText(cfg, now))
+                overlay.show(label(current), current, heading, message, canUnlock)
             }
-            val message = if (sc?.bedtime == true) "Time to wind down. Sleep well and come back fresh." else "Stay with it. Your future self will thank you."
-            val canUnlock = cfg.unlock != "off" && !(cfg.strict && focus)
-            overlay.setProgress(progress(now))
-            overlay.setSub(subText(now))
-            overlay.show(label(current), current, heading, message, canUnlock)
+            blockingPkg = current
             if (!was) Guard.recordBlock(this, current, label(current))
         } else if (!busy || !overlay.visible || ++clearTicks >= 2) {
-            // Not blocking any more. While a session is on, wait for two checks in a row (about 0.4 s) before taking the screen away.
-            overlay.hide(); clearTicks = 0
+            // Not blocking any more. While something is being watched, wait for two checks in a row before taking the screen away.
+            overlay.hide(); clearTicks = 0; blockingPkg = ""
         }
-        return if (busy) 200L else 4000L
+        return when {
+            !screenOn -> 4000L
+            session || overlay.visible -> 200L
+            busy -> 500L
+            else -> 4000L
+        }
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
         stopped = true
         handler.removeCallbacksAndMessages(null)
+        runCatching { unregisterReceiver(screenReceiver) }
+        StudyState.clear()
         if (::overlay.isInitialized) overlay.hide()
         super.onDestroy()
     }

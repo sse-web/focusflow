@@ -1,6 +1,8 @@
 import { requireNativeModule } from 'expo';
 
 export interface InstalledApp { packageName: string; label: string }
+export interface AppTimerState { pkg: string; usedSec: number; limitSec: number; strikeCount: number; cooldownUntil: number; studyPaused: boolean }
+export interface ScrollStats { date: string; total: number; limit: number; byPkg: Record<string, number> }
 
 interface Native {
   hasUsageAccess(): boolean;
@@ -18,6 +20,8 @@ interface Native {
   getBlockCounts(): string;
   getBlockEvents(): string;
   grantUnlock(pkg: string, minutes: number): boolean;
+  getAppTimerStates(): string;
+  getScrollStats(): string;
   launchApp(pkg: string): void;
   listApps(): Promise<InstalledApp[]>;
   importImage(uri: string): Promise<string>;
@@ -59,6 +63,8 @@ export const FocusGuard = {
   getBlockEvents: (): { p: string; l: string; t: number }[] => { try { return JSON.parse(native?.getBlockEvents() ?? '[]'); } catch { return []; } },
   grantUnlock: (pkg: string, minutes: number): boolean => native?.grantUnlock(pkg, minutes) ?? false,
   launchApp: (pkg: string) => native?.launchApp(pkg),
+  getAppTimerStates: (): AppTimerState[] => { try { return JSON.parse(native?.getAppTimerStates() ?? '[]'); } catch { return []; } },
+  getScrollStats: (): ScrollStats => { const none = { date: '', total: 0, limit: 100, byPkg: {} }; try { return native ? JSON.parse(native.getScrollStats()) : none; } catch { return none; } },
   getBlockCounts: (): Record<string, number> => { try { return JSON.parse(native?.getBlockCounts() ?? '{}'); } catch { return {}; } },
   listApps: async (): Promise<InstalledApp[]> => (native ? await native.listApps() : []),
 

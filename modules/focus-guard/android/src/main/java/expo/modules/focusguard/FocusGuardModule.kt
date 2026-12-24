@@ -35,6 +35,8 @@ class FocusGuardModule : Module() {
         // The JavaScript side sends its rules as JSON. The service reads them on its own.
         Function("setConfig") { json: String -> Guard.saveConfig(ctx, json); Guard.ensureRunning(ctx) }
         Function("start") { Guard.ensureRunning(ctx) }
+        Function("getAppTimerStates") { AppTimerManager.statesJson(ctx, Guard.parse(Guard.rawConfig(ctx)), System.currentTimeMillis()) }
+        Function("getScrollStats") { ScrollCounter.stats(ctx).put("limit", Guard.parse(Guard.rawConfig(ctx)).scrollLimit.dailyLimit).toString() }
         Function("getBlockCounts") { Guard.blockCountsJson(ctx) }
         Function("getBlockEvents") { Guard.blockEventsJson(ctx) }
         Function("grantUnlock") { pkg: String, minutes: Int -> Guard.grantUnlock(ctx, pkg, minutes) }

@@ -124,7 +124,10 @@ object CountdownWallpaper {
         val pos = cfg.optString("pos", "mc").padEnd(2, 'c')
         val mx = w * 0.07f
         val cx = when (pos[1]) { 'l' -> mx + blockW / 2f; 'r' -> w - mx - blockW / 2f; else -> w / 2f }
-        val top = when (pos[0]) { 't' -> h * 0.14f; 'b' -> h - h * 0.13f - blockH; else -> (h - blockH) / 2f }
+        // The lock screen's clock is tall, so the block starts lower when the picture is used there.
+        val topSafe = h * if (cfg.optString("target") == "home") 0.10f else 0.26f
+        val wanted = when (pos[0]) { 't' -> topSafe; 'b' -> h - h * 0.13f - blockH; else -> maxOf((h - blockH) / 2f, topSafe) }
+        val top = wanted.coerceIn(0f, maxOf(0f, h - blockH))
 
         var y = top
         fun center(p: Paint, s: String, boxH: Float) { val base = y + boxH / 2f - (p.ascent() + p.descent()) / 2f; c.drawText(s, cx, base, p); y += boxH + gap }

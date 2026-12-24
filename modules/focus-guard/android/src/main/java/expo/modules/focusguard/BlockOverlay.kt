@@ -250,9 +250,12 @@ class BlockOverlay(private val ctx: Context, private val accessibility: Boolean 
      * A compact block screen that covers only the web page (the rectangle given), so the browser's own address bar,
      * tab button and buttons stay usable: the user can close the tab or switch tabs.
      */
-    fun showWeb(bounds: Rect, host: String, heading: String, message: String, onBack: () -> Unit) {
+    fun showWeb(
+        bounds: Rect, host: String, heading: String, message: String, onBack: () -> Unit,
+        title: String = "$host is blocked", backText: String = "Go back", appText: String = "Back to FocusFlow"
+    ) {
         if (root != null) {
-            titleView?.text = "$host is blocked"; pillView?.text = heading; msgView?.text = message
+            titleView?.text = title; pillView?.text = heading; msgView?.text = message
             updateRegion(bounds)
             return
         }
@@ -269,13 +272,13 @@ class BlockOverlay(private val ctx: Context, private val accessibility: Boolean 
         }.also { col.addView(it, lp(wrap, wrap)) }
         col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
         col.addView(label("\uD83D\uDD12", 20f, 0xFFFF7377.toInt()).apply { background = shape(0xFF2A1518.toInt(), 0xFF4A2227.toInt(), 14) }, lp(dp(48), dp(48)))
-        titleView = label("$host is blocked", 24f, 0xFFECEEF2.toInt(), true).also { col.addView(it, lp(wrap, wrap, 14)) }
+        titleView = label(title, 24f, 0xFFECEEF2.toInt(), true).also { col.addView(it, lp(wrap, wrap, 14)) }
         msgView = label(message, 15f, 0xFFA0A6B1.toInt()).also { col.addView(it, lp(wrap, wrap, 8)) }
         timeView = label("", 32f, 0xFFECEEF2.toInt(), true).also { col.addView(it, lp(wrap, wrap, 14)) }
         capView = label("", 12f, 0xFFA0A6B1.toInt()).apply { letterSpacing = 0.1f }.also { col.addView(it, lp(wrap, wrap, 2)) }
         col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
-        col.addView(button("Go back", 52, 0xFF8B86FF.toInt(), 0, 0xFF14142B.toInt(), true) { onBack() }, lp(match, dp(52)))
-        col.addView(button("Back to FocusFlow", 48, 0x00000000, 0xFF2D3039.toInt(), 0xFFECEEF2.toInt(), false) {
+        col.addView(button(backText, 52, 0xFF8B86FF.toInt(), 0, 0xFF14142B.toInt(), true) { onBack() }, lp(match, dp(52)))
+        col.addView(button(appText, 48, 0x00000000, 0xFF2D3039.toInt(), 0xFFECEEF2.toInt(), false) {
             ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }, lp(match, dp(48), 10))
 
