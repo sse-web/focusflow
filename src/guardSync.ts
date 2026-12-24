@@ -1,4 +1,5 @@
 import { FocusGuard } from '../modules/focus-guard';
+import { translate } from './i18n';
 import { useSettings } from './settings';
 import { isFull } from './edition';
 import { useShield } from './shield';
@@ -18,6 +19,14 @@ function buildConfig(): string {
     unlock: sh.unlockMode,
     sites: isFull && sh.webOn ? sh.sites : [],
     adult: isFull && sh.adultOn,
+    appTimers: sh.appTimers,
+    studyKeywords: isFull ? sh.studyKeywords : [],
+    studyChannels: isFull ? sh.studyChannels : [],
+    scrollLimit: { ...sh.scrollLimit, enabled: isFull && sh.scrollLimit.enabled },
+    labels: {
+      timerHeading: translate('native.timerHeading'), strike: translate('native.strike'), shortsHeading: translate('native.shortsHeading'),
+      shortsTitle: translate('native.shortsTitle'), shortsMsg: translate('native.shortsMsg'), goBack: translate('native.goBack'), openApp: translate('native.openApp'),
+    },
     // Bedtime mode is sent as one more nightly schedule, so the native guard needs no extra rules for it.
     schedules: [
       ...sh.schedules.map((s) => ({ days: s.days, start: s.startMin, end: s.endMin, enabled: s.enabled, name: s.name })),
@@ -46,6 +55,6 @@ export function startGuardSync(): () => void {
 
   const a = useShield.subscribe(push);
   const b = useTimer.subscribe(() => { push(); syncDnd(); });
-  const c = useSettings.subscribe(syncDnd);
+  const c = useSettings.subscribe(() => { push(); syncDnd(); }); // a new language changes the words on the native screens
   return () => { a(); b(); c(); FocusGuard.setDnd(false); };
 }

@@ -26,7 +26,7 @@ The workflow builds two APKs from the same code:
 | File | What it has |
 | --- | --- |
 | `FocusFlow-v<version>-lite.apk` | App blocking only. No accessibility service. |
-| `FocusFlow-v<version>-full.apk` | Everything in lite, plus website blocking in supported browsers (needs the Accessibility service). |
+| `FocusFlow-v<version>-full.apk` | Everything in lite, plus website blocking, the study exemption for app timers and the Shorts/Reels limit (needs the Accessibility service). |
 
 The version comes from the tag (tag `v1.1.0` gives `1.1.0`) or, for a plain push, from `expo.version` in `app.json`.
 To publish: push a tag, for example `git tag v1.1.0 && git push --tags`. Both APKs appear on the repository's Releases page.

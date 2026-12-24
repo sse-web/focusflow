@@ -12,6 +12,37 @@ export interface Schedule { id: string; name: string; days: number[]; startMin: 
 export interface Profile { id: string; name: string; mode: BlockMode; blocked: string[]; allowed: string[]; schedules: Schedule[] }
 export interface Bedtime { on: boolean; startMin: number; endMin: number; windDownMin: number }
 
+/** A usage window for one app. When it is used up, a cooldown starts: 10 min, then 20, 30 ... up to 60. */
+export interface AppTimerRule { pkg: string; limitMin: number; enabled: boolean; exemptStudy: boolean }
+export const TIMER_WINDOWS = [5, 10, 15, 20, 30, 45, 60];
+
+export interface ScrollLimit { enabled: boolean; dailyLimit: number; apps: string[] }
+export const SHORT_PLATFORMS: [string, string[]][] = [
+  ['YouTube Shorts', ['com.google.android.youtube']],
+  ['Facebook Reels', ['com.facebook.katana', 'com.facebook.lite']],
+  ['Instagram Reels', ['com.instagram.android']],
+  ['TikTok', ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill']],
+];
+const defaultScrollLimit = (): ScrollLimit => ({ enabled: false, dailyLimit: 100, apps: SHORT_PLATFORMS.flatMap(([, p]) => p) });
+
+export const DEFAULT_STUDY_KEYWORDS = [
+  'lecture', 'jee', 'neet', 'physics', 'chemistry', 'maths', 'ncert', 'one shot', 'revision', 'pyq', 'class', 'tutorial',
+  'coding', 'dsa', 'live class', 'marathon', 'course', 'exam', 'solution', 'chapter',
+];
+
+/** Version 1 (app 3.3.0) had no timers, study words or scroll limit. Everything it did save is kept as it was. */
+export function migrateShield(persisted: unknown, version: number): Record<string, unknown> {
+  const p = (persisted && typeof persisted === 'object' ? persisted : {}) as Record<string, unknown>;
+  if (version >= 2) return p;
+  return {
+    ...p,
+    appTimers: Array.isArray(p.appTimers) ? p.appTimers : [],
+    studyKeywords: Array.isArray(p.studyKeywords) ? p.studyKeywords : [...DEFAULT_STUDY_KEYWORDS],
+    studyChannels: Array.isArray(p.studyChannels) ? p.studyChannels : [],
+    scrollLimit: { ...defaultScrollLimit(), ...(p.scrollLimit as Partial<ScrollLimit> | undefined) },
+  };
+}
+
 /** Websites that can be blocked with one tap (Full edition). Subdomains such as m.youtube.com are covered too. */
 export const SITE_PRESETS: [string, string[]][] = [
   ['YouTube', ['youtube.com', 'youtu.be']], ['Facebook', ['facebook.com', 'fb.com']], ['Instagram', ['instagram.com']], ['TikTok', ['tiktok.com']],
@@ -58,7 +89,11 @@ interface Shield {
   webOn: boolean;
   adultOn: boolean;
   sites: string[];
-  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'adultOn' | 'sites'>>) => void;
+  appTimers: AppTimerRule[];
+  studyKeywords: string[];
+  studyChannels: string[];
+  scrollLimit: ScrollLimit;
+  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'adultOn' | 'sites' | 'appTimers' | 'studyKeywords' | 'studyChannels' | 'scrollLimit'>>) => void;
   upsertSchedule: (s: Schedule) => void;
   removeSchedule: (id: string) => void;
   switchProfile: (id: string) => void;
@@ -88,6 +123,10 @@ export const useShield = create<Shield>()(
       webOn: true,
       adultOn: true,
       sites: SITE_PRESETS.flatMap(([, d]) => d),
+      appTimers: [],
+      studyKeywords: [...DEFAULT_STUDY_KEYWORDS],
+      studyChannels: [],
+      scrollLimit: defaultScrollLimit(),
       update: (p) => set(p),
       upsertSchedule: (s) => set((st) => ({ schedules: st.schedules.some((x) => x.id === s.id) ? st.schedules.map((x) => (x.id === s.id ? s : x)) : [...st.schedules, s] })),
       removeSchedule: (id) => set((st) => ({ schedules: st.schedules.filter((x) => x.id !== id) })),
@@ -111,13 +150,15 @@ export const useShield = create<Shield>()(
     }),
     {
       name: 'focusflow-shield',
-      version: 1,
+      version: 2,
+      migrate: (persisted, version) => migrateShield(persisted, version) as unknown as Shield,
       storage: createJSONStorage(() => AsyncStorage),
       // The active profile is saved from the live top-level rules, so the stored list is always current.
       partialize: (s) => ({
         enabled: s.enabled, mode: s.mode, blocked: s.blocked, allowed: s.allowed, strict: s.strict, schedules: s.schedules,
         profiles: s.profiles.map((p) => (p.id === s.activeProfileId ? { ...p, ...rules(s) } : p)), activeProfileId: s.activeProfileId,
         bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks, webOn: s.webOn, adultOn: s.adultOn, sites: s.sites,
+        appTimers: s.appTimers, studyKeywords: s.studyKeywords, studyChannels: s.studyChannels, scrollLimit: s.scrollLimit,
       }),
     }
   )

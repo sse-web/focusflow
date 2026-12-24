@@ -14,7 +14,7 @@ export function nativeConfig(exam: Exam, w: WallpaperCfg): string {
   return JSON.stringify({
     name: exam.name, date: exam.date, created: toDateStr(new Date(exam.createdAt)),
     bg: w.bg === 'photo' && w.image ? 'photo' : 'default', image: w.image ?? '',
-    pos: 'mc', size: w.size, // centre for now; a position picker is planned target: w.target, showName: w.showName, showDate: w.showDate, showRing: w.showRing, auto: w.auto, accent: '#8B86FF',
+    pos: w.pos, size: w.size, target: w.target, showName: w.showName, showDate: w.showDate, showRing: w.showRing, auto: w.auto, accent: '#8B86FF',
     labels: { one: translate('wp.label.one'), many: translate('wp.label.many'), today: translate('wp.label.today'), done: translate('wp.label.done') },
   });
 }
