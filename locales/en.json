@@ -343,6 +343,7 @@
   "timer.remove": "Remove timer",
   "timer.add": "Add apps",
   "timer.addHint": "Turn a switch on to give that app a timer.",
+  "study.needAccess": "Turn on Accessibility for FocusFlow so study videos can be detected. Tap here.",
   "study.title": "Study exemption",
   "study.desc": "When an app timer has \"Exempt study content\" on, it pauses while a YouTube video whose title or channel matches these is on screen. Needs Accessibility. Nothing is stored or sent.",
   "study.lite": "Automatic study-content detection needs FocusFlow Full with Accessibility turned on. App timers still work here with Usage access.",

@@ -28,7 +28,7 @@ if (ffKeystore) {
 android {
     defaultConfig {
         versionCode = Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
-        versionName = System.getenv("APP_VERSION") ?: "3.4.1"
+        versionName = System.getenv("APP_VERSION") ?: "3.4.2"
     }
 }
 `;

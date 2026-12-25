@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FocusGuard } from '../../modules/focus-guard';
 import { isFull } from '../edition';
 import { useT } from '../i18n';
 import { useShield } from '../shield';
@@ -46,6 +47,9 @@ export default function StudySection({ locked }: { locked: boolean }) {
     <View>
       <Text style={[styles.label, { color: t.muted }]}>{tr('study.title')}</Text>
       <Text style={muted}>{isFull ? tr('study.desc') : tr('study.lite')}</Text>
+      {isFull && !FocusGuard.hasAccessibility() ? (
+        <Pressable onPress={() => FocusGuard.openAccessibilitySettings()}><Text style={{ color: t.danger, marginTop: 8 }}>{tr('study.needAccess')}</Text></Pressable>
+      ) : null}
       {isFull ? (
         <>
           <Words title={tr('study.keywords')} placeholder={tr('study.keywordPh')} items={keywords} locked={locked} onChange={(v) => update({ studyKeywords: v })} />

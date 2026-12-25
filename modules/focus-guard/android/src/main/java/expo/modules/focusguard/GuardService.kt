@@ -48,6 +48,14 @@ class GuardService : Service() {
     @Volatile var blockingPkg = ""
         private set
 
+    /** Whether this app is blocked right now, even if it is not the app in front (floating or split window). */
+    fun isBlocked(pkg: String): Boolean {
+        val now = System.currentTimeMillis()
+        if (!cfg.enabled || pkg in ignored) return false
+        if (cfg.timerFor(pkg) != null && pkg !in allowed && AppTimerManager.isInCooldown(this, pkg, now)) return true
+        return Guard.shouldBlock(pkg, cfg, ignored, allowed, strictSet, now) && !Guard.isUnlocked(this, pkg, now)
+    }
+
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             screenOn = i.action == Intent.ACTION_SCREEN_ON
@@ -158,7 +166,7 @@ class GuardService : Service() {
         val now = System.currentTimeMillis()
         val r = Guard.rawConfig(this)
         if (r != raw) { raw = r; cfg = Guard.parse(r) }
-        if (!cfg.enabled) { overlay.hide(); blockingPkg = ""; stopped = true; stopSelf(); return 0L }
+        if (!cfg.enabled) { MediaHush.release(this); overlay.hide(); blockingPkg = ""; stopped = true; stopSelf(); return 0L }
         if (now - setsAt > 60_000 || setsAt == 0L) {
             ignored = Guard.ignored(this); allowed = Guard.alwaysAllowed(this); strictSet = Guard.strictBlocked(this); setsAt = now
         }
@@ -205,9 +213,11 @@ class GuardService : Service() {
                 overlay.show(label(current), current, heading, message, canUnlock)
             }
             blockingPkg = current
+            MediaHush.hold(this, !was)
             if (!was) Guard.recordBlock(this, current, label(current))
         } else if (!busy || !overlay.visible || ++clearTicks >= 2) {
             // Not blocking any more. While something is being watched, wait for two checks in a row before taking the screen away.
+            if (overlay.visible) MediaHush.release(this)
             overlay.hide(); clearTicks = 0; blockingPkg = ""
         }
         return when {
@@ -224,6 +234,7 @@ class GuardService : Service() {
         handler.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(screenReceiver) }
         StudyState.clear()
+        MediaHush.release(this)
         if (::overlay.isInitialized) overlay.hide()
         super.onDestroy()
     }

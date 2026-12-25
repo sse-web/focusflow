@@ -62,7 +62,7 @@ object AppTimerManager {
             val s = read(c, r.pkg, now)
             a.put(JSONObject().put("pkg", r.pkg).put("usedSec", s.usedSec).put("limitSec", r.limitMin * 60)
                 .put("strikeCount", s.strikeCount).put("cooldownUntil", if (s.cooldownUntil > now) s.cooldownUntil else 0L)
-                .put("studyPaused", r.enabled && r.exemptStudy && StudyState.isStudying(r.pkg, now)))
+                .put("studyPaused", r.enabled && r.exemptStudy && StudyState.recentlyStudied(r.pkg, now)))
         }
         return a.toString()
     }

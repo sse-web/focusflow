@@ -9,6 +9,8 @@ import AppsSheet from './AppsSheet';
 import Chip from './Chip';
 import FullSheet from './FullSheet';
 
+const STUDY_APPS = ['com.google.android.youtube', 'com.android.chrome', 'com.chrome.beta', 'com.chrome.dev', 'com.chrome.canary', 'org.mozilla.firefox', 'org.mozilla.firefox_beta',
+  'org.mozilla.fenix', 'com.microsoft.emmx', 'com.brave.browser', 'com.opera.browser', 'com.opera.mini.native', 'com.sec.android.app.sbrowser', 'com.duckduckgo.mobile.android', 'com.vivaldi.browser', 'com.kiwibrowser.browser'];
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 /** Per-app usage timers. A rule that is cooling down can't be changed or removed, so the cooldown can't be skipped from here. */
@@ -44,6 +46,10 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
       <Text style={{ color: t.muted, lineHeight: 21 }}>{tr('timer.intro')}</Text>
       {!enabled || !ready ? <Text style={{ color: t.danger, marginTop: 10 }}>{tr('timer.needShield')}</Text> : null}
 
+      {isFull && rules.some((r) => r.exemptStudy) && !FocusGuard.hasAccessibility() ? (
+        <Pressable onPress={() => FocusGuard.openAccessibilitySettings()}><Text style={{ color: t.danger, marginTop: 10 }}>{tr('study.needAccess')}</Text></Pressable>
+      ) : null}
+
       {rules.map((r) => {
         const s = states.find((x) => x.pkg === r.pkg);
         const isCooling = cooling(r.pkg);
@@ -65,7 +71,7 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
             <View style={styles.wrap}>
               {TIMER_WINDOWS.map((m) => <Chip key={m} label={tr('shield.min').replace('{n}', String(m))} selected={r.limitMin === m} disabled={fixed} onPress={() => change(r.pkg, { limitMin: m })} />)}
             </View>
-            {isFull ? (
+            {isFull && STUDY_APPS.includes(r.pkg) ? (
               <View style={styles.row}>
                 <Text style={{ color: t.text, flex: 1 }}>{tr('timer.exempt')}</Text>
                 <Switch value={r.exemptStudy} disabled={fixed} onValueChange={(v) => change(r.pkg, { exemptStudy: v })} trackColor={{ true: t.primary }} />
