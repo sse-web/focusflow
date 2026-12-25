@@ -9,7 +9,12 @@ object StudyState {
     private data class Snapshot(val pkg: String, val isStudy: Boolean, val updatedAt: Long)
     @Volatile private var snapshot: Snapshot? = null
 
-    fun set(pkg: String, isStudy: Boolean) { snapshot = Snapshot(pkg, isStudy, System.currentTimeMillis()) }
+    private val lastStudy = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** For the app's label only: the user has left the video by the time they read it. */
+    fun recentlyStudied(pkg: String, now: Long): Boolean = now - (lastStudy[pkg] ?: 0L) < 60_000L
+
+    fun set(pkg: String, isStudy: Boolean) { if (isStudy) lastStudy[pkg] = System.currentTimeMillis(); snapshot = Snapshot(pkg, isStudy, System.currentTimeMillis()) }
 
     /** The same player is still on screen but its title can't be read (full screen, comments open): keep a study verdict. */
     fun hold(pkg: String) { if (isStudying(pkg, System.currentTimeMillis())) set(pkg, true) }
@@ -28,13 +33,19 @@ object StudyClassifier {
 
     private val LIVE = Regex("(?<![\\p{L}\\p{N}])(live|watching now)(?![\\p{L}\\p{N}])")
 
-    /** Whole words only, so "class" does not match "classic". */
+    /** Other spellings of a word. They apply only while the user keeps that word in the list. */
+    private val ALIASES = mapOf(
+        "maths" to listOf("math", "गणित"), "jee" to listOf("iitjee"), "physics" to listOf("भौतिकी"),
+        "chemistry" to listOf("रसायन"), "chapter" to listOf("अध्याय")
+    )
+
+    /** Whole words, plurals and attached numbers ("JEE2027") included, so "class" still does not match "classic". */
     private fun hasWord(text: String, word: String): Boolean =
-        Regex("(?<![\\p{L}\\p{M}\\p{N}])" + Regex.escape(word) + "(?![\\p{L}\\p{M}\\p{N}])").containsMatchIn(text)
+        Regex("(?<![\\p{L}\\p{M}])" + Regex.escape(word) + "(?:es|s)?(?![\\p{L}\\p{M}])").containsMatchIn(text)
 
     fun classify(texts: List<String>, keywords: List<String>, channels: List<String>): Result {
         val all = texts.joinToString("\n").lowercase()
-        val keyword = keywords.any { it.isNotBlank() && hasWord(all, it.trim().lowercase()) }
+        val keyword = keywords.any { it.isNotBlank() && it.trim().lowercase().let { w -> (listOf(w) + ALIASES[w].orEmpty()).any { a -> hasWord(all, a) } } }
         val channel = channels.any { it.isNotBlank() && hasWord(all, it.trim().lowercase()) }
         val study = keyword || channel
         // A live stream counts only when it also has a study word or a trusted channel. "Live" alone is not study.

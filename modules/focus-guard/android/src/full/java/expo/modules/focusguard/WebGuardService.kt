@@ -1,11 +1,18 @@
 package expo.modules.focusguard
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
+import android.view.Gravity
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.TextView
 import java.util.Calendar
 
 /**
@@ -42,10 +49,68 @@ class WebGuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
         if (pkg == packageName) return
+        if (!floatingRunning && GuardService.instance != null) { floatingRunning = true; handler.post(floatingRun) }
         val stateChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (stateChange) GuardService.instance?.hint(pkg)
         if (pkg in BROWSERS || (stateChange && overlay?.visible == true)) schedule()
         try { watchMedia(event, pkg, stateChange) } catch (_: Throwable) { /* never crash the accessibility service */ }
+    }
+
+    // ---------- floating, picture-in-picture and split windows ----------
+    private var floatingRunning = false
+    private var cover: TextView? = null
+    private val floatingRun = object : Runnable {
+        override fun run() {
+            try { coverFloating() } catch (_: Throwable) {}
+            if (GuardService.instance != null) handler.postDelayed(this, 300) else { removeCover(); floatingRunning = false }
+        }
+    }
+
+    private fun coverFloating() {
+        val guard = GuardService.instance ?: return
+        val m = resources.displayMetrics
+        for (win in windows) {
+            if (win.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val pkg = win.root?.packageName?.toString() ?: continue
+            val r = Rect(); win.getBoundsInScreen(r)
+            val pip = Build.VERSION.SDK_INT >= 26 && win.isInPictureInPictureMode
+            val small = r.width().toLong() * r.height() < m.widthPixels.toLong() * m.heightPixels * 8 / 10
+            // The app in front already has the full block screen.
+            if (!pip && (!small || guard.blockingPkg == pkg)) continue
+            if (!guard.isBlocked(pkg)) continue
+            MediaHush.hold(this, cover == null)
+            showCover(r)
+            return
+        }
+        removeCover()
+    }
+
+    private fun showCover(r: Rect) {
+        val lp = WindowManager.LayoutParams(
+            r.width(), r.height(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.OPAQUE
+        )
+        lp.gravity = Gravity.TOP or Gravity.LEFT
+        lp.x = r.left; lp.y = r.top
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val old = cover
+        if (old != null) { wm.updateViewLayout(old, lp); return }
+        val v = TextView(this)
+        v.text = "Blocked by FocusFlow"
+        v.gravity = Gravity.CENTER
+        v.setTextColor(Color.WHITE)
+        v.setBackgroundColor(Color.rgb(30, 27, 75))
+        v.isClickable = true // swallows taps, so the video can't be played again
+        wm.addView(v, lp)
+        cover = v
+    }
+
+    private fun removeCover() {
+        val v = cover ?: return
+        cover = null
+        (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v)
+        if (GuardService.instance?.blockingPkg.isNullOrEmpty()) MediaHush.release(this)
     }
 
     private fun config(): Config {
@@ -76,6 +141,7 @@ class WebGuardService : AccessibilityService() {
         val m = resources.displayMetrics
         if (r.height() < m.heightPixels * 0.55f || r.width() < m.widthPixels * 0.8f) return
         swipePkg = pkg; swipeIndex = event.fromIndex
+        ScrollCounter.moving(this, pkg, event.fromIndex, System.currentTimeMillis())
         handler.removeCallbacks(swipeSettled); handler.postDelayed(swipeSettled, 400)
     }
 
@@ -121,6 +187,7 @@ class WebGuardService : AccessibilityService() {
         val pkg = root?.packageName?.toString()
         // If Shield is already covering this app (focus session or cooldown), that screen is enough.
         if (root == null || pkg == null || GuardService.instance?.blockingPkg == pkg || !ShortsDetector.isInShorts(root, pkg)) {
+            if (shortsOverlay?.visible == true && GuardService.instance?.blockingPkg.isNullOrEmpty()) MediaHush.release(this)
             shortsOverlay?.hide(); ScrollCounter.leave(); return
         }
         if (swipePkg.isEmpty()) ScrollCounter.observe(pkg, signature(root))
@@ -138,6 +205,7 @@ class WebGuardService : AccessibilityService() {
             title = cfg.label("shortsTitle", "{n}/{limit} scrolls today").replace("{n}", total.toString()).replace("{limit}", limit.dailyLimit.toString()),
             backText = cfg.label("goBack", "Go back"), appText = cfg.label("openApp", "Back to FocusFlow")
         )
+        if (ov.visible) MediaHush.hold(this, !was)
         if (!was && ov.visible) {
             val name = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { pkg }
             Guard.recordBlock(this, pkg, name)
@@ -189,7 +257,7 @@ class WebGuardService : AccessibilityService() {
             val url = findUrlNode(root, pkg) ?: return
             if (url.isFocused) return
             val text = url.text?.toString()?.lowercase() ?: return
-            if (hostOf(text) != "youtube.com" || !(text.contains("/watch") || text.contains("/live"))) { StudyState.set(pkg, false); return }
+            if (hostOf(text) != "youtube.com" || (text.contains("/") && !(text.contains("/watch") || text.contains("/live")))) { StudyState.set(pkg, false); return }
             val web = regionFor(root, url)
             playerBottom = web.top + web.width() * 9 / 16
             headerHeight = dp(250)
@@ -200,7 +268,7 @@ class WebGuardService : AccessibilityService() {
         if (playerBottom < 0) return // no player: the grace time runs out and the timer resumes
 
         val header = ArrayList<String>()
-        walkNodes(root, 14, 350) { n, r ->
+        walkNodes(root, if (pkg in BROWSERS) 30 else 14, if (pkg in BROWSERS) 900 else 350) { n, r ->
             if (r.top >= playerBottom - dp(4) && r.top < playerBottom + headerHeight) {
                 n.text?.toString()?.let { header.add(it) }
                 n.contentDescription?.toString()?.let { header.add(it) }
@@ -322,7 +390,7 @@ class WebGuardService : AccessibilityService() {
     }
 
     override fun onInterrupt() { hide() }
-    override fun onDestroy() { hide(); stopMedia(); handler.removeCallbacksAndMessages(null); super.onDestroy() }
+    override fun onDestroy() { hide(); stopMedia(); removeCover(); MediaHush.release(this); handler.removeCallbacksAndMessages(null); super.onDestroy() }
 
     companion object {
         private val PLAYER_IDS = listOf("watch_player", "player_view", "player_fragment_container", "watch_while_time_bar_view")

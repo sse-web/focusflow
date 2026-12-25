@@ -15,6 +15,8 @@ object ScrollCounter {
     private var signature = 0 // 0 = the caption could not be read
     private var index = -1
     private var lastCountAt = 0L
+    private var seen = -1              // latest position reported while the feed is moving
+    private var countedMoving = false  // a video was already counted before the screen settled
 
     /** {"date", "total", "byPkg"} for today. A new day starts at zero. */
     @Synchronized
@@ -28,7 +30,18 @@ object ScrollCounter {
 
     /** The video now resting on screen, seen while no swipe is under way. */
     fun observe(p: String, sig: Int) {
-        if (p != pkg) { pkg = p; signature = sig; index = -1 } else if (sig != 0) signature = sig
+        if (p != pkg) { pkg = p; signature = sig; index = -1; seen = -1; countedMoving = false } else if (sig != 0) signature = sig
+    }
+
+    /** Called on every scroll event, so videos passed quickly are counted without waiting for the screen to settle. */
+    fun moving(c: Context, p: String, idx: Int, now: Long) {
+        if (p != pkg || idx < 0) return
+        val changed = seen >= 0 && idx != seen
+        seen = idx
+        if (!changed || now - lastCountAt < 200L) return
+        lastCountAt = now
+        countedMoving = true
+        add(c, p)
     }
 
     /** Called once the screen has settled after a vertical swipe of the feed. */
@@ -41,12 +54,13 @@ object ScrollCounter {
         pkg = p
         if (sig != 0) signature = sig
         if (idx >= 0) index = idx
+        if (countedMoving) { countedMoving = false; return }
         if (!samePkg || !(newIndex || newText || unknown) || now - lastCountAt < DEBOUNCE_MS) return
         lastCountAt = now
         add(c, p)
     }
 
-    fun leave() { pkg = ""; signature = 0; index = -1 }
+    fun leave() { pkg = ""; signature = 0; index = -1; seen = -1; countedMoving = false }
 
     @Synchronized
     private fun add(c: Context, p: String) {

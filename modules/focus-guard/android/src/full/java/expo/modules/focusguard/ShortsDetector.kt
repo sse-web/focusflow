@@ -13,6 +13,12 @@ object ShortsDetector {
     private val FACEBOOK = setOf("com.facebook.katana", "com.facebook.lite")
     private val TIKTOK = setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
 
+    /** Button descriptions in English, Hindi, Bengali and Tamil. */
+    private val RAIL = mapOf(
+        "like" to listOf("like", "पसंद", "लाइक", "লাইক", "விருப்ப"),
+        "comment" to listOf("comment", "टिप्पणी", "कमेंट", "মন্তব্য", "কমেন্ট", "கருத்து"),
+        "share" to listOf("share", "शेयर", "साझा", "শেয়ার", "பகிர்")
+    )
     private val YT_REGULAR = listOf("watch_while_time_bar_view", "player_fragment_container")
     private val YT_SHORTS = listOf("reel_recycler", "reel_watch_fragment", "reel_player_page_container", "shorts_player")
     private val IG_REELS = listOf("clips_viewer_view_pager", "clips_video_container", "root_clips_layout", "clips_swipe_refresh_container")
@@ -47,7 +53,7 @@ object ShortsDetector {
             if ((n.isScrollable || cls.contains("ViewPager")) && r.height() >= screen.height() * 0.7f && r.width() >= screen.width() * 0.9f) pager = true
             val d = n.contentDescription?.toString()?.lowercase()
             if (d != null && r.centerX() > screen.left + screen.width() * 0.75f) {
-                listOf("like", "comment", "share").firstOrNull { d.contains(it) }?.let { rail[it] = r.centerY() }
+                RAIL.entries.firstOrNull { e -> e.value.any { d.contains(it) } }?.let { rail[it.key] = r.centerY() }
             }
         }
         // A normal feed has these buttons side by side, so they are at about the same height.
