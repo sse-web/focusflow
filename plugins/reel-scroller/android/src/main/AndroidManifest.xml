@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+  <queries>
+    <package android:name="sse.world.focusflow" />
+    <package android:name="com.google.android.youtube" />
+    <package android:name="com.instagram.android" />
+    <package android:name="com.facebook.katana" />
+    <package android:name="com.zhiliaoapp.musically" />
+    <package android:name="com.ss.android.ugc.trill" />
+  </queries>
+  <application android:label="FocusFlow Reel Scroller" android:icon="@android:drawable/ic_lock_idle_lock" android:allowBackup="false">
+    <meta-data android:name="focusflow.accessibility" android:value="true" />
+    <meta-data android:name="focusflow.disclosure" android:resource="@string/ff_disclosure" />
+    <activity android:name="expo.modules.focusguard.SetupActivity" android:exported="true" />
+    <service android:name="expo.modules.focusguard.ReelGuardService" android:exported="true" android:label="FocusFlow Reel Scroller"
+      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/ff_reel_guard" />
+    </service>
+  </application>
+</manifest>

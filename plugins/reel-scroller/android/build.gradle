@@ -1,0 +1,8 @@
+plugins {
+  id 'com.android.application'
+  id 'org.jetbrains.kotlin.android'
+}
+
+ext.ffId = 'sse.world.focusflow.plugin.reels'
+ext.ffSdk = ['shared', 'plugin', 'a11y']
+apply from: "${rootDir}/plugin-sdk/plugin.gradle"
