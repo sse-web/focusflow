@@ -1,0 +1,151 @@
+name: Build Core (Lite and Full)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, full]
+    env:
+      FOCUSFLOW_EDITION: ${{ matrix.edition }}
+      EXPO_PUBLIC_EDITION: ${{ matrix.edition }}
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      EXPO_PUBLIC_PACKS_URL: ${{ vars.PACKS_URL || format('https://raw.githubusercontent.com/{0}/{1}/others/packs/index.json', github.repository, github.event.repository.default_branch) }}
+      EXPO_PUBLIC_PLUGINS_URL: ${{ vars.PLUGINS_URL || format('https://github.com/{0}/releases/latest/download/FocusFlow-plugins.json', github.repository) }}
+      # Read by the app at build time. Works with repository secrets OR variables.
+      EXPO_PUBLIC_SSE_CLIENT_ID: ${{ secrets.SSE_CLIENT_ID || vars.SSE_CLIENT_ID }}
+      EXPO_PUBLIC_TOKEN_PROXY_URL: ${{ secrets.TOKEN_PROXY_URL || vars.TOKEN_PROXY_URL }}
+      # Where the app looks for updates: the SSE APK website, and this app's slug on it. Leave unset to use the defaults.
+      EXPO_PUBLIC_UPDATE_URL: ${{ vars.UPDATE_URL }}
+      EXPO_PUBLIC_UPDATE_SLUG: ${{ vars.UPDATE_SLUG }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install packages
+        working-directory: core
+        run: |
+          npm install --legacy-peer-deps
+          npx expo install --fix
+      - name: Languages, type check and tests
+        run: |
+          node others/scripts/gen-locales.js
+          (cd core && npx tsc --noEmit)
+          python3 others/tests/updates/test_updates.py
+          python3 others/tests/plugins/test_contract.py
+          node others/tests/logic/run.js
+      - name: Work out the version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="$(node -p "require('./core/app.json').expo.version")"; fi
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+      - name: Decode signing key
+        if: env.HAS_KEYSTORE == 'true'
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: A release must be signed with the release key
+        if: startsWith(github.ref, 'refs/tags/v') && env.HAS_KEYSTORE != 'true'
+        run: exit 1
+      - name: Generate the Android project
+        working-directory: core
+        run: npx expo prebuild --platform android --no-install
+      - name: Build APK
+        working-directory: core/android
+        env:
+          KEYSTORE_PATH: ${{ env.HAS_KEYSTORE == 'true' && format('{0}/release.jks', runner.temp) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+      - name: Verify the app has no Accessibility or wallpaper code
+        run: |
+          APK="$(ls core/android/app/build/outputs/apk/release/*.apk | head -1)"
+          AAPT="$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)"
+          "$AAPT" dump xmltree --file AndroidManifest.xml "$APK" > manifest.txt
+          grep -q "PLUGIN_BRIDGE" manifest.txt || { echo "ERROR: plugin permission missing"; exit 1; }
+          if grep -E "AccessibilityService|BIND_ACCESSIBILITY_SERVICE|ff_web_guard|SET_WALLPAPER" manifest.txt; then exit 1; fi
+          if unzip -l "$APK" | grep ff_web_guard; then exit 1; fi
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          z = zipfile.ZipFile(sys.argv[1])
+          dex = b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
+          # Our own class names: libraries legitimately mention Android's accessibility classes.
+          bad = [s for s in (b"WebGuardService", b"ReelGuardService", b"focusguard/ShortsDetector", b"focusguard/Adult;", b"ff_web_guard") if s in dex]
+          sys.exit(f"Core DEX holds {bad}" if bad else 0)
+          PY
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp core/android/app/build/outputs/apk/release/*.apk "dist/FocusFlow-v${APP_VERSION}-${{ matrix.edition }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FocusFlow-v${{ env.APP_VERSION }}-${{ matrix.edition }}
+          path: dist/*.apk
+
+  release:
+    name: publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FocusFlow-v*
+          path: dist
+          merge-multiple: true
+
+      - name: Install bsdiff
+        run: sudo apt-get update && sudo apt-get install -y bsdiff
+
+      - name: Get the last releases (patches are made from these)
+        run: |
+          mkdir -p prev
+          for tag in $(gh release list --limit 8 --json tagName --jq '.[].tagName' | grep -v "^${GITHUB_REF_NAME}$" | head -4); do
+            mkdir -p "prev/$tag"
+            gh release download "$tag" --pattern 'FocusFlow-v*.apk' --pattern 'FocusFlow-update-*.json' --dir "prev/$tag" || true
+          done
+          find prev -type f | sort
+
+      - name: Release notes from the tag message
+        run: |
+          git fetch --tags --force
+          git for-each-ref --format='%(contents)' "refs/tags/${GITHUB_REF_NAME}" > notes.md || true
+          cat notes.md
+
+      - name: Make the patches and update manifests
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          for ed in lite full; do
+            python3 others/scripts/make-update.py --edition "$ed" --apk "dist/FocusFlow-v${VERSION}-${ed}.apk" \
+              --version "$VERSION" --code "${{ github.run_number }}" --prev prev --out dist --notes-file notes.md --max-patches 3
+          done
+          ls -l dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.apk
+            dist/*.patch
+            dist/FocusFlow-update-*.json
