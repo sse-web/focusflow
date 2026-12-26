@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
+import sse.world.focusflow.plugin.widget.R
 import org.json.JSONObject
 
 /** Home screen widget: live countdown, today's minutes and streak, with a Start button. */
@@ -23,9 +24,9 @@ class FocusWidget : AppWidgetProvider() {
         private const val PREFS = "focusflow_widget"
         private const val BASE = "sse.world.focusflow://widget"
 
-        /** Called from JavaScript whenever the timer or stats change. */
-        fun save(ctx: Context, json: String) {
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("state", json).apply()
+        /** Sent by FocusFlow whenever the timer or stats change. */
+        fun save(ctx: Context, json: String, app: String) {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("state", json).putString("app", app).apply()
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, FocusWidget::class.java))
             if (ids.isEmpty()) return
@@ -49,7 +50,7 @@ class FocusWidget : AppWidgetProvider() {
         }
 
         private fun open(ctx: Context, code: Int, path: String): PendingIntent {
-            val i = Intent(Intent.ACTION_VIEW, Uri.parse("$BASE/$path")).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse("$BASE/$path")).setPackage(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("app", Bridge.CORE_LITE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return PendingIntent.getActivity(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 

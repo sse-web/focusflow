@@ -97,6 +97,17 @@ object CountdownRenderer {
         return p
     }
 
+    private fun themeColors(cfg: JSONObject): IntArray {
+        val a = cfg.optJSONArray("colors")
+        val fallback = intArrayOf(0xFF2A2B6E.toInt(), 0xFF15163F.toInt(), 0xFF0B0C12.toInt())
+        return if (a == null || a.length() != 3) fallback else try { IntArray(3) { Color.parseColor(a.getString(it)) } } catch (_: Exception) { fallback }
+    }
+
+    private fun glow(cfg: JSONObject, alpha: Int): Int {
+        val c = try { Color.parseColor(cfg.optString("accent", "#8B86FF")) } catch (_: Exception) { Color.parseColor("#8B86FF") }
+        return Color.argb(alpha, Color.red(c), Color.green(c), Color.blue(c))
+    }
+
     private fun drawBackground(cfg: JSONObject, c: Canvas, w: Int, h: Int) {
         val photo = if (cfg.optString("bg") == "photo") cfg.optString("image").takeIf { it.isNotEmpty() && File(it).exists() } else null
         val bmp = photo?.let { path ->
@@ -115,9 +126,9 @@ object CountdownRenderer {
             c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
             bmp.recycle()
         } else {
-            paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF2A2B6E.toInt(), 0xFF15163F.toInt(), 0xFF0B0C12.toInt()), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+            paint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), themeColors(cfg), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
-            paint.shader = RadialGradient(w * 0.85f, h * 0.12f, w * 0.95f, 0x558B86FF, 0x008B86FF, Shader.TileMode.CLAMP)
+            paint.shader = RadialGradient(w * 0.85f, h * 0.12f, w * 0.95f, glow(cfg, 0x55), glow(cfg, 0), Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         }
     }

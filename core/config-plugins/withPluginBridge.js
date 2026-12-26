@@ -2,7 +2,7 @@
 const { withAndroidManifest } = require('expo/config-plugins');
 
 const PERMISSION = 'sse.world.focusflow.permission.PLUGIN_BRIDGE';
-const PACKAGES = ['shield', 'reels', 'wallpaper'].map((n) => `sse.world.focusflow.plugin.${n}`);
+const PACKAGES = ['shield', 'reels', 'wallpaper', 'timelock', 'widget', 'language', 'sounds'].map((n) => `sse.world.focusflow.plugin.${n}`);
 
 module.exports = function withPluginBridge(config) {
   return withAndroidManifest(config, (c) => {

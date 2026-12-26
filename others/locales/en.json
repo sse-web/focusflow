@@ -385,5 +385,21 @@
   "hub.noticeSetup": "{name} is installed but not switched on. Tap to set it up.",
   "wp.exams": "EXAMS TO SHOW",
   "wp.single": "One exam",
-  "wp.all": "All on one"
+  "wp.all": "All on one",
+  "hub.modules": "Built-in modules",
+  "hub.cards": "Notes and flashcards",
+  "hub.packs": "Content packs",
+  "hub.pack.study": "Study words",
+  "hub.pack.theme": "Wallpaper colors",
+  "hub.timelock": "Daily time limits for apps.",
+  "hub.widget": "Timer, today’s minutes and streak on your home screen.",
+  "hub.language": "More languages besides English and Hindi.",
+  "hub.sounds": "Rain, white noise, waves and more while you focus.",
+  "hub.perm.none": "No special permission",
+  "snd.pink": "Pink noise",
+  "snd.fan": "Fan",
+  "hub.gateTitle": "Turn on Accessibility to start",
+  "hub.gateText": "FocusFlow Full needs the Shield+ plugin with Accessibility switched on. Shield+ sees which app opens, reads the address bar to block websites and, if you turn on the study exemption, reads video titles. Nothing it reads is stored or sent.",
+  "hub.gateGet": "Get Shield+",
+  "hub.gateSetup": "Switch on Accessibility"
 }

@@ -1,0 +1,13 @@
+plugins {
+  id 'com.android.application'
+  id 'org.jetbrains.kotlin.android'
+}
+
+ext.ffId = 'sse.world.focusflow.plugin.language'
+ext.ffSdk = ['shared', 'plugin']
+apply from: "${rootDir}/plugin-sdk/plugin.gradle"
+
+android {
+  sourceSets { main { assets.srcDirs = ["${rootDir}/../others/locales"] } }
+  androidResources { noCompress "json" }
+}

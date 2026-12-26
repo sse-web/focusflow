@@ -1,0 +1,3 @@
+<resources>
+  <string name="ff_disclosure">Switches on daily time limits for apps. Set the limits inside FocusFlow. The limits are enforced by FocusFlow itself using Usage access, so this plugin needs no permission of its own.</string>
+</resources>

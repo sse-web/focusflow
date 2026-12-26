@@ -25,7 +25,8 @@ The workflow builds two APKs from the same code:
 
 | File | What it has |
 | --- | --- |
-| `FocusFlow-v<version>-core.apk` | The app. No accessibility service, no wallpaper permission. |
+| `FocusFlow-v<version>-lite.apk` | No Accessibility plugins. |
+| `FocusFlow-v<version>-full.apk` | All plugins, including Shield+ and Reel Scroller. |
 | `FocusFlow-Plugin-<name>-v<version>.apk` | Optional plugins, installed from the app. See `others/docs/PLUGINS.md`. |
 
 The version comes from the tag (tag `v1.1.0` gives `1.1.0`) or, for a plain push, from `expo.version` in `app.json`.

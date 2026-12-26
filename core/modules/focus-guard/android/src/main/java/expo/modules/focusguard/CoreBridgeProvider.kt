@@ -20,7 +20,8 @@ class CoreBridgeProvider : ContentProvider() {
         val uid = Binder.getCallingUid()
         if (uid == Process.myUid()) return
         val names = c.packageManager.getPackagesForUid(uid) ?: emptyArray()
-        if (names.none { Bridge.trusted(c, it) }) throw SecurityException("Not a FocusFlow plugin")
+        val allowed = Bridge.allowed(c.packageName)
+        if (names.none { it in allowed && Bridge.trusted(c, it) }) throw SecurityException("Not a FocusFlow plugin")
     }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {

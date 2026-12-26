@@ -19,7 +19,7 @@ export function nativeConfig(exams: Exam[], w: WallpaperCfg): string {
   return JSON.stringify({
     ...item(hero), layout: w.layout ?? 'single', exams: chosen.map(item),
     bg: w.bg === 'photo' && w.image ? 'photo' : 'default', image: w.image ?? '',
-    pos: w.pos, size: w.size, target: w.target, showName: w.showName, showDate: w.showDate, showRing: w.showRing, auto: w.auto, accent: '#8B86FF',
+    pos: w.pos, size: w.size, target: w.target, showName: w.showName, showDate: w.showDate, showRing: w.showRing, auto: w.auto, accent: w.theme?.accent ?? '#8B86FF', colors: w.theme?.colors ?? null,
     labels: { one: translate('wp.label.one'), many: translate('wp.label.many'), today: translate('wp.label.today'), done: translate('wp.label.done') },
   });
 }

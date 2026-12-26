@@ -10,6 +10,10 @@ import { useTheme } from './src/theme';
 import { useHydrated, useSettings } from './src/settings';
 import { useT } from './src/i18n';
 import Onboarding from './src/components/Onboarding';
+import AccessGate from './src/components/AccessGate';
+import { accessRequired } from './src/access';
+import { isFull } from './src/edition';
+import { usePlugins } from './src/plugins/bridge';
 import UnlockSheet from './src/components/UnlockSheet';
 import ReportSheet from './src/components/ReportSheet';
 import { useUi } from './src/ui';
@@ -51,6 +55,7 @@ export default function App() {
   }, [lastResponse]);
   const hydrated = useHydrated();
   const onboarded = useSettings((s) => s.onboarded);
+  const shield = usePlugins().shield;
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: t.bg, card: t.card, text: t.text, border: t.border, primary: t.primary } };
 
@@ -88,6 +93,15 @@ export default function App() {
       <SafeAreaProvider>
         <StatusBar style={t.dark ? 'light' : 'dark'} />
         <Onboarding />
+      </SafeAreaProvider>
+    );
+  }
+
+  if (accessRequired(isFull, FocusGuard.available, shield?.ready ?? false)) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style={t.dark ? 'light' : 'dark'} />
+        <AccessGate />
       </SafeAreaProvider>
     );
   }

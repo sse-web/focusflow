@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
   <queries>
-    <package android:name="sse.world.focusflow" />
+    <package android:name="sse.world.focusflow.full" />
   </queries>
   <application android:label="FocusFlow Shield+" android:icon="@android:drawable/ic_lock_idle_lock" android:allowBackup="false">
     <meta-data android:name="focusflow.accessibility" android:value="true" />

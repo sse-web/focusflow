@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "packs": [
+    {
+      "id": "study-jee",
+      "type": "study",
+      "name": "JEE",
+      "keywords": [
+        "jee",
+        "physics",
+        "chemistry",
+        "maths",
+        "mechanics",
+        "calculus",
+        "organic"
+      ],
+      "channels": [
+        "Physics Wallah",
+        "Unacademy",
+        "Vedantu"
+      ]
+    },
+    {
+      "id": "study-neet",
+      "type": "study",
+      "name": "NEET",
+      "keywords": [
+        "neet",
+        "biology",
+        "botany",
+        "zoology",
+        "physics",
+        "chemistry"
+      ],
+      "channels": [
+        "Physics Wallah",
+        "Unacademy"
+      ]
+    },
+    {
+      "id": "study-coding",
+      "type": "study",
+      "name": "Coding",
+      "keywords": [
+        "programming",
+        "coding",
+        "tutorial",
+        "algorithm",
+        "python",
+        "javascript",
+        "kotlin"
+      ],
+      "channels": [
+        "freeCodeCamp.org",
+        "CS50"
+      ]
+    },
+    {
+      "id": "theme-forest",
+      "type": "theme",
+      "name": "Forest",
+      "colors": [
+        "#14432A",
+        "#0C2A1B",
+        "#06120C"
+      ],
+      "accent": "#6FE3A1"
+    },
+    {
+      "id": "theme-sunset",
+      "type": "theme",
+      "name": "Sunset",
+      "colors": [
+        "#6B2A4A",
+        "#3A1735",
+        "#140B18"
+      ],
+      "accent": "#FF9E7A"
+    }
+  ]
+}

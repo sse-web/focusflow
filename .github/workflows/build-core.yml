@@ -1,4 +1,4 @@
-name: Build Core
+name: Build Core (Lite and Full)
 
 on:
   push:
@@ -16,8 +16,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, full]
     env:
+      FOCUSFLOW_EDITION: ${{ matrix.edition }}
+      EXPO_PUBLIC_EDITION: ${{ matrix.edition }}
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      EXPO_PUBLIC_PACKS_URL: ${{ vars.PACKS_URL || format('https://raw.githubusercontent.com/{0}/{1}/others/packs/index.json', github.repository, github.event.repository.default_branch) }}
       EXPO_PUBLIC_PLUGINS_URL: ${{ vars.PLUGINS_URL || format('https://github.com/{0}/releases/latest/download/FocusFlow-plugins.json', github.repository) }}
       # Read by the app at build time. Works with repository secrets OR variables.
       EXPO_PUBLIC_SSE_CLIENT_ID: ${{ secrets.SSE_CLIENT_ID || vars.SSE_CLIENT_ID }}
@@ -45,6 +52,7 @@ jobs:
           (cd core && npx tsc --noEmit)
           python3 others/tests/updates/test_updates.py
           python3 others/tests/plugins/test_contract.py
+          node others/tests/logic/run.js
       - name: Work out the version
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="$(node -p "require('./core/app.json').expo.version")"; fi
@@ -66,7 +74,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
-      - name: Verify Core has no Accessibility or wallpaper code
+      - name: Verify the app has no Accessibility or wallpaper code
         run: |
           APK="$(ls core/android/app/build/outputs/apk/release/*.apk | head -1)"
           AAPT="$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)"
@@ -85,10 +93,10 @@ jobs:
       - name: Name the APK
         run: |
           mkdir -p dist
-          cp core/android/app/build/outputs/apk/release/*.apk "dist/FocusFlow-v${APP_VERSION}-core.apk"
+          cp core/android/app/build/outputs/apk/release/*.apk "dist/FocusFlow-v${APP_VERSION}-${{ matrix.edition }}.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-v${{ env.APP_VERSION }}-core
+          name: FocusFlow-v${{ env.APP_VERSION }}-${{ matrix.edition }}
           path: dist/*.apk
 
   release:
@@ -128,8 +136,10 @@ jobs:
       - name: Make the patches and update manifests
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          python3 others/scripts/make-update.py --edition core --apk "dist/FocusFlow-v${VERSION}-core.apk" \
-            --version "$VERSION" --code "${{ github.run_number }}" --prev prev --out dist --notes-file notes.md --max-patches 3
+          for ed in lite full; do
+            python3 others/scripts/make-update.py --edition "$ed" --apk "dist/FocusFlow-v${VERSION}-${ed}.apk" \
+              --version "$VERSION" --code "${{ github.run_number }}" --prev prev --out dist --notes-file notes.md --max-patches 3
+          done
           ls -l dist
 
       - uses: softprops/action-gh-release@v2

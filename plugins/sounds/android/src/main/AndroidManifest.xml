@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+  <queries>
+    <package android:name="sse.world.focusflow.full" />
+    <package android:name="sse.world.focusflow.lite" />
+  </queries>
+  <application android:label="FocusFlow Sounds" android:icon="@android:drawable/ic_menu_add" android:allowBackup="false">
+    <meta-data android:name="focusflow.accessibility" android:value="false" />
+    <meta-data android:name="focusflow.disclosure" android:resource="@string/ff_disclosure" />
+    <activity android:name="expo.modules.focusguard.SetupActivity" android:exported="true" />
+    <provider android:name="expo.modules.focusguard.AssetProvider" android:authorities="sse.world.focusflow.plugin.sounds.files"
+      android:exported="true" android:permission="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+  </application>
+</manifest>

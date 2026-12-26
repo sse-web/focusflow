@@ -18,11 +18,14 @@ export function startWidgetSync(): () => void {
       leftSec: tm.running ? 0 : tm.left, endAt: tm.running ? tm.endAt : 0,
       streak: streakDays(sessions, today), todayMin: minutesOn(sessions, today), goal: useSettings.getState().goalMinutes,
     });
-    if (json !== last) { last = json; FocusGuard.updateWidget(json); }
+    // Send again when the widget plugin appears, even if nothing else changed.
+    const key = json + FocusGuard.getPlugins().some((p) => p.id === 'widget' && p.trusted);
+    if (key !== last) { last = key; FocusGuard.updateWidget(json); }
   };
   push();
   const a = useTimer.subscribe(push);
   const b = useStore.subscribe(push);
   const c = useSettings.subscribe(push);
-  return () => { a(); b(); c(); };
+  const recheck = setInterval(push, 5000);
+  return () => { a(); b(); c(); clearInterval(recheck); };
 }

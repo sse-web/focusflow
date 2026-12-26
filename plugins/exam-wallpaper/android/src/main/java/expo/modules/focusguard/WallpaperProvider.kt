@@ -13,13 +13,12 @@ import java.io.File
 class WallpaperProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         val c = context!!
-        val names = c.packageManager.getPackagesForUid(Binder.getCallingUid()) ?: emptyArray()
-        if (names.none { it == Bridge.CORE } || !Bridge.trusted(c, Bridge.CORE)) throw SecurityException("Only FocusFlow may call this")
+        val app = AssetProvider.requireApp(c)
         val token = Binder.clearCallingIdentity()
         return try {
             val error = when (method) {
-                "set" -> CountdownWallpaper.set(c, localImage(arg ?: "{}"))
-                "refresh" -> CountdownWallpaper.refresh(c, localImage(arg ?: "{}"))
+                "set" -> CountdownWallpaper.set(c, localImage(arg ?: "{}", app))
+                "refresh" -> CountdownWallpaper.refresh(c, localImage(arg ?: "{}", app))
                 "clear" -> { CountdownWallpaper.clear(c); "" }
                 else -> "Unknown request."
             }
@@ -30,7 +29,7 @@ class WallpaperProvider : ContentProvider() {
     }
 
     /** Core's photo is private to Core, so keep a copy here for the nightly redraw. The name changes when the photo does. */
-    private fun localImage(json: String): String {
+    private fun localImage(json: String, app: String): String {
         val cfg = JSONObject(json)
         val from = cfg.optString("image")
         if (cfg.optString("bg") != "photo" || from.isEmpty()) return json
@@ -38,7 +37,7 @@ class WallpaperProvider : ContentProvider() {
         val copy = File(c.filesDir, File(from).name)
         if (!copy.exists()) {
             val part = File(c.filesDir, "incoming.part")
-            c.contentResolver.openInputStream(Uri.parse("content://${Bridge.AUTHORITY}/${Bridge.IMAGE_PATH}"))!!.use { i -> part.outputStream().use { i.copyTo(it) } }
+            c.contentResolver.openInputStream(Uri.parse("content://${Bridge.authority(app)}/${Bridge.IMAGE_PATH}"))!!.use { i -> part.outputStream().use { i.copyTo(it) } }
             c.filesDir.listFiles { f -> f.name.startsWith("countdown-bg-") }?.forEach { it.delete() }
             part.renameTo(copy)
         }

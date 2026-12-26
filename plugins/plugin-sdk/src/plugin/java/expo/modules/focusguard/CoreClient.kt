@@ -5,7 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 
-/** A plugin's side of the bridge. If Core is missing or not signed with our key, the plugin does nothing. */
+/** An Accessibility plugin's side of the bridge. It only ever talks to the Full app. If Core is missing or not signed with our key, the plugin does nothing. */
 object CoreClient {
     const val STUDY_YES = "yes"
     const val STUDY_NO = "no"
@@ -14,14 +14,14 @@ object CoreClient {
 
     class State(val config: Config, val blocking: String, val guard: Boolean)
 
-    private val uri = Uri.parse("content://${Bridge.AUTHORITY}")
+    private val uri = Uri.parse("content://${Bridge.authority(Bridge.CORE_FULL)}")
     private var cached: State? = null
     private var cachedAt = 0L
     private var raw: String? = null
     private var parsed: Config = Rules.parse(null)
 
     private fun call(c: Context, method: String, arg: String? = null, extras: Bundle? = null): Bundle? = try {
-        if (Bridge.trusted(c, Bridge.CORE)) c.contentResolver.call(uri, method, arg, extras) else null
+        if (Bridge.trusted(c, Bridge.CORE_FULL)) c.contentResolver.call(uri, method, arg, extras) else null
     } catch (_: Exception) { null }
 
     /** Accessibility events arrive many times a second, so the answer is reused for a quarter of a second. */

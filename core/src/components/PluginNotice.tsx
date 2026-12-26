@@ -13,8 +13,8 @@ export default function PluginNotice({ id }: { id: PluginId }) {
   const tr = useT();
   const s = usePlugins()[id];
   const [hub, setHub] = useState(false);
-  if (s?.ready) return null;
-  const info = PLUGINS.find((p) => p.id === id)!;
+  const info = PLUGINS.find((p) => p.id === id);
+  if (!info || s?.ready) return null;
   const setup = !!s?.installed && s.trusted;
   return (
     <>

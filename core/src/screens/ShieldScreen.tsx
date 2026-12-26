@@ -1,3 +1,6 @@
+import PluginNotice from '../components/PluginNotice';
+import { isFull } from '../edition';
+import { useSettings } from '../settings';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +29,7 @@ export default function ShieldScreen() {
   const sh = useShield();
   const timer = useTimer();
   const locked = sh.strict && focusActive(timer);
+  const modules = useSettings((x) => x.modules);
   const [usage, setUsage] = useState(FocusGuard.hasUsageAccess());
   const [overlay, setOverlay] = useState(FocusGuard.hasOverlayPermission());
   const tr = useT();
@@ -180,6 +184,9 @@ export default function ShieldScreen() {
       ))}
       <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>{tr('shield.addSchedule')}</Text></Pressable>
 
+      {modules.timers ? (
+        <>
+          <PluginNotice id="timelock" />
       <Text style={[styles.label, { color: t.muted }]}>{tr('timer.title')}</Text>
       <Pressable onPress={() => setTimers(true)} accessibilityRole="button" style={[styles.insight, { backgroundColor: t.card, borderColor: t.border, marginTop: 0 }]}>
         <View style={[styles.iconBox, { backgroundColor: t.primarySoft }]}><Ionicons name="hourglass-outline" size={20} color={t.primary} /></View>
@@ -189,11 +196,13 @@ export default function ShieldScreen() {
         </View>
         <Ionicons name="chevron-forward" size={18} color={t.muted} />
       </Pressable>
+        </>
+      ) : null}
 
-      <StudySection locked={locked} />
-      <ScrollLimitCard locked={locked} />
+      {isFull ? <StudySection locked={locked} /> : null}
+      {isFull ? <ScrollLimitCard locked={locked} /> : null}
 
-      {FocusGuard.available ? <WebBlockSection locked={locked} focusLocked={locked} /> : null}
+      {isFull && FocusGuard.available ? <WebBlockSection locked={locked} focusLocked={locked} /> : null}
 
       <Text style={[styles.label, { color: t.muted }]}>{tr('shield.bedtime')}</Text>
       <View style={styles.line}>

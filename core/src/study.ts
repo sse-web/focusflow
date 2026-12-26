@@ -12,6 +12,7 @@ export interface WallpaperCfg {
   examId: string;                        // the hero exam in 'single' layout
   examIds: string[];                     // the chosen exams, in display order
   layout: 'single' | 'all';
+  theme?: { id: string; colors: string[]; accent: string } | null; // from a downloaded theme pack
   auto: boolean;                         // refresh every day
   bg: 'default' | 'photo';
   image: string | null;                  // path of the saved photo, when bg is 'photo'

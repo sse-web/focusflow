@@ -5,6 +5,7 @@ import type { Task } from '../types';
 import { useStore } from '../store';
 import { priorityColor, useTheme } from '../theme';
 import { fmtDate } from '../util/date';
+import { useSettings } from '../settings';
 import TaskStudySheet from './TaskStudySheet';
 
 interface Props {
@@ -26,6 +27,7 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
   const tag = useStore((s) => s.tags.find((x) => x.name === task.subjectTag));
   const fade = useRef(new Animated.Value(1)).current;
   const [study, setStudy] = useState(false);
+  const cards = useSettings((x) => x.modules.cards);
   const cardCount = task.cards?.length ?? 0;
   const color = tag?.color ?? '#6B7280';
 
@@ -105,7 +107,7 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
             </Pressable>
           ))}
           <View style={styles.actions}>
-            <Pressable onPress={() => setStudy(true)} style={[styles.act, { borderColor: t.primary }]}><Text style={{ color: t.primary, fontWeight: '600' }}>Notes & cards</Text></Pressable>
+            {cards ? <Pressable onPress={() => setStudy(true)} style={[styles.act, { borderColor: t.primary }]}><Text style={{ color: t.primary, fontWeight: '600' }}>Notes & cards</Text></Pressable> : null}
             <Pressable onPress={onEdit} style={[styles.act, { borderColor: t.border }]}><Text style={{ color: t.text }}>✎ Edit</Text></Pressable>
             <Pressable onPress={onDelete} style={[styles.act, { borderColor: t.border }]}><Text style={{ color: t.danger }}>🗑 Delete</Text></Pressable>
             {!task.isCompleted ? (

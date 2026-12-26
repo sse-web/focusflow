@@ -18,16 +18,27 @@ const = dict(re.findall(r'const val (\w+) = "([^"]+)"', bridge))
 registry = read("core/src/plugins/registry.ts")
 cfg = read("core/config-plugins/withPluginBridge.js")
 core_manifest = read("core/modules/focus-guard/android/src/main/AndroidManifest.xml")
-ok(const["CORE"] == json.loads(read("core/app.json"))["expo"]["android"]["package"], "Core package name matches app.json")
+app_cfg = read("core/app.config.js")
+ok(const["CORE_LITE"] == json.loads(read("core/app.json"))["expo"]["android"]["package"], "default package is Lite")
+ok("sse.world.focusflow.${full ? 'full' : 'lite'}" in app_cfg and const["CORE_FULL"].endswith(".full"), "Full package name")
 ok(const["PERMISSION"] in cfg and "'signature'" in cfg, "Core declares the signature permission")
-ok(const["PERMISSION"] in core_manifest and const["AUTHORITY"] in core_manifest, "Core provider is protected by it")
-for key, folder in [("SHIELD", "shield-plus"), ("REELS", "reel-scroller"), ("WALLPAPER", "exam-wallpaper")]:
+ok(const["PERMISSION"] in core_manifest and "${applicationId}.bridge" in core_manifest, "Core provider is protected by it")
+PLUGINS = [("SHIELD", "shield-plus"), ("REELS", "reel-scroller"), ("WALLPAPER", "exam-wallpaper"), ("TIMELOCK", "time-lock"),
+           ("WIDGET", "widget"), ("LANGUAGE", "language"), ("SOUNDS", "sounds")]
+for key, folder in PLUGINS:
     pkg = const[key]
-    ok(pkg in registry, f"{folder}: app registry uses {pkg}")
-    ok(f"'{pkg.rsplit('.', 1)[1]}'" in cfg, f"{folder}: Core can see the package")
+    short = pkg.rsplit(".", 1)[1]
+    full_only = key in ("SHIELD", "REELS")
     man = read(f"plugins/{folder}/android/src/main/AndroidManifest.xml")
-    ok(const["PERMISSION"] in man and f'package android:name="{const["CORE"]}"' in man, f"{folder}: asks for the permission and can see Core")
-    ok(pkg.rsplit(".", 1)[1] in read(f"plugins/{folder}/android/build.gradle"), f"{folder}: applicationId")
+    row = next((l for l in registry.splitlines() if pkg in l), "")
+    ok(row and ("fullOnly: true" in row) == full_only, f"{folder}: in the app's list, Full-only = {full_only}")
+    ok(("BIND_ACCESSIBILITY_SERVICE" in man) == full_only, f"{folder}: only Full-only plugins use Accessibility")
+    ok(f"'{short}'" in cfg, f"{folder}: the app can see the package")
+    ok(const["PERMISSION"] in man and const["CORE_FULL"] in man and (full_only or const["CORE_LITE"] in man), f"{folder}: asks for the permission and can see the app")
+    ok(f".plugin.{short}'" in read(f"plugins/{folder}/android/build.gradle"), f"{folder}: applicationId")
+    ok(f"'{folder}'" in read("plugins/settings.gradle") and folder in read(".github/workflows/build-plugins.yml")
+       and f'("{folder}", "{short}")' in read("others/scripts/make-plugins-manifest.py"), f"{folder}: built and released")
+ok(not glob.glob("core/assets/sounds/*"), "the app bundles no sounds")
 
 for f in glob.glob("plugins/**/*.xml", recursive=True) + glob.glob("core/modules/**/*.xml", recursive=True):
     try: xml.dom.minidom.parse(f)

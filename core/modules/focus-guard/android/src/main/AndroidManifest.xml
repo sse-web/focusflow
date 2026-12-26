@@ -27,12 +27,8 @@
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="app_blocker" />
     </service>
     <!-- Companion plugins read the rules here. Only apps signed with the same key hold this permission. -->
-    <provider android:name="expo.modules.focusguard.CoreBridgeProvider" android:authorities="sse.world.focusflow.bridge"
+    <provider android:name="expo.modules.focusguard.CoreBridgeProvider" android:authorities="${applicationId}.bridge"
       android:exported="true" android:permission="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
-    <receiver android:name="expo.modules.focusguard.FocusWidget" android:exported="true" android:label="FocusFlow">
-      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-      <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_info" />
-    </receiver>
     <receiver android:name="expo.modules.focusguard.BootReceiver" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />

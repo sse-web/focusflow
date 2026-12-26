@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [shield-plus, reel-scroller, exam-wallpaper]
+        plugin: [shield-plus, reel-scroller, exam-wallpaper, time-lock, widget, language, sounds]
     env:
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
     steps:

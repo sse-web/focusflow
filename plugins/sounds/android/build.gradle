@@ -1,0 +1,10 @@
+plugins {
+  id 'com.android.application'
+  id 'org.jetbrains.kotlin.android'
+}
+
+ext.ffId = 'sse.world.focusflow.plugin.sounds'
+ext.ffSdk = ['shared', 'plugin']
+apply from: "${rootDir}/plugin-sdk/plugin.gradle"
+
+android { androidResources { noCompress "wav" } }

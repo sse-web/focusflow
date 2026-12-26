@@ -1,8 +1,12 @@
+import { isFull } from './edition';
 import { FocusGuard } from '../modules/focus-guard';
 import { translate } from './i18n';
 import { useSettings } from './settings';
 import { useShield } from './shield';
 import { focusActive, useTimer } from './timer';
+
+/** App time limits are part of the App Time Lock plugin. */
+const timeLockInstalled = () => FocusGuard.getPlugins().some((p) => p.id === 'timelock' && p.trusted);
 
 /** The rules the native guard needs, as JSON. The guard applies them itself, even when the app is closed. */
 function buildConfig(): string {
@@ -16,12 +20,12 @@ function buildConfig(): string {
     strict: sh.strict,
     focus: { active: focusActive(tm), running: tm.running, endAt: tm.endAt, total: tm.total },
     unlock: sh.unlockMode,
-    sites: sh.webOn ? sh.sites : [],
-    adult: sh.adultOn,
-    appTimers: sh.appTimers,
-    studyKeywords: sh.studyKeywords,
-    studyChannels: sh.studyChannels,
-    scrollLimit: sh.scrollLimit,
+    sites: isFull && sh.webOn ? sh.sites : [],
+    adult: isFull && sh.adultOn,
+    appTimers: useSettings.getState().modules.timers && timeLockInstalled() ? sh.appTimers : [],
+    studyKeywords: isFull ? sh.studyKeywords : [],
+    studyChannels: isFull ? sh.studyChannels : [],
+    scrollLimit: { ...sh.scrollLimit, enabled: isFull && sh.scrollLimit.enabled },
     labels: {
       timerHeading: translate('native.timerHeading'), strike: translate('native.strike'), shortsHeading: translate('native.shortsHeading'),
       shortsTitle: translate('native.shortsTitle'), shortsMsg: translate('native.shortsMsg'), goBack: translate('native.goBack'), openApp: translate('native.openApp'),
@@ -55,5 +59,6 @@ export function startGuardSync(): () => void {
   const a = useShield.subscribe(push);
   const b = useTimer.subscribe(() => { push(); syncDnd(); });
   const c = useSettings.subscribe(() => { push(); syncDnd(); }); // a new language changes the words on the native screens
-  return () => { a(); b(); c(); FocusGuard.setDnd(false); };
+  const recheck = setInterval(push, 3000); // a plugin may have been installed or removed
+  return () => { a(); b(); c(); clearInterval(recheck); FocusGuard.setDnd(false); };
 }

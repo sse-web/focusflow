@@ -269,7 +269,7 @@ object Updater {
     fun installPlugin(ctx: Context, json: String): String {
         val o = JSONObject(json)
         val pkg = o.getString("packageName")
-        if (pkg !in listOf(Bridge.SHIELD, Bridge.REELS, Bridge.WALLPAPER)) throw IOException("Unknown plugin.")
+        if (pkg !in Bridge.allowed(ctx.packageName)) throw IOException("This plugin is not available in this edition.")
         cancelled = false; error = null
         val file = File(dir(ctx), "$pkg.apk")
         download(o.getString("url"), file, o.getLong("size"), o.getString("sha256").lowercase(), "download-full")

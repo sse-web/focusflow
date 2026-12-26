@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+  <queries>
+    <package android:name="sse.world.focusflow.full" />
+    <package android:name="sse.world.focusflow.lite" />
+  </queries>
+  <application android:label="FocusFlow Widget" android:icon="@android:drawable/ic_menu_add" android:allowBackup="false">
+    <meta-data android:name="focusflow.accessibility" android:value="false" />
+    <meta-data android:name="focusflow.disclosure" android:resource="@string/ff_disclosure" />
+    <activity android:name="expo.modules.focusguard.SetupActivity" android:exported="true" />
+    <receiver android:name="expo.modules.focusguard.FocusWidget" android:exported="true" android:label="FocusFlow">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_info" />
+    </receiver>
+    <provider android:name="expo.modules.focusguard.WidgetProvider" android:authorities="sse.world.focusflow.plugin.widget.files"
+      android:exported="true" android:permission="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+  </application>
+</manifest>

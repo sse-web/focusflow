@@ -1,3 +1,4 @@
+import { isFull } from '../edition';
 import React, { useEffect, useState } from 'react';
 import { Alert, AppState, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -146,7 +147,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
 
       <Label text={tr('set.help')} />
       <View style={[styles.group, card]}>
-        <Row icon="cloud-download-outline" title={tr('upd.title')} desc={upd.latest && ['available', 'downloading', 'ready'].includes(upd.status) ? `${tr('upd.banner.available')}: ${upd.latest.version}` : `${tr('upd.version').replace('{v}', upd.installed?.versionName ?? Constants.expoConfig?.version ?? '')}`} onPress={() => setPage('updates')} />
+        <Row icon="cloud-download-outline" title={tr('upd.title')} desc={upd.latest && ['available', 'downloading', 'ready'].includes(upd.status) ? `${tr('upd.banner.available')}: ${upd.latest.version}` : `${tr('upd.version').replace('{v}', upd.installed?.versionName ?? Constants.expoConfig?.version ?? '')} · ${isFull ? 'Full' : 'Lite'}`} onPress={() => setPage('updates')} />
         <Row icon="extension-puzzle-outline" title={tr('hub.title')} desc={tr('hub.intro')} onPress={() => setPage('plugins')} />
         <Row icon="battery-charging-outline" title={tr('set.battery')} desc={tr('set.batteryDesc')} onPress={() => setPage('battery')} />
         <Row icon="document-text-outline" title={tr('set.privacy')} onPress={() => setPage('privacy')} />

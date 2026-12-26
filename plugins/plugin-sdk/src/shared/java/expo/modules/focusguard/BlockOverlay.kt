@@ -181,7 +181,7 @@ class BlockOverlay(private val ctx: Context, private val accessibility: Boolean 
         // push the buttons to the bottom
         col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
         val primary = button("Back to FocusFlow", 56, 0xFF8B86FF.toInt(), 0, 0xFF14142B.toInt(), true) {
-            ctx.packageManager.getLaunchIntentForPackage(Bridge.CORE)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            ctx.packageManager.getLaunchIntentForPackage(Bridge.CORE_FULL)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
         col.addView(primary, lp(match, dp(56), 16))
         val secondary = button("Go to home screen", 52, 0x00000000, 0xFF2D3039.toInt(), 0xFFECEEF2.toInt(), false) { goHome() }

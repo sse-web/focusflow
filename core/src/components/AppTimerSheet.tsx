@@ -1,3 +1,5 @@
+import AppIcon from './AppIcon';
+import { isFull } from '../edition';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppTimerState, FocusGuard } from '../../modules/focus-guard';
@@ -46,7 +48,7 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
       <Text style={{ color: t.muted, lineHeight: 21 }}>{tr('timer.intro')}</Text>
       {!enabled || !ready ? <Text style={{ color: t.danger, marginTop: 10 }}>{tr('timer.needShield')}</Text> : null}
 
-      {rules.some((r) => r.exemptStudy) ? <PluginNotice id="shield" /> : null}
+      {isFull && rules.some((r) => r.exemptStudy) ? <PluginNotice id="shield" /> : null}
 
       {rules.map((r) => {
         const s = states.find((x) => x.pkg === r.pkg);
@@ -59,6 +61,7 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
         return (
           <View key={r.pkg} style={[styles.card, { backgroundColor: t.card, borderColor: isCooling ? t.danger : t.border }]}>
             <View style={styles.row}>
+              <View style={{ marginRight: 12 }}><AppIcon pkg={r.pkg} size={32} /></View>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 16, flex: 1 }} numberOfLines={1}>{names[r.pkg] ?? r.pkg}</Text>
               <Switch value={r.enabled} disabled={fixed} onValueChange={(v) => change(r.pkg, { enabled: v })} trackColor={{ true: t.primary }} />
             </View>
@@ -69,7 +72,7 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
             <View style={styles.wrap}>
               {TIMER_WINDOWS.map((m) => <Chip key={m} label={tr('shield.min').replace('{n}', String(m))} selected={r.limitMin === m} disabled={fixed} onPress={() => change(r.pkg, { limitMin: m })} />)}
             </View>
-            {STUDY_APPS.includes(r.pkg) ? (
+            {isFull && STUDY_APPS.includes(r.pkg) ? (
               <View style={styles.row}>
                 <Text style={{ color: t.text, flex: 1 }}>{tr('timer.exempt')}</Text>
                 <Switch value={r.exemptStudy} disabled={fixed} onValueChange={(v) => change(r.pkg, { exemptStudy: v })} trackColor={{ true: t.primary }} />

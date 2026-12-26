@@ -35,6 +35,7 @@ export default function HomeScreen() {
   const tr = useT();
   const [settings, setSettings] = useState(false);
   const [exams, setExams] = useState(false);
+  const modules = useSettings((x) => x.modules);
   const [updates, setUpdates] = useState(false);
   const [progress, setProgress] = useState(false);
   const [friends, setFriends] = useState(false);
@@ -146,6 +147,7 @@ export default function HomeScreen() {
         ) : null}
       </View>
 
+      {modules.exams ? (
       <Pressable onPress={() => setExams(true)} accessibilityRole="button" style={[styles.exam, card]}>
         <View style={[styles.examIcon, { backgroundColor: t.primarySoft }]}><Ionicons name="school-outline" size={22} color={t.primary} /></View>
         {nextExam ? (
@@ -164,6 +166,7 @@ export default function HomeScreen() {
         )}
         <Ionicons name="chevron-forward" size={18} color={t.muted} />
       </Pressable>
+      ) : null}
 
       <View style={styles.duo}>
         <Pressable onPress={() => setProgress(true)} accessibilityRole="button" style={[styles.mini, card]}>

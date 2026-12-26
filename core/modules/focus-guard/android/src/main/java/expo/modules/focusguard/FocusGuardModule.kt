@@ -26,7 +26,7 @@ class FocusGuardModule : Module() {
         Function("hasDndAccess") { Dnd.granted(ctx) }
         Function("openDndSettings") { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         Function("setDnd") { on: Boolean -> Dnd.set(ctx, on) }
-        Function("updateWidget") { json: String -> FocusWidget.save(ctx, json) }
+        Function("updateWidget") { json: String -> Plugins.widget(ctx, json) }
 
         // The JavaScript side sends its rules as JSON. The service reads them on its own.
         Function("setConfig") { json: String -> Guard.saveConfig(ctx, json); Guard.ensureRunning(ctx) }
@@ -48,6 +48,8 @@ class FocusGuardModule : Module() {
         AsyncFunction("clearCountdownWallpaper") { Plugins.wallpaper(ctx, "clear", "{}") }
 
         // ---------- companion plugins ----------
+        Function("readLanguage") { code: String -> Plugins.language(ctx, code) }
+        Function("soundFile") { name: String -> Plugins.sound(ctx, name) }
         Function("getPlugins") { Plugins.statusJson(ctx) }
         AsyncFunction("installPlugin") { json: String -> Updater.installPlugin(ctx, json) }
         Function("openPlugin") { pkg: String -> Plugins.open(ctx, pkg) }
@@ -65,6 +67,20 @@ class FocusGuardModule : Module() {
         Function("installUpdate") { Updater.install(ctx) }
         Function("updateResult") { Updater.resultJson(ctx) }
         Function("clearUpdateFiles") { Updater.clearFiles(ctx) }
+
+        // One app's launcher icon as a small PNG. Asked for row by row, so long lists open at once.
+        AsyncFunction("appIcon") { pkg: String ->
+            try {
+                val icon = ctx.packageManager.getApplicationIcon(pkg)
+                val bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+                icon.setBounds(0, 0, 96, 96)
+                icon.draw(android.graphics.Canvas(bmp))
+                val out = java.io.ByteArrayOutputStream()
+                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                bmp.recycle()
+                "data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            } catch (_: Exception) { "" }
+        }
 
         AsyncFunction("listApps") {
             val pm = ctx.packageManager

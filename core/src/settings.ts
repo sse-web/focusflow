@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LOCALES } from './locales.generated';
 
 export type Lang = string; // a code from locales/, such as 'en' or 'hi'
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type Ambient = 'off' | 'rain' | 'white' | 'brown' | 'waves';
+export type Ambient = 'off' | 'rain' | 'white' | 'brown' | 'waves' | 'pink' | 'fan';
+export interface Modules { timers: boolean; exams: boolean; cards: boolean }
 export interface Preset { f: number; b: number }
 
 interface Settings {
@@ -25,28 +25,21 @@ interface Settings {
   saverOn: boolean;
   dnd: boolean;
   ambient: Ambient;
+  modules: Modules;
   setGoal: (m: number) => void;
-  set: (p: Partial<Pick<Settings, 'lang' | 'themeMode' | 'sound' | 'vibrate' | 'onboarded' | 'reportOn' | 'autoUpdate' | 'reminderOn' | 'reminderH' | 'reminderM' | 'saverOn' | 'dnd' | 'ambient'>>) => void;
+  set: (p: Partial<Pick<Settings, 'lang' | 'themeMode' | 'sound' | 'vibrate' | 'onboarded' | 'reportOn' | 'autoUpdate' | 'reminderOn' | 'reminderH' | 'reminderM' | 'saverOn' | 'dnd' | 'ambient' | 'modules'>>) => void;
   addPreset: (p: Preset) => void;
   removePreset: (p: Preset) => void;
 }
-
-/** The phone's language if the app has it, otherwise English. Only used before the user chooses one. */
-const detectLang = (): string => {
-  try {
-    const l = Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase();
-    return LOCALES[l] ? l : LOCALES[l.split('-')[0]] ? l.split('-')[0] : 'en';
-  } catch { return 'en'; }
-};
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n)));
 
 export const useSettings = create<Settings>()(
   persist(
     (set) => ({
-      goalMinutes: 120, lang: detectLang(), themeMode: 'system', sound: true, vibrate: true, onboarded: false,
+      goalMinutes: 120, lang: 'en', themeMode: 'system', sound: true, vibrate: true, onboarded: false,
       presets: [{ f: 25, b: 5 }, { f: 50, b: 10 }],
-      reportOn: false, autoUpdate: true, reminderOn: false, reminderH: 18, reminderM: 0, saverOn: false, dnd: false, ambient: 'off',
+      reportOn: false, autoUpdate: true, reminderOn: false, reminderH: 18, reminderM: 0, saverOn: false, dnd: false, ambient: 'off', modules: { timers: true, exams: true, cards: true },
       setGoal: (goalMinutes) => set({ goalMinutes }),
       set: (p) => set(p),
       addPreset: (p) => set((s) => {
@@ -58,7 +51,7 @@ export const useSettings = create<Settings>()(
     }),
     {
       name: 'focusflow-settings', version: 1, storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ goalMinutes: s.goalMinutes, lang: s.lang, themeMode: s.themeMode, sound: s.sound, vibrate: s.vibrate, onboarded: s.onboarded, presets: s.presets, reportOn: s.reportOn, autoUpdate: s.autoUpdate, reminderOn: s.reminderOn, reminderH: s.reminderH, reminderM: s.reminderM, saverOn: s.saverOn, dnd: s.dnd, ambient: s.ambient }),
+      partialize: (s) => ({ goalMinutes: s.goalMinutes, lang: s.lang, themeMode: s.themeMode, sound: s.sound, vibrate: s.vibrate, onboarded: s.onboarded, presets: s.presets, reportOn: s.reportOn, autoUpdate: s.autoUpdate, reminderOn: s.reminderOn, reminderH: s.reminderH, reminderM: s.reminderM, saverOn: s.saverOn, dnd: s.dnd, ambient: s.ambient, modules: s.modules }),
     }
   )
 );

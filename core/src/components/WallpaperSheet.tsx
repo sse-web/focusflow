@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { FocusGuard } from '../../modules/focus-guard';
 import { useT } from '../i18n';
+import { usePacks } from '../plugins/packs';
 import type { Exam } from '../plan';
 import { useStudy, type WallpaperCfg, type WallpaperPos } from '../study';
 import { R, useTheme } from '../theme';
@@ -24,6 +25,8 @@ export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose:
   const [cfg, setCfg] = useState<WallpaperCfg>(() => (saved && (saved.examIds ?? [saved.examId]).includes(exam.id)
     ? { ...saved, examIds: saved.examIds ?? [saved.examId], layout: saved.layout ?? 'single' } : defaultWallpaper(exam.id)));
   const exams = useStudy((s) => s.exams);
+  const packs = usePacks((s) => s.installed);
+  const themes = Object.values(packs).filter((p) => p.pack.type === 'theme');
   const [preview, setPreview] = useState<string | null>(null);
   const [ratio, setRatio] = useState(2.1);
   const [busy, setBusy] = useState(false);
@@ -111,6 +114,13 @@ export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose:
           <Ionicons name="image-outline" size={20} color={t.primary} />
           <Text style={{ color: t.primary, fontWeight: '700' }}>{cfg.image ? tr('wp.change') : tr('wp.pick')}</Text>
         </Pressable>
+      ) : null}
+
+      {cfg.bg === 'default' && themes.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
+          <Chip label="FocusFlow" selected={!cfg.theme} onPress={() => up({ theme: null })} />
+          {themes.map(({ pack }) => <Chip key={pack.id} label={pack.name} selected={cfg.theme?.id === pack.id} onPress={() => up({ theme: { id: pack.id, colors: pack.colors!, accent: pack.accent! } })} />)}
+        </View>
       ) : null}
 
       <Label text={tr('wp.pos')} />

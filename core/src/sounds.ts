@@ -1,19 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { FocusGuard } from '../modules/focus-guard';
 import { useSettings, type Ambient } from './settings';
 import { useTimer } from './timer';
-
-// Metro bundles these files with the app, so the sounds work offline.
-// @ts-ignore: require() of an asset file
-const FILES: Record<Exclude<Ambient, 'off'>, number> = {
-  // @ts-ignore
-  rain: require('../assets/sounds/rain.wav'),
-  // @ts-ignore
-  white: require('../assets/sounds/white.wav'),
-  // @ts-ignore
-  brown: require('../assets/sounds/brown.wav'),
-  // @ts-ignore
-  waves: require('../assets/sounds/waves.wav'),
-};
 
 type Player = ReturnType<typeof createAudioPlayer>;
 let player: Player | null = null;
@@ -29,7 +17,9 @@ function play(which: Exclude<Ambient, 'off'>) {
   if (playing === which && player) return;
   stop();
   try {
-    player = createAudioPlayer(FILES[which]);
+    const source = FocusGuard.soundFile(which); // "" when the Sounds plugin isn't installed
+    if (!source) return;
+    player = createAudioPlayer(source);
     player.loop = true;
     player.volume = 0.7;
     player.play();

@@ -1,3 +1,4 @@
+import AppIcon from './AppIcon';
 import React, { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -48,6 +49,7 @@ export default function UnlockSheet() {
     <Modal visible transparent animationType="slide" onRequestClose={close}>
       <View style={styles.scrim}>
         <View style={[styles.sheet, { backgroundColor: t.bg, paddingBottom: 24 + insets.bottom }]}>
+          <AppIcon pkg={target.pkg} size={48} />
           <Text style={{ color: t.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 }}>Unlock {target.app}?</Text>
           {tries > 0 ? <Text style={{ color: t.muted, marginTop: 6 }}>You have tried to open it {tries} time{tries === 1 ? '' : 's'} today.</Text> : null}
 

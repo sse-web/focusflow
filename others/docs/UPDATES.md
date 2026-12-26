@@ -15,7 +15,7 @@ Because the new APK has the same package name and signing key, Android keeps all
 ```
  release (git tag v3.2.0)                              the phone
  ┌───────────────────────────────┐   website API   ┌──────────────────────────────────────────┐
- │ GitHub Actions builds core    │ ──────────────▶ │ GET /api/updates/focusflow?edition=core…  │
+ │ GitHub Actions builds lite+full│ ──────────────▶ │ GET /api/updates/focusflow?edition=full…  │
  │ make-update.py makes patches   │                 │ ← latest version, full APK, patches       │
  │ from the last 3 releases and   │                 │ hash the installed APK, pick its patch    │
  │ CHECKS each one by rebuilding  │                 │ download patch ▸ check SHA-256            │
@@ -36,7 +36,7 @@ git tag -a v3.2.0 -m "What is new in this version (shown in the app)"
 git push --tags
 ```
 The workflow builds both editions, makes the patches, and publishes everything on the release:
-`FocusFlow-v3.5.0-core.apk`, `...-core-from-<old>.patch`, `FocusFlow-update-core.json`. The app compares version names, so a rebuild of the same version is not offered.
+`FocusFlow-v3.5.0-full.apk`, `...-full-from-<old>.patch`, `FocusFlow-update-full.json`. The app compares version names, so a rebuild of the same version is not offered.
 The tag message becomes the *What is new* text in the app.
 
 ## Set-up (once)

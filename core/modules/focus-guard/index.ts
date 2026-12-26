@@ -4,7 +4,7 @@ export interface InstalledApp { packageName: string; label: string }
 export interface AppTimerState { pkg: string; usedSec: number; limitSec: number; strikeCount: number; cooldownUntil: number; studyPaused: boolean }
 export interface ScrollStats { date: string; total: number; limit: number; byPkg: Record<string, number> }
 
-export interface PluginStatus { id: 'shield' | 'reels' | 'wallpaper'; packageName: string; installed: boolean; trusted: boolean; ready: boolean; versionName: string; versionCode: number }
+export interface PluginStatus { id: 'shield' | 'reels' | 'wallpaper' | 'timelock' | 'widget' | 'language' | 'sounds'; packageName: string; installed: boolean; trusted: boolean; ready: boolean; versionName: string; versionCode: number }
 
 interface Native {
   hasUsageAccess(): boolean;
@@ -24,12 +24,15 @@ interface Native {
   getScrollStats(): string;
   launchApp(pkg: string): void;
   listApps(): Promise<InstalledApp[]>;
+  appIcon(packageName: string): Promise<string>;
   importImage(uri: string): Promise<string>;
   renderCountdownPreview(json: string): Promise<string>;
   setCountdownWallpaper(json: string): Promise<string>;
   refreshCountdownWallpaper(json: string): Promise<string>;
   clearCountdownWallpaper(): Promise<string>;
   getPlugins(): string;
+  readLanguage(code: string): string;
+  soundFile(name: string): string;
   installPlugin(json: string): Promise<string>;
   openPlugin(packageName: string): void;
   uninstallPlugin(packageName: string): void;
@@ -68,6 +71,7 @@ export const FocusGuard = {
   getAppTimerStates: (): AppTimerState[] => { try { return JSON.parse(native?.getAppTimerStates() ?? '[]'); } catch { return []; } },
   getScrollStats: (): ScrollStats => { const none = { date: '', total: 0, limit: 100, byPkg: {} }; try { return native ? JSON.parse(native.getScrollStats()) : none; } catch { return none; } },
   getBlockCounts: (): Record<string, number> => { try { return JSON.parse(native?.getBlockCounts() ?? '{}'); } catch { return {}; } },
+  appIcon: async (packageName: string): Promise<string> => (native ? await native.appIcon(packageName) : ''),
   listApps: async (): Promise<InstalledApp[]> => (native ? await native.listApps() : []),
 
   // ---- exam countdown wallpaper ----
@@ -78,6 +82,8 @@ export const FocusGuard = {
   clearCountdownWallpaper: (): void => { void native?.clearCountdownWallpaper(); },
 
   // ---- companion plugins ----
+  readLanguage: (code: string): string => native?.readLanguage(code) ?? '',
+  soundFile: (name: string): string => native?.soundFile(name) ?? '',
   getPlugins: (): PluginStatus[] => { try { return JSON.parse(native?.getPlugins() ?? '[]'); } catch { return []; } },
   installPlugin: async (json: string): Promise<string> => { if (!native) throw new Error('Needs the installed app.'); return native.installPlugin(json); },
   openPlugin: (packageName: string) => native?.openPlugin(packageName),

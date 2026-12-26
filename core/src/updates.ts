@@ -1,3 +1,4 @@
+import { EDITION } from './edition';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { FocusGuard } from '../modules/focus-guard';
@@ -64,7 +65,7 @@ export async function checkForUpdate(opts: { manual?: boolean } = {}): Promise<v
   if (!info) return;
   set({ installed: info, status: 'checking', message: null });
   try {
-    const q = `edition=core&version=${encodeURIComponent(info.versionName)}&code=${info.versionCode}`;
+    const q = `edition=${EDITION}&version=${encodeURIComponent(info.versionName)}&code=${info.versionCode}`;
     const res = await getJson(`${UPDATE_BASE}/api/updates/${encodeURIComponent(UPDATE_SLUG)}?${q}`);
     set({ checkedAt: Date.now() });
     const l = res?.latest as Latest | undefined;
