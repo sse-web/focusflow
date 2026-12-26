@@ -1,10 +1,14 @@
 // Applied by every plugin, so they are built and signed the same way. Set ext.ffId and ext.ffSdk before applying.
 
+// Read these out here: inside android { } the name "ext" means something else.
+def ffId = project.ext.ffId
+def ffSdk = project.ext.ffSdk
+
 android {
-  namespace ext.ffId
+  namespace ffId
   compileSdk 35
   defaultConfig {
-    applicationId ext.ffId
+    applicationId ffId
     minSdk 24
     targetSdk 35
     versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
@@ -20,7 +24,7 @@ android {
     }
   }
   buildTypes { release { signingConfig keystore ? signingConfigs.release : signingConfigs.debug; minifyEnabled false } }
-  sourceSets { main { java.srcDirs += ext.ffSdk.collect { "${rootDir}/plugin-sdk/src/$it/java" } } }
+  sourceSets { main { java.srcDirs += ffSdk.collect { "${rootDir}/plugin-sdk/src/$it/java" } } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   kotlinOptions { jvmTarget = '17' }
 }

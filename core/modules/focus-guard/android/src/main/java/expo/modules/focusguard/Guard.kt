@@ -17,23 +17,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-data class Schedule(val days: Set<Int>, val start: Int, val end: Int, val enabled: Boolean, val name: String = "", val bedtime: Boolean = false)
-
-data class AppTimerRule(val pkg: String, val limitMin: Int, val enabled: Boolean, val exemptStudy: Boolean)
-data class ScrollLimit(val enabled: Boolean = false, val dailyLimit: Int = 100, val apps: Set<String> = emptySet())
-
-data class Config(
-    val enabled: Boolean, val allowOnly: Boolean, val blocked: Set<String>, val allowed: Set<String>,
-    val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>,
-    val totalSec: Int = 0, val unlock: String = "off", val sites: Set<String> = emptySet(), val adult: Boolean = false,
-    val appTimers: List<AppTimerRule> = emptyList(), val studyKeywords: List<String> = emptyList(), val studyChannels: List<String> = emptyList(),
-    val scrollLimit: ScrollLimit = ScrollLimit(), val labels: Map<String, String> = emptyMap()
-) {
-    /** Text for the native screens in the app's language, sent by the app. */
-    fun label(key: String, fallback: String): String = labels[key]?.takeIf { it.isNotBlank() } ?: fallback
-    fun timerFor(pkg: String): AppTimerRule? = appTimers.firstOrNull { it.enabled && it.pkg == pkg }
-}
-
 /** All blocking rules. The JavaScript side only writes a JSON config; this code decides on its own, even if the app is closed. */
 object Guard {
     private const val PREFS = "focusguard"

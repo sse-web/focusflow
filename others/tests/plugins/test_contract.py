@@ -49,6 +49,29 @@ banned = ["android.accessibilityservice", "AccessibilityNodeInfo", "BIND_ACCESSI
 hits = [(f, b) for f in core for b in banned if b in read(f)]
 ok(not hits, f"Core sources hold no Accessibility or wallpaper code {hits or ''}")
 
+# What each APK compiles. A class declared twice, or used but not included, stops the Kotlin compiler.
+def sources(*dirs): return [f for d in dirs for f in glob.glob(d + "/**/*.kt", recursive=True)]
+SDK = "plugins/plugin-sdk/src/"
+units = {"app": sources("core/modules/focus-guard/android/src/main", SDK + "shared")}
+for _, folder in PLUGINS:
+    kinds = re.findall(r"'(\w+)'", re.search(r"ffSdk = \[(.*)\]", read(f"plugins/{folder}/android/build.gradle")).group(1))
+    units[folder] = sources(f"plugins/{folder}/android/src", *[SDK + k for k in kinds])
+def code(f): return re.sub(r'"(\\.|[^"\\\n])*"|//[^\n]*|/\*.*?\*/', " ", read(f), flags=re.S)
+DECL = re.compile(r"^(?:(?:private|internal|data|sealed|abstract|open|enum) )*(?:class|object|interface) (\w+)", re.M)
+everything = {n for fs in units.values() for f in fs for n in DECL.findall(code(f))}
+for name, files in units.items():
+    seen = [n for f in files for n in DECL.findall(re.sub(r"(?m)^private .*$", "", code(f)))]
+    twice = sorted({n for n in seen if seen.count(n) > 1})
+    ok(not twice, f"{name}: nothing is declared twice {twice or ''}")
+    text = "\n".join(code(f) for f in files)
+    have = set(DECL.findall(text)) | set(re.findall(r"(?:class|object|interface) (\w+)", text))
+    missing = sorted(n for n in everything - have if re.search(rf"(?<![.\w]){n}\b", text))
+    ok(not missing, f"{name}: every class it uses is compiled into it {missing or ''}")
+
+gradle = read("plugins/plugin-sdk/plugin.gradle")
+ok("ext.ff" not in gradle.split("\nandroid {")[1], "plugin.gradle reads its settings outside android { }")
+ok("pip install numpy" in read(".github/workflows/build-core.yml"), "the build installs what the patch test needs")
+
 en = json.loads(read("others/locales/en.json"))
 used = set()
 for f in glob.glob("core/src/**/*.tsx", recursive=True):

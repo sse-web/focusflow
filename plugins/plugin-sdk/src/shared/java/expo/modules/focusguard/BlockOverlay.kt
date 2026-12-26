@@ -282,7 +282,7 @@ class BlockOverlay(private val ctx: Context, private val accessibility: Boolean 
         col.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
         col.addView(button(backText, 52, 0xFF8B86FF.toInt(), 0, 0xFF14142B.toInt(), true) { onBack() }, lp(match, dp(52)))
         col.addView(button(appText, 48, 0x00000000, 0xFF2D3039.toInt(), 0xFFECEEF2.toInt(), false) {
-            ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            ctx.packageManager.getLaunchIntentForPackage(Bridge.CORE_FULL)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }, lp(match, dp(48), 10))
 
         val type = windowType()
