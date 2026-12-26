@@ -52,6 +52,17 @@ for kind, name in set(re.findall(r"(?<![.\w])R\.(layout|drawable|xml|id)\.(\w+)"
     found = any(f"@+id/{name}\"" in read(f) for f in files) if kind == "id" else bool(glob.glob(res + f"{kind}*/{name}.*"))
     ok(found, f"R.{kind}.{name} exists")
 
+# Home screen widgets may only use these views; anything else shows "error loading widget".
+ALLOWED = {"FrameLayout", "LinearLayout", "RelativeLayout", "GridLayout", "TextView", "ImageView", "Button", "ImageButton", "ProgressBar",
+           "Chronometer", "AnalogClock", "TextClock", "ViewFlipper", "ListView", "GridView", "StackView", "AdapterViewFlipper", "ViewStub"}
+tags = {e.tagName for e in xml.dom.minidom.parse(res + "layout/ff_widget.xml").getElementsByTagName("*")}
+ok(tags <= ALLOWED, f"widget uses only views Android allows {sorted(tags - ALLOWED) or ''}")
+
+version = json.loads(read("core/app.json"))["expo"]["version"]
+pkg_lock = json.loads(read("core/package-lock.json"))
+ok(version == json.loads(read("core/package.json"))["version"] == pkg_lock["version"] == pkg_lock["packages"][""]["version"], f"app version {version} agrees everywhere")
+ok(all(f'"{version}"' in read(f) for f in ["core/config-plugins/withSigning.js", "plugins/plugin-sdk/plugin.gradle"]) and f"V={version}; fi" in read(".github/workflows/build-plugins.yml"), "build fallbacks use the same version")
+
 # every native function the app calls is defined, and the other way round
 module = read("core/modules/focus-guard/android/src/main/java/expo/modules/focusguard/FocusGuardModule.kt")
 js = read("core/modules/focus-guard/index.ts")

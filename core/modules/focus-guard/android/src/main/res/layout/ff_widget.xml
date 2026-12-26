@@ -46,7 +46,8 @@
         android:textColor="#FFC9C6FF"
         android:textSize="13sp" />
 
-    <View
+    <!-- A spacer. Widgets can't use a plain View: the launcher then shows "error loading widget". -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />

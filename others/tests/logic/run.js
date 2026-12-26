@@ -24,7 +24,7 @@ const stubs = {
   zustand: { create }, 'zustand/middleware': { persist: (f) => f, createJSONStorage: () => null },
   '@react-native-async-storage/async-storage': {}, 'react': {}, 'react-native': { Alert: { alert() {} }, AppState: { addEventListener: () => ({ remove() {} }) } },
   'expo-notifications': { setNotificationHandler() {}, addNotificationResponseReceivedListener: () => ({ remove() {} }), SchedulableTriggerInputTypes: {}, AndroidImportance: {}, setNotificationChannelAsync: async () => {}, getPermissionsAsync: async () => ({}), requestPermissionsAsync: async () => ({}), scheduleNotificationAsync: async () => '', cancelScheduledNotificationAsync: async () => {}, cancelAllScheduledNotificationsAsync: async () => {}, getAllScheduledNotificationsAsync: async () => [] },
-  'expo-audio': {}, 'expo-constants': {},
+  'expo-audio': { setAudioModeAsync: async () => {}, createAudioPlayer: (src) => { sounds.push(src); return { play() {}, pause() {}, release() {} }; } }, 'expo-constants': {},
   'expo-file-system': { File: class { delete() {} }, Directory: class {}, Paths: {} },
 };
 process.env.EXPO_PUBLIC_EDITION = process.env.EXPO_PUBLIC_EDITION || 'full';
@@ -32,6 +32,7 @@ process.env.EXPO_PUBLIC_PACKS_URL = 'https://example.test/others/packs/index.jso
 let plugins = [];
 var langFiles = {};
 Object.assign(native, { getPlugins: () => plugins, readLanguage: (c) => langFiles[c] || '' });
+const sounds = [];
 const load = Module._load;
 Module._load = function (req, parent, ...rest) {
   if (req in stubs) return stubs[req];
@@ -131,6 +132,21 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   native.downloadFile = async () => { writes++; return ''; };
   await Promise.all([downloads.downloadOne('sounds', 'rain'), downloads.downloadOne('sounds', 'rain')]);
   ok(writes === 1, 'two taps download a file once');
+
+  // focus sound, with the running timer changing twice a second as it does in the app
+  const timer = src('timer').useTimer, player = src('sounds');
+  native.soundFile = (n) => `file:///${n}.wav`;
+  useSettings.getState().set({ ambient: 'rain' });
+  timer.setState({ running: true, mode: 'focus', total: 1500, left: 1500, endAt: Date.now() + 1500000 });
+  const stopSound = player.startSoundSync();
+  let left = 1500;
+  const ticking = setInterval(() => timer.setState({ left: --left }), 500);
+  await new Promise((r) => setTimeout(r, 3600));
+  ok(sounds.length === 1 && sounds[0] === 'file:///rain.wav', 'the focus sound starts while the timer is running, once');
+  useSettings.getState().set({ ambient: 'fan' });
+  await new Promise((r) => setTimeout(r, 3600));
+  ok(sounds.length === 2 && sounds[1] === 'file:///fan.wav', 'choosing another sound switches to it');
+  clearInterval(ticking); stopSound(); timer.setState({ running: false });
 
   // weekly report picture
   const card = JSON.parse(src('reportCard').cardData({ range: 'r', minutes: 150, prevMinutes: 100, sessions: 3, tasksDone: 2, streak: 4, blocked: 5, days: [{ label: 'Mon', minutes: 30 }, { label: 'Tue', minutes: 60 }], subjects: [{ name: 'Math', minutes: 90, color: '#000000' }] },
