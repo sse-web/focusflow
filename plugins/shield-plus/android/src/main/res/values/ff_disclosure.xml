@@ -1,3 +1,0 @@
-<resources>
-  <string name="ff_disclosure">Shield+ uses Android’s Accessibility service. It sees which app opens, reads the address bar in supported browsers to block websites, and, only if you turn on the study exemption, reads the title and channel of the YouTube video on screen. It also covers floating windows of blocked apps. Screen text is checked on this phone and is never stored or sent.</string>
-</resources>

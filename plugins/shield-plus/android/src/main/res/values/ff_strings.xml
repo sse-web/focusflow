@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="ff_web_guard_description">FocusFlow uses this to notice which app opens, so it can block apps at once, to read the address bar of supported browsers, so it can block the websites you chose and 18+ websites, and, if you turn on the study exemption, to read video titles and channel names for the study exemption. Screen text is checked on your phone and is never stored or sent.</string>
-</resources>
