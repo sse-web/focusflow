@@ -6,10 +6,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Binder
 import android.os.Bundle
-import android.os.ParcelFileDescriptor
 import android.os.Process
-import java.io.File
-import java.io.FileNotFoundException
 
 /**
  * Core's side of the bridge. The manifest permission is signature-level, and every call also checks the caller's signing key.
@@ -47,15 +44,6 @@ class CoreBridgeProvider : ContentProvider() {
             "scrolls" -> if (arg != null) Plugins.saveScrolls(c, arg)
         }
         return out
-    }
-
-    /** The one file a plugin may read: the photo chosen for the countdown wallpaper. */
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        checkCaller()
-        if (mode != "r" || uri.lastPathSegment != Bridge.IMAGE_PATH) throw FileNotFoundException()
-        val f: File = context!!.filesDir.listFiles { x -> x.name.startsWith("countdown-bg-") }?.maxByOrNull { it.lastModified() }
-            ?: throw FileNotFoundException()
-        return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
     override fun onCreate() = true

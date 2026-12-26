@@ -1,7 +1,7 @@
-import PluginNotice from '../components/PluginNotice';
-import { usePlugins } from '../plugins/bridge';
+import { downloadOne } from '../plugins/downloads';
+import { FocusGuard } from '../../modules/focus-guard';
 import React, { useEffect, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Svg, { Circle } from 'react-native-svg';
@@ -27,8 +27,11 @@ export default function FocusScreen() {
   const removePreset = useSettings((x) => x.removePreset);
   const [editor, setEditor] = useState(false);
   const ambient = useSettings((x) => x.ambient);
-  const hasSounds = usePlugins().sounds?.ready ?? false;
   const setSettings = useSettings((x) => x.set);
+  const chooseSound = async (a: Ambient) => {
+    try { if (a !== 'off' && !FocusGuard.soundFile(a)) await downloadOne('sounds', a); setSettings({ ambient: a }); }
+    catch (e) { Alert.alert(tr('hub.failed'), (e as Error).message); }
+  };
   const rateSession = useStore((x) => x.rateSession);
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
@@ -158,11 +161,10 @@ export default function FocusScreen() {
       <View style={{ alignSelf: 'stretch', marginTop: 18 }}>
         <Text style={{ color: t.muted, fontSize: 12.5, fontWeight: '600', letterSpacing: 1, marginBottom: 8 }}>{tr('focus.sound').toUpperCase()}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {(['off', ...(hasSounds ? ['rain', 'white', 'brown', 'waves', 'pink', 'fan'] : [])] as Ambient[]).map((a) => (
-            <Chip key={a} label={tr(`snd.${a}` as Key)} selected={ambient === a} onPress={() => setSettings({ ambient: a })} />
+          {(['off', 'rain', 'white', 'brown', 'waves', 'pink', 'fan'] as Ambient[]).map((a) => (
+            <Chip key={a} label={tr(`snd.${a}` as Key)} selected={ambient === a} onPress={() => { void chooseSound(a); }} />
           ))}
         </View>
-        <PluginNotice id="sounds" />
       </View>
 
       <View style={[styles.row, { marginTop: 10 }]}>

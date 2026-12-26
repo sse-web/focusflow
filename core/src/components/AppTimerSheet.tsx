@@ -3,7 +3,8 @@ import { isFull } from '../edition';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppTimerState, FocusGuard } from '../../modules/focus-guard';
-import PluginNotice from './PluginNotice';
+import { usePlugins } from '../plugins/bridge';
+import { promptPlugin } from '../plugins/prompt';
 import { useT } from '../i18n';
 import { AppTimerRule, TIMER_WINDOWS, useShield } from '../shield';
 import { R, useTheme } from '../theme';
@@ -26,6 +27,7 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
   const [now, setNow] = useState(Date.now());
   const [names, setNames] = useState<Record<string, string>>({});
   const [picking, setPicking] = useState(false);
+  const shieldReady = usePlugins().shield?.ready ?? false;
   const ready = FocusGuard.hasUsageAccess() && FocusGuard.hasOverlayPermission();
   const muted = { color: t.muted, fontSize: 12.5, lineHeight: 18 };
 
@@ -47,8 +49,6 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
     <FullSheet title={tr('timer.title')} onClose={onClose}>
       <Text style={{ color: t.muted, lineHeight: 21 }}>{tr('timer.intro')}</Text>
       {!enabled || !ready ? <Text style={{ color: t.danger, marginTop: 10 }}>{tr('timer.needShield')}</Text> : null}
-
-      {isFull && rules.some((r) => r.exemptStudy) ? <PluginNotice id="shield" /> : null}
 
       {rules.map((r) => {
         const s = states.find((x) => x.pkg === r.pkg);
@@ -75,7 +75,7 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
             {isFull && STUDY_APPS.includes(r.pkg) ? (
               <View style={styles.row}>
                 <Text style={{ color: t.text, flex: 1 }}>{tr('timer.exempt')}</Text>
-                <Switch value={r.exemptStudy} disabled={fixed} onValueChange={(v) => change(r.pkg, { exemptStudy: v })} trackColor={{ true: t.primary }} />
+                <Switch value={r.exemptStudy} disabled={fixed} onValueChange={(v) => { if (v && !shieldReady) promptPlugin('Shield+'); else change(r.pkg, { exemptStudy: v }); }} trackColor={{ true: t.primary }} />
               </View>
             ) : null}
             <Pressable disabled={fixed} onPress={() => update({ appTimers: rules.filter((x) => x.pkg !== r.pkg) })} accessibilityRole="button" style={{ paddingTop: 10, opacity: fixed ? 0.4 : 1 }}>

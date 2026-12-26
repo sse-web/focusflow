@@ -5,7 +5,8 @@ import { useT } from '../i18n';
 import { SHORT_PLATFORMS, ScrollLimit, useShield } from '../shield';
 import { R, useTheme } from '../theme';
 import Chip from './Chip';
-import PluginNotice from './PluginNotice';
+import { usePlugins } from '../plugins/bridge';
+import { promptPlugin } from '../plugins/prompt';
 
 const CHOICES = [25, 50, 100];
 
@@ -18,6 +19,7 @@ export default function ScrollLimitCard({ locked }: { locked: boolean }) {
   const update = useShield((s) => s.update);
   const [total, setTotal] = useState(() => FocusGuard.getScrollStats().total);
   const [custom, setCustom] = useState('');
+  const reels = usePlugins().reels?.ready ?? false;
   const set = (patch: Partial<ScrollLimit>) => update({ scrollLimit: { ...limit, ...patch } });
   const muted = { color: t.muted, fontSize: 12.5, lineHeight: 18 };
 
@@ -38,9 +40,8 @@ export default function ScrollLimitCard({ locked }: { locked: boolean }) {
       <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
         <View style={styles.row}>
           <Text style={[muted, { flex: 1 }]}>{tr('scroll.desc')}</Text>
-          <Switch value={limit.enabled} disabled={locked} onValueChange={(v) => set({ enabled: v })} trackColor={{ true: t.primary }} accessibilityLabel={tr('scroll.title')} />
+          <Switch value={limit.enabled} disabled={locked} onValueChange={(v) => { if (v && !reels) promptPlugin('Reel Scroller'); else set({ enabled: v }); }} trackColor={{ true: t.primary }} accessibilityLabel={tr('scroll.title')} />
         </View>
-        <PluginNotice id="reels" />
         {limit.enabled && !shieldOn ? <Text style={{ color: t.danger, marginTop: 8 }}>{tr('timer.needShield')}</Text> : null}
         {limit.enabled ? (
           <>

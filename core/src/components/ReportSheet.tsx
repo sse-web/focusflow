@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { FocusGuard } from '../../modules/focus-guard';
 import { useBlockEvents } from '../insights';
+import { cardData } from '../reportCard';
 import { buildReport, fmtMin } from '../report';
 import { useStore } from '../store';
 import { useStudy } from '../study';
@@ -28,9 +30,13 @@ export default function ReportSheet({ onClose }: { onClose: () => void }) {
   const Label = ({ text }: { text: string }) => <Text style={[styles.label, { color: t.muted }]}>{text.toUpperCase()}</Text>;
 
   const share = async () => {
-    const lines = [`My FocusFlow week (${fmtDate(r.from)} to ${fmtDate(r.to)})`, `Focus time: ${fmtMin(r.minutes)}${delta === null ? '' : ` (${delta >= 0 ? '+' : ''}${delta}% vs last week)`}`,
-      `Sessions: ${r.sessions}`, `Tasks done: ${r.tasksDone}`, `Streak: ${r.streak} days`];
-    try { await Share.share({ message: lines.join('\n') }); } catch { /* closed */ }
+    const data = cardData(
+      { ...r, range: `${fmtDate(r.from)} – ${fmtDate(r.to)}`, subjects: r.subjects.map((x) => ({ ...x, color: colorOf(x.name) })) },
+      { title: 'My focus week', totalLabel: 'FOCUS TIME', vs: 'vs last week', subjects: 'TOP SUBJECTS', sessions: 'Sessions', tasks: 'Tasks done', streak: 'Day streak', blocked: 'Blocked tries' },
+      { bg: t.bg, card: t.card, text: t.text, muted: t.muted, primary: t.primary }, fmtMin,
+    );
+    try { if (!(await FocusGuard.shareReport(data))) Alert.alert('Weekly report', 'Sharing needs the installed app.'); }
+    catch (e) { Alert.alert('Could not share', (e as Error).message); }
   };
 
   return (

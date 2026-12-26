@@ -11,8 +11,7 @@ import org.json.JSONObject
 
 /** What Core knows about the installed plugins. */
 object Plugins {
-    private val IDS = mapOf("shield" to Bridge.SHIELD, "reels" to Bridge.REELS, "wallpaper" to Bridge.WALLPAPER,
-        "timelock" to Bridge.TIMELOCK, "widget" to Bridge.WIDGET, "language" to Bridge.LANGUAGE, "sounds" to Bridge.SOUNDS)
+    private val IDS = mapOf("shield" to Bridge.SHIELD, "reels" to Bridge.REELS)
 
     /** Only the plugins this edition of the app may use. */
     private fun mine(c: Context) = IDS.filterValues { it in Bridge.allowed(c.packageName) }
@@ -25,7 +24,7 @@ object Plugins {
             val pi = try { c.packageManager.getPackageInfo(pkg, 0) } catch (_: Exception) { null }
             val trusted = pi != null && Bridge.trusted(c, pkg)
             val code = pi?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } ?: 0L
-            val ready = trusted && (pkg !in Bridge.FULL_ONLY || services.contains("$pkg/"))
+            val ready = trusted && services.contains("$pkg/")
             out.put(JSONObject().put("id", id).put("packageName", pkg).put("installed", pi != null).put("trusted", trusted)
                 .put("ready", ready).put("versionName", pi?.versionName ?: "").put("versionCode", code))
         }
@@ -43,36 +42,6 @@ object Plugins {
     fun uninstall(c: Context, pkg: String) {
         if (pkg !in Bridge.ALL) return
         c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-
-    private fun file(pkg: String, name: String) = Uri.parse("content://$pkg.files/$name")
-
-    /** A language file from the Language plugin, or "" when it can't be read. */
-    fun language(c: Context, code: String): String {
-        if (!Regex("[A-Za-z-]{2,8}").matches(code) || !Bridge.trusted(c, Bridge.LANGUAGE)) return ""
-        return try { c.contentResolver.openInputStream(file(Bridge.LANGUAGE, "$code.json"))?.bufferedReader()?.use { it.readText() } ?: "" } catch (_: Exception) { "" }
-    }
-
-    /** Copies a sound from the Sounds plugin into the cache and returns its file address for the player. */
-    fun sound(c: Context, name: String): String {
-        if (!Regex("[a-z]{2,12}").matches(name) || !Bridge.trusted(c, Bridge.SOUNDS)) return ""
-        return try {
-            val out = java.io.File(c.cacheDir, "plugin-$name.wav")
-            c.contentResolver.openInputStream(file(Bridge.SOUNDS, "$name.wav"))!!.use { i -> out.outputStream().use { i.copyTo(it) } }
-            Uri.fromFile(out).toString()
-        } catch (_: Exception) { "" }
-    }
-
-    fun widget(c: Context, json: String) {
-        if (!Bridge.trusted(c, Bridge.WIDGET)) return
-        try { c.contentResolver.call(Uri.parse("content://${Bridge.WIDGET}.files"), "update", json, null) } catch (_: Exception) {}
-    }
-
-    fun wallpaper(c: Context, method: String, json: String): String {
-        if (!Bridge.trusted(c, Bridge.WALLPAPER)) return if (method == "set") "Install the Exam Wallpaper plugin first." else ""
-        return try {
-            c.contentResolver.call(Uri.parse("content://${Bridge.WALLPAPER}.files"), method, json, null)?.getString("error") ?: ""
-        } catch (e: Exception) { e.message ?: "The wallpaper plugin did not answer." }
     }
 
     fun saveScrolls(c: Context, json: String) {

@@ -22,6 +22,7 @@ android {
 }
 
 dependencies {
+  implementation "androidx.core:core:1.13.1" // FileProvider
   // Reads the bzip2 streams inside update patches.
   implementation "org.apache.commons:commons-compress:1.27.1"
 }

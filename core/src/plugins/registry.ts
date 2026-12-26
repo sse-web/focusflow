@@ -1,24 +1,21 @@
-/** The official plugins. The release workflow publishes FocusFlow-plugins.json with the current files. */
 import { isFull } from '../edition';
 
-export type PluginId = 'shield' | 'reels' | 'wallpaper' | 'timelock' | 'widget' | 'language' | 'sounds';
-export interface PluginInfo {
-  id: PluginId; packageName: string; name: string; fullOnly?: boolean;
-  descKey: `hub.${PluginId}`; permKey: 'hub.perm.access' | 'hub.perm.wallpaper' | 'hub.perm.none';
-}
+/** 'app' plugins are switches for code inside FocusFlow, 'download' plugins are files, 'apk' plugins are companion apps. */
+export type PluginId = 'timelock' | 'widget' | 'wallpaper' | 'languages' | 'sounds' | 'shield' | 'reels';
+export interface PluginInfo { id: PluginId; kind: 'app' | 'download' | 'apk'; name: string; packageName?: string }
 export interface PluginRelease { id: PluginId; packageName: string; version: string; size: number; sha256: string; url: string; minCoreVersion: string }
 
 const ALL: PluginInfo[] = [
-  { id: 'shield', packageName: 'sse.world.focusflow.plugin.shield', name: 'Shield+', descKey: 'hub.shield', permKey: 'hub.perm.access', fullOnly: true },
-  { id: 'reels', packageName: 'sse.world.focusflow.plugin.reels', name: 'Reel Scroller', descKey: 'hub.reels', permKey: 'hub.perm.access', fullOnly: true },
-  { id: 'timelock', packageName: 'sse.world.focusflow.plugin.timelock', name: 'App Time Lock', descKey: 'hub.timelock', permKey: 'hub.perm.none' },
-  { id: 'widget', packageName: 'sse.world.focusflow.plugin.widget', name: 'Home Widget', descKey: 'hub.widget', permKey: 'hub.perm.none' },
-  { id: 'wallpaper', packageName: 'sse.world.focusflow.plugin.wallpaper', name: 'Exam Wallpaper', descKey: 'hub.wallpaper', permKey: 'hub.perm.wallpaper' },
-  { id: 'language', packageName: 'sse.world.focusflow.plugin.language', name: 'Languages', descKey: 'hub.language', permKey: 'hub.perm.none' },
-  { id: 'sounds', packageName: 'sse.world.focusflow.plugin.sounds', name: 'Focus Sounds', descKey: 'hub.sounds', permKey: 'hub.perm.none' },
+  { id: 'timelock', kind: 'app', name: 'App Time Lock' },
+  { id: 'widget', kind: 'app', name: 'Home Widget' },
+  { id: 'wallpaper', kind: 'app', name: 'Exam Wallpaper' },
+  { id: 'languages', kind: 'download', name: 'Languages' },
+  { id: 'sounds', kind: 'download', name: 'Focus Sounds' },
+  { id: 'shield', kind: 'apk', name: 'Shield+', packageName: 'sse.world.focusflow.plugin.shield' },
+  { id: 'reels', kind: 'apk', name: 'Reel Scroller', packageName: 'sse.world.focusflow.plugin.reels' },
 ];
 
-/** What the Plugins screen of this edition lists. */
-export const PLUGINS = ALL.filter((p) => isFull || !p.fullOnly);
+/** What the Plugins screen of this edition lists. Lite has no companion apps at all. */
+export const PLUGINS = ALL.filter((p) => isFull || p.kind !== 'apk');
 
 export const PLUGIN_MANIFEST_URL = process.env.EXPO_PUBLIC_PLUGINS_URL || '';

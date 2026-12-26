@@ -1,3 +1,4 @@
+import { PACKS_URL } from './downloads';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -6,7 +7,6 @@ import { focusActive, useTimer } from '../timer';
 import { addWords, parseIndex, type Pack } from './packData';
 
 export type { Pack };
-export const PACKS_URL = process.env.EXPO_PUBLIC_PACKS_URL || '';
 
 export interface Installed { pack: Pack; keywords?: string[]; channels?: string[] }
 interface Packs { installed: Record<string, Installed> }

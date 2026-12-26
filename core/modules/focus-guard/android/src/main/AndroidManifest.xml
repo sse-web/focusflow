@@ -18,7 +18,18 @@
     <intent><action android:name="android.settings.SETTINGS" /></intent>
   </queries>
 
+  <uses-permission android:name="android.permission.SET_WALLPAPER" />
   <application>
+    <receiver android:name="expo.modules.focusguard.WallpaperReceiver" android:exported="false" />
+    <receiver android:name="expo.modules.focusguard.FocusWidget" android:exported="true" android:label="FocusFlow">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/ff_widget_info" />
+    </receiver>
+    <!-- Hands the weekly report picture to the app the user shares it with. -->
+    <provider android:name="expo.modules.focusguard.ReportFileProvider" android:authorities="${applicationId}.report"
+      android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/ff_report_paths" />
+    </provider>
     <receiver android:name="expo.modules.focusguard.UpdateReceiver" android:exported="false" />
     <service
       android:name="expo.modules.focusguard.GuardService"
@@ -26,9 +37,6 @@
       android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="app_blocker" />
     </service>
-    <!-- Companion plugins read the rules here. Only apps signed with the same key hold this permission. -->
-    <provider android:name="expo.modules.focusguard.CoreBridgeProvider" android:authorities="${applicationId}.bridge"
-      android:exported="true" android:permission="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
     <receiver android:name="expo.modules.focusguard.BootReceiver" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />

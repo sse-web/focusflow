@@ -26,7 +26,8 @@ class FocusGuardModule : Module() {
         Function("hasDndAccess") { Dnd.granted(ctx) }
         Function("openDndSettings") { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         Function("setDnd") { on: Boolean -> Dnd.set(ctx, on) }
-        Function("updateWidget") { json: String -> Plugins.widget(ctx, json) }
+        Function("updateWidget") { json: String -> FocusWidget.save(ctx, json) }
+        Function("pinWidget") { FocusWidget.pin(ctx) }
 
         // The JavaScript side sends its rules as JSON. The service reads them on its own.
         Function("setConfig") { json: String -> Guard.saveConfig(ctx, json); Guard.ensureRunning(ctx) }
@@ -40,16 +41,24 @@ class FocusGuardModule : Module() {
             ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
 
-        // ---------- exam countdown: drawn here, set by the wallpaper plugin ----------
+        // ---------- exam countdown wallpaper ----------
         AsyncFunction("importImage") { uri: String -> CountdownRenderer.importImage(ctx, uri) }
         AsyncFunction("renderCountdownPreview") { json: String -> CountdownRenderer.preview(ctx, json) }
-        AsyncFunction("setCountdownWallpaper") { json: String -> Plugins.wallpaper(ctx, "set", json) }
-        AsyncFunction("refreshCountdownWallpaper") { json: String -> Plugins.wallpaper(ctx, "refresh", json) }
-        AsyncFunction("clearCountdownWallpaper") { Plugins.wallpaper(ctx, "clear", "{}") }
+        AsyncFunction("setCountdownWallpaper") { json: String -> CountdownWallpaper.set(ctx, json) }
+        AsyncFunction("refreshCountdownWallpaper") { json: String -> CountdownWallpaper.refresh(ctx, json) }
+        Function("clearCountdownWallpaper") { CountdownWallpaper.clear(ctx) }
+
+        // ---------- weekly report picture ----------
+        AsyncFunction("shareReport") { json: String -> ReportCardRenderer.share(ctx, json) }
+
+        // ---------- downloads kept inside the app ----------
+        AsyncFunction("downloadFile") { json: String -> Downloads.download(ctx, json) }
+        Function("readLanguage") { code: String -> Downloads.language(ctx, code) }
+        Function("soundFile") { name: String -> Downloads.sound(ctx, name) }
+        Function("installedDownloads") { Downloads.installed(ctx) }
+        Function("removeDownloads") { kind: String -> Downloads.remove(ctx, kind) }
 
         // ---------- companion plugins ----------
-        Function("readLanguage") { code: String -> Plugins.language(ctx, code) }
-        Function("soundFile") { name: String -> Plugins.sound(ctx, name) }
         Function("getPlugins") { Plugins.statusJson(ctx) }
         AsyncFunction("installPlugin") { json: String -> Updater.installPlugin(ctx, json) }
         Function("openPlugin") { pkg: String -> Plugins.open(ctx, pkg) }

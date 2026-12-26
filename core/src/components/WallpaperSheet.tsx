@@ -4,14 +4,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { FocusGuard } from '../../modules/focus-guard';
 import { useT } from '../i18n';
-import { usePacks } from '../plugins/packs';
+import { fetchPacks, installPack, usePacks, type Pack } from '../plugins/packs';
 import type { Exam } from '../plan';
 import { useStudy, type WallpaperCfg, type WallpaperPos } from '../study';
 import { R, useTheme } from '../theme';
 import { defaultWallpaper, nativeConfig } from '../wallpaper';
 import Chip from './Chip';
 import FullSheet from './FullSheet';
-import PluginNotice from './PluginNotice';
 import Segmented from './Segmented';
 
 const POSITIONS: WallpaperPos[][] = [['tl', 'tc', 'tr'], ['ml', 'mc', 'mr'], ['bl', 'bc', 'br']];
@@ -25,8 +24,15 @@ export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose:
   const [cfg, setCfg] = useState<WallpaperCfg>(() => (saved && (saved.examIds ?? [saved.examId]).includes(exam.id)
     ? { ...saved, examIds: saved.examIds ?? [saved.examId], layout: saved.layout ?? 'single' } : defaultWallpaper(exam.id)));
   const exams = useStudy((s) => s.exams);
-  const packs = usePacks((s) => s.installed);
-  const themes = Object.values(packs).filter((p) => p.pack.type === 'theme');
+  const installed = usePacks((s) => s.installed);
+  const [online, setOnline] = useState<Pack[]>([]);
+  useEffect(() => { fetchPacks().then(setOnline).catch(() => {}); }, []);
+  // Downloaded themes work offline; the rest come from the list.
+  const themes = [...Object.values(installed).map((x) => x.pack), ...online.filter((p) => !installed[p.id])].filter((p) => p.type === 'theme');
+  const applyTheme = async (p: Pack) => {
+    try { if (!installed[p.id]) await installPack(p); up({ theme: { id: p.id, colors: p.colors!, accent: p.accent! } }); }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+  };
   const [preview, setPreview] = useState<string | null>(null);
   const [ratio, setRatio] = useState(2.1);
   const [busy, setBusy] = useState(false);
@@ -90,8 +96,6 @@ export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose:
           : <ActivityIndicator color={t.primary} style={{ margin: 60 }} />}
       </View>
 
-      <PluginNotice id="wallpaper" />
-
       <Label text={tr('wp.exams')} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {exams.map((e) => {
@@ -119,7 +123,7 @@ export default function WallpaperSheet({ exam, onClose }: { exam: Exam; onClose:
       {cfg.bg === 'default' && themes.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
           <Chip label="FocusFlow" selected={!cfg.theme} onPress={() => up({ theme: null })} />
-          {themes.map(({ pack }) => <Chip key={pack.id} label={pack.name} selected={cfg.theme?.id === pack.id} onPress={() => up({ theme: { id: pack.id, colors: pack.colors!, accent: pack.accent! } })} />)}
+          {themes.map((p) => <Chip key={p.id} label={installed[p.id] ? p.name : `${p.name} · ${tr('hub.download')}`} selected={cfg.theme?.id === p.id} onPress={() => { void applyTheme(p); }} />)}
         </View>
       ) : null}
 

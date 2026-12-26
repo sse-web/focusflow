@@ -19,17 +19,18 @@ const create = () => (init) => {
   return Object.assign(use, { getState: get, setState: set, subscribe: (f) => (subs.add(f), () => subs.delete(f)), persist: { hasHydrated: () => true, onFinishHydration: () => () => {} } });
 };
 const native = { available: true, sha: 'old', config: '', updateInfo: () => ({ versionName: '3.5.0', versionCode: 9 }), installedSha: async () => native.sha,
-  isMetered: () => true, setConfig: (j) => { native.config = j; }, setDnd: () => {} };
+  isMetered: () => true, installedDownloads: () => ({ languages: Object.keys(langFiles), sounds: [] }), setConfig: (j) => { native.config = j; }, setDnd: () => {} };
 const stubs = {
   zustand: { create }, 'zustand/middleware': { persist: (f) => f, createJSONStorage: () => null },
-  '@react-native-async-storage/async-storage': {}, 'react': {}, 'react-native': { AppState: { addEventListener: () => ({ remove() {} }) } },
+  '@react-native-async-storage/async-storage': {}, 'react': {}, 'react-native': { Alert: { alert() {} }, AppState: { addEventListener: () => ({ remove() {} }) } },
   'expo-notifications': { setNotificationHandler() {}, addNotificationResponseReceivedListener: () => ({ remove() {} }), SchedulableTriggerInputTypes: {}, AndroidImportance: {}, setNotificationChannelAsync: async () => {}, getPermissionsAsync: async () => ({}), requestPermissionsAsync: async () => ({}), scheduleNotificationAsync: async () => '', cancelScheduledNotificationAsync: async () => {}, cancelAllScheduledNotificationsAsync: async () => {}, getAllScheduledNotificationsAsync: async () => [] },
   'expo-audio': {}, 'expo-constants': {},
   'expo-file-system': { File: class { delete() {} }, Directory: class {}, Paths: {} },
 };
 process.env.EXPO_PUBLIC_EDITION = process.env.EXPO_PUBLIC_EDITION || 'full';
+process.env.EXPO_PUBLIC_PACKS_URL = 'https://example.test/others/packs/index.json';
 let plugins = [];
-const langFiles = {};
+var langFiles = {};
 Object.assign(native, { getPlugins: () => plugins, readLanguage: (c) => langFiles[c] || '' });
 const load = Module._load;
 Module._load = function (req, parent, ...rest) {
@@ -92,17 +93,49 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   else ok(false, 'test could not start a focus session');
 
   // rules sent to Android
-  const { useSettings } = src('settings'), sync = src('guardSync');
-  useShield.getState().update({ appTimers: [{ pkg: 'a', limitMin: 5, enabled: true, exemptStudy: false }] });
-  const stop = sync.startGuardSync();
-  ok(JSON.parse(native.config).appTimers.length === 0, 'no time limits without the App Time Lock plugin');
-  plugins = [{ id: 'timelock', trusted: true }];
-  useShield.getState().update({ adultOn: true });
-  ok(JSON.parse(native.config).appTimers.length === 1, 'with the plugin, time limits are sent');
+  const { useSettings } = src('settings'), sync = src('guardSync'), useB = src('plugins/useBuiltin'), actions = src('plugins/actions');
   const full = process.env.EXPO_PUBLIC_EDITION === 'full';
+  useShield.getState().update({ appTimers: [{ pkg: 'a', limitMin: 5, enabled: true, exemptStudy: false }], adultOn: true });
+  const stop = sync.startGuardSync();
+  ok(JSON.parse(native.config).appTimers.length === 1, 'someone who already had app timers keeps them after updating');
+  useB.setBuiltin('timelock', false);
+  ok(JSON.parse(native.config).appTimers.length === 0, 'turning App Time Lock off stops the timers');
+  useB.setBuiltin('timelock', true);
+  ok(JSON.parse(native.config).appTimers.length === 1, 'and turning it on brings them back');
   ok(JSON.parse(native.config).adult === full, full ? 'Full sends the 18+ filter' : 'Lite never sends web rules');
+  stop();
+
+  // plugin rows
+  ok(!actions.builtinOn('widget', {}, { timers: true, wallpaper: true }) && actions.builtinOn('wallpaper', {}, { timers: false, wallpaper: true }), 'only features already in use start on');
+  ok(actions.appActions(false).join() === 'add' && actions.appActions(true).join() === 'open,remove', 'built-in plugins: Remove only when added');
+  ok(actions.downloadActions(0, 6).join() === 'download' && actions.downloadActions(6, 6).join() === 'remove' && !actions.downloadActions(2, 6).includes('setup'), 'downloads never show Setup');
+  ok(actions.apkActions(false, false, true, false).join() === 'install' && actions.apkActions(true, true, true, false).join() === 'setup,remove' && actions.apkActions(true, false, false, false).join() === 'remove', 'companion app buttons');
   const listed = src('plugins/registry').PLUGINS.map((p) => p.id);
-  ok(listed.includes('shield') === full && listed.includes('reels') === full && listed.includes('language'), 'the plugin list matches the edition');
+  ok(listed.includes('shield') === full && listed.includes('reels') === full && listed.length === (full ? 7 : 5), 'Lite lists no Accessibility plugin');
+
+  // languages and downloads
+  const downloads = src('plugins/downloads'), i18n = src('i18n');
+  const index2 = JSON.parse(fs.readFileSync(path.join(root, 'others', 'packs', 'index.json'), 'utf8'));
+  ok(downloads.parseFiles(index2).length === index2.files.length && index2.files.filter((f) => f.kind === 'languages').length === 32, '32 languages and every sound are listed');
+  ok(downloads.parseFiles({ files: [{ kind: 'sounds', name: '../x.wav', path: 'sounds/x.wav', sha256: 'a'.repeat(64) }, { kind: 'toString', name: 'a', path: 'sounds/a.wav', sha256: 'a'.repeat(64) }, { kind: 'sounds', name: 'rain.wav', path: 'https://evil/rain.wav', sha256: 'a'.repeat(64) }] }).length === 0, 'unsafe download entries are dropped');
+  ok(i18n.BUILT_IN.join() === 'en,hi' && useSettings.getState().lang === 'en', 'English and Hindi built in, English default');
+  const frRaw = fs.readFileSync(path.join(root, 'others', 'locales', 'fr.json'), 'utf8');
+  useSettings.getState().set({ lang: 'fr' });
+  ok(i18n.translate('hub.install') === 'Install', 'a language not yet downloaded shows English');
+  global.fetch = async () => ({ ok: true, json: async () => index2 });
+  native.downloadFile = async (j) => { const f = JSON.parse(j); if (f.name === 'fr.json') langFiles.fr = frRaw; return ''; };
+  await downloads.downloadOne('languages', 'fr');
+  ok(i18n.translate('shield.new') === JSON.parse(frRaw)['shield.new'], 'after the download its strings are used at once');
+
+  let writes = 0;
+  native.downloadFile = async () => { writes++; return ''; };
+  await Promise.all([downloads.downloadOne('sounds', 'rain'), downloads.downloadOne('sounds', 'rain')]);
+  ok(writes === 1, 'two taps download a file once');
+
+  // weekly report picture
+  const card = JSON.parse(src('reportCard').cardData({ range: 'r', minutes: 150, prevMinutes: 100, sessions: 3, tasksDone: 2, streak: 4, blocked: 5, days: [{ label: 'Mon', minutes: 30 }, { label: 'Tue', minutes: 60 }], subjects: [{ name: 'Math', minutes: 90, color: '#000000' }] },
+    { vs: 'vs last week' }, {}, (m) => `${m}m`));
+  ok(card.delta === '+50% vs last week' && card.days[1].frac === 1 && card.days[0].frac === 0.5 && card.stats.map((x) => x.value).join() === '3,2,4,5' && card.subjects[0].time === '90m', 'report card numbers');
 
   // app logos
   let drawn = 0;
@@ -118,20 +151,6 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   const { accessRequired } = src('access');
   ok(accessRequired(true, true, false) && !accessRequired(true, true, true), 'Full is held until Accessibility is on');
   ok(!accessRequired(false, true, false), 'Lite is never held');
-
-  // languages
-  const i18n = src('i18n');
-  ok(i18n.BUILT_IN.join() === 'en,hi', 'only English and Hindi are built in');
-  ok(useSettings.getState().lang === 'en', 'English is the default');
-  const fr = fs.readFileSync(path.join(root, 'others', 'locales', 'fr.json'), 'utf8');
-  useSettings.getState().set({ lang: 'fr' });
-  ok(i18n.translate('hub.install') === 'Install', 'without the Languages plugin, another language shows English');
-  langFiles.fr = fr;
-  await new Promise((r) => setTimeout(r, 3100));
-  ok(JSON.parse(fr)['shield.new'] !== undefined && i18n.translate('shield.new') === JSON.parse(fr)['shield.new'], 'with the plugin, its strings are used');
-  useSettings.getState().set({ modules: { timers: false, exams: true, cards: true } });
-  ok(JSON.parse(native.config).appTimers.length === 0, 'switching the module off stops the timers');
-  stop();
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
   process.exit(fails ? 1 : 0);

@@ -4,7 +4,7 @@ export interface InstalledApp { packageName: string; label: string }
 export interface AppTimerState { pkg: string; usedSec: number; limitSec: number; strikeCount: number; cooldownUntil: number; studyPaused: boolean }
 export interface ScrollStats { date: string; total: number; limit: number; byPkg: Record<string, number> }
 
-export interface PluginStatus { id: 'shield' | 'reels' | 'wallpaper' | 'timelock' | 'widget' | 'language' | 'sounds'; packageName: string; installed: boolean; trusted: boolean; ready: boolean; versionName: string; versionCode: number }
+export interface PluginStatus { id: 'shield' | 'reels'; packageName: string; installed: boolean; trusted: boolean; ready: boolean; versionName: string; versionCode: number }
 
 interface Native {
   hasUsageAccess(): boolean;
@@ -29,7 +29,12 @@ interface Native {
   renderCountdownPreview(json: string): Promise<string>;
   setCountdownWallpaper(json: string): Promise<string>;
   refreshCountdownWallpaper(json: string): Promise<string>;
-  clearCountdownWallpaper(): Promise<string>;
+  clearCountdownWallpaper(): void;
+  pinWidget(): boolean;
+  shareReport(json: string): Promise<boolean>;
+  downloadFile(json: string): Promise<string>;
+  installedDownloads(): string;
+  removeDownloads(kind: string): void;
   getPlugins(): string;
   readLanguage(code: string): string;
   soundFile(name: string): string;
@@ -79,7 +84,12 @@ export const FocusGuard = {
   renderCountdownPreview: async (json: string): Promise<string> => (native ? await native.renderCountdownPreview(json) : ''),
   setCountdownWallpaper: async (json: string): Promise<string> => (native ? await native.setCountdownWallpaper(json) : 'Needs the installed app.'),
   refreshCountdownWallpaper: async (json: string): Promise<string> => (native ? await native.refreshCountdownWallpaper(json) : ''),
-  clearCountdownWallpaper: (): void => { void native?.clearCountdownWallpaper(); },
+  clearCountdownWallpaper: (): void => { native?.clearCountdownWallpaper(); },
+  pinWidget: (): boolean => native?.pinWidget() ?? false,
+  shareReport: async (json: string): Promise<boolean> => (native ? native.shareReport(json) : false),
+  downloadFile: async (json: string): Promise<string> => { if (!native) throw new Error('Needs the installed app.'); return native.downloadFile(json); },
+  installedDownloads: (): { languages: string[]; sounds: string[] } => { try { return { languages: [], sounds: [], ...JSON.parse(native?.installedDownloads() ?? '{}') }; } catch { return { languages: [], sounds: [] }; } },
+  removeDownloads: (kind: string) => native?.removeDownloads(kind),
 
   // ---- companion plugins ----
   readLanguage: (code: string): string => native?.readLanguage(code) ?? '',

@@ -1,22 +1,28 @@
-// Declares the signature permission shared with the plugins, and lets Core see the official plugin packages.
+// Full only: lets the app see the two Accessibility plugins and answer them. Lite gets none of this.
 const { withAndroidManifest } = require('expo/config-plugins');
 
 const PERMISSION = 'sse.world.focusflow.permission.PLUGIN_BRIDGE';
-const PACKAGES = ['shield', 'reels', 'wallpaper', 'timelock', 'widget', 'language', 'sounds'].map((n) => `sse.world.focusflow.plugin.${n}`);
+const PACKAGES = ['shield', 'reels'].map((n) => `sse.world.focusflow.plugin.${n}`);
 
 module.exports = function withPluginBridge(config) {
+  if (process.env.FOCUSFLOW_EDITION !== 'full') return config;
   return withAndroidManifest(config, (c) => {
     const m = c.modResults.manifest;
-    const add = (key, name, extra) => {
-      m[key] = m[key] || [];
-      if (!m[key].some((x) => x.$?.['android:name'] === name)) m[key].push({ $: { 'android:name': name, ...extra } });
+    const add = (list, name, extra) => {
+      if (!list.some((x) => x.$?.['android:name'] === name)) list.push({ $: { 'android:name': name, ...extra } });
     };
-    add('permission', PERMISSION, { 'android:protectionLevel': 'signature' });
-    add('uses-permission', PERMISSION);
+    add((m.permission = m.permission || []), PERMISSION, { 'android:protectionLevel': 'signature' });
+    add((m['uses-permission'] = m['uses-permission'] || []), PERMISSION);
     m.queries = m.queries || [{}];
     const q = m.queries[0];
     q.package = q.package || [];
-    for (const name of PACKAGES) if (!q.package.some((p) => p.$['android:name'] === name)) q.package.push({ $: { 'android:name': name } });
+    for (const name of PACKAGES) add(q.package, name);
+    const app = m.application[0];
+    add((app.provider = app.provider || []), 'expo.modules.focusguard.CoreBridgeProvider', {
+      'android:authorities': `${c.android.package}.bridge`,
+      'android:exported': 'true',
+      'android:permission': PERMISSION,
+    });
     return c;
   });
 };

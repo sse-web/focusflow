@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlugins } from '../plugins/bridge';
-import PluginNotice from './PluginNotice';
+import { promptPlugin } from '../plugins/prompt';
 import { useT } from '../i18n';
 import { SITE_PRESETS, useShield } from '../shield';
 import { R, useTheme } from '../theme';
@@ -39,7 +39,9 @@ export default function WebBlockSection({ locked, focusLocked }: { locked: boole
     <View>
       <Text style={[styles.label, { color: t.muted }]}>{tr('web.title')}</Text>
       {!on ? (
-        <View style={[styles.box, card]}><PluginNotice id="shield" /></View>
+        <Pressable onPress={() => promptPlugin('Shield+')} accessibilityRole="button" style={[styles.box, card]}>
+          <Text style={muted}>{tr('hub.noticeInstall').replace('{name}', 'Shield+')}</Text>
+        </Pressable>
       ) : (
         <>
           <View style={styles.line}>

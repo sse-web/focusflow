@@ -21,33 +21,57 @@ core_manifest = read("core/modules/focus-guard/android/src/main/AndroidManifest.
 app_cfg = read("core/app.config.js")
 ok(const["CORE_LITE"] == json.loads(read("core/app.json"))["expo"]["android"]["package"], "default package is Lite")
 ok("sse.world.focusflow.${full ? 'full' : 'lite'}" in app_cfg and const["CORE_FULL"].endswith(".full"), "Full package name")
-ok(const["PERMISSION"] in cfg and "'signature'" in cfg, "Core declares the signature permission")
-ok(const["PERMISSION"] in core_manifest and "${applicationId}.bridge" in core_manifest, "Core provider is protected by it")
-PLUGINS = [("SHIELD", "shield-plus"), ("REELS", "reel-scroller"), ("WALLPAPER", "exam-wallpaper"), ("TIMELOCK", "time-lock"),
-           ("WIDGET", "widget"), ("LANGUAGE", "language"), ("SOUNDS", "sounds")]
+ok(const["PERMISSION"] in cfg and "'signature'" in cfg, "Full declares the signature permission")
+ok("if (process.env.FOCUSFLOW_EDITION !== 'full') return config;" in cfg, "Lite gets no queries, permission or provider")
+ok("sse.world.focusflow.plugin" not in core_manifest and const["PERMISSION"] not in core_manifest, "the shared manifest names no plugin")
+ok("`${c.android.package}.bridge`" in cfg and "CoreBridgeProvider" in cfg, "Full's provider address")
+ok("if (app == CORE_FULL) ALL else emptyList()" in bridge, "Lite answers no plugin")
+
+PLUGINS = [("SHIELD", "shield-plus"), ("REELS", "reel-scroller")]
 for key, folder in PLUGINS:
     pkg = const[key]
     short = pkg.rsplit(".", 1)[1]
-    full_only = key in ("SHIELD", "REELS")
     man = read(f"plugins/{folder}/android/src/main/AndroidManifest.xml")
-    row = next((l for l in registry.splitlines() if pkg in l), "")
-    ok(row and ("fullOnly: true" in row) == full_only, f"{folder}: in the app's list, Full-only = {full_only}")
-    ok(("BIND_ACCESSIBILITY_SERVICE" in man) == full_only, f"{folder}: only Full-only plugins use Accessibility")
-    ok(f"'{short}'" in cfg, f"{folder}: the app can see the package")
-    ok(const["PERMISSION"] in man and const["CORE_FULL"] in man and (full_only or const["CORE_LITE"] in man), f"{folder}: asks for the permission and can see the app")
+    ok(pkg in registry, f"{folder}: in the app's list")
+    ok(f"'{short}'" in cfg, f"{folder}: Full can see the package")
+    ok(const["PERMISSION"] in man and const["CORE_FULL"] in man and "BIND_ACCESSIBILITY_SERVICE" in man, f"{folder}: talks to Full and uses Accessibility")
     ok(f".plugin.{short}'" in read(f"plugins/{folder}/android/build.gradle"), f"{folder}: applicationId")
     ok(f"'{folder}'" in read("plugins/settings.gradle") and folder in read(".github/workflows/build-plugins.yml")
        and f'("{folder}", "{short}")' in read("others/scripts/make-plugins-manifest.py"), f"{folder}: built and released")
-ok(not glob.glob("core/assets/sounds/*"), "the app bundles no sounds")
+    ok("@drawable/ff_plugin_icon" in man and os.path.exists(f"plugins/{folder}/android/src/main/res/drawable-nodpi/ff_badge.png"), f"{folder}: own icon")
+ok(sorted(d for d in os.listdir("plugins") if os.path.isdir(f"plugins/{d}/android")) == ["reel-scroller", "shield-plus"], "only two companion apps")
+
+res = "core/modules/focus-guard/android/src/main/res/"
+for name in ["xml/ff_widget_info.xml", "layout/ff_widget.xml", "xml/ff_report_paths.xml"]:
+    ok(os.path.exists(res + name), f"app resource {name}")
+for part in [".FocusWidget", ".WallpaperReceiver", ".ReportFileProvider", "android.permission.SET_WALLPAPER"]:
+    ok(part in core_manifest, f"app manifest has {part.lstrip('.')}")
+kt = "".join(read(f) for f in glob.glob("core/modules/**/*.kt", recursive=True) + glob.glob("plugins/**/*.kt", recursive=True))
+files = [f for f in glob.glob("core/modules/**/res/**/*.xml", recursive=True)]
+for kind, name in set(re.findall(r"(?<![.\w])R\.(layout|drawable|xml|id)\.(\w+)", kt)):
+    found = any(f"@+id/{name}\"" in read(f) for f in files) if kind == "id" else bool(glob.glob(res + f"{kind}*/{name}.*"))
+    ok(found, f"R.{kind}.{name} exists")
+
+# every native function the app calls is defined, and the other way round
+module = read("core/modules/focus-guard/android/src/main/java/expo/modules/focusguard/FocusGuardModule.kt")
+js = read("core/modules/focus-guard/index.ts")
+defined = set(re.findall(r'(?:Async)?Function\("(\w+)"\)', module))
+called = set(re.findall(r"native\??\.(\w+)\(", js))
+ok(called <= defined, f"native functions exist {sorted(called - defined) or ''}")
+
+# the download list matches the files, or the app would reject them
+sys.path.insert(0, "others/scripts")
+gen = __import__("importlib").import_module("gen-packs-index")
+ok(json.loads(read("others/packs/index.json")).get("files") == gen.files(), "download checksums match (run others/scripts/gen-packs-index.py)")
 
 for f in glob.glob("plugins/**/*.xml", recursive=True) + glob.glob("core/modules/**/*.xml", recursive=True):
     try: xml.dom.minidom.parse(f)
     except Exception as e: ok(False, f"{f}: {e}")
 
 core = glob.glob("core/modules/**/*.kt", recursive=True) + glob.glob("plugins/plugin-sdk/src/shared/**/*.kt", recursive=True) + glob.glob("core/modules/**/*.xml", recursive=True)
-banned = ["android.accessibilityservice", "AccessibilityNodeInfo", "BIND_ACCESSIBILITY_SERVICE", "WebGuardService", "ShortsDetector", "Adult.", "SET_WALLPAPER", "WallpaperManager"]
+banned = ["android.accessibilityservice", "AccessibilityNodeInfo", "BIND_ACCESSIBILITY_SERVICE", "WebGuardService", "ShortsDetector", "Adult."]
 hits = [(f, b) for f in core for b in banned if b in read(f)]
-ok(not hits, f"Core sources hold no Accessibility or wallpaper code {hits or ''}")
+ok(not hits, f"Core sources hold no Accessibility code {hits or ''}")
 
 # What each APK compiles. A class declared twice, or used but not included, stops the Kotlin compiler.
 def sources(*dirs): return [f for d in dirs for f in glob.glob(d + "/**/*.kt", recursive=True)]

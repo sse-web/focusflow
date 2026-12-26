@@ -15,7 +15,7 @@ import { fmtMin } from '../report';
 import { useStudy } from '../study';
 import { useUi } from '../ui';
 
-export default function AnalyticsScreen() {
+export default function AnalyticsScreen({ onBack }: { onBack?: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const today = useToday();
@@ -42,7 +42,10 @@ export default function AnalyticsScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: 40 }}>
-      <Text style={[styles.h, { color: t.text }]}>Analytics</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {onBack ? <Pressable onPress={onBack} hitSlop={12} accessibilityLabel="Back" style={{ marginBottom: 12 }}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable> : null}
+        <Text style={[styles.h, { color: t.text }]}>Analytics</Text>
+      </View>
       <View style={styles.row}><Tile value={String(completed)} label="Tasks completed" /><Tile value={String(doneSince(tasks, Date.now() - 7 * 864e5))} label="This week" /></View>
       <View style={styles.row}><Tile value={fmtDuration(total)} label="Total focus" /><Tile value={String(sessions.length)} label="Sessions" /></View>
       <View style={styles.row}><Tile value={`🔥 ${streakDays(sessions, today)}`} label="Day streak" /><Tile value={`🛡 ${weekBlocks}`} label="Blocked this week" /></View>

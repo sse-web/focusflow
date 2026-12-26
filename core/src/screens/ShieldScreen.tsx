@@ -1,6 +1,4 @@
-import PluginNotice from '../components/PluginNotice';
 import { isFull } from '../edition';
-import { useSettings } from '../settings';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +16,6 @@ import WebBlockSection from '../components/WebBlockSection';
 import Chip from '../components/Chip';
 import AppsSheet from '../components/AppsSheet';
 import { useT } from '../i18n';
-import AppTimerSheet from '../components/AppTimerSheet';
 import StudySection from '../components/StudySection';
 import ScrollLimitCard from '../components/ScrollLimitCard';
 import ScheduleEditor, { dayLabel, hm } from '../components/ScheduleEditor';
@@ -29,7 +26,6 @@ export default function ShieldScreen() {
   const sh = useShield();
   const timer = useTimer();
   const locked = sh.strict && focusActive(timer);
-  const modules = useSettings((x) => x.modules);
   const [usage, setUsage] = useState(FocusGuard.hasUsageAccess());
   const [overlay, setOverlay] = useState(FocusGuard.hasOverlayPermission());
   const tr = useT();
@@ -40,8 +36,6 @@ export default function ShieldScreen() {
   const week = useMemo(() => summarize(events), [events]);
   const [insights, setInsights] = useState(false);
   const [naming, setNaming] = useState(false);
-  const [timers, setTimers] = useState(false);
-  const timersOn = sh.appTimers.filter((r) => r.enabled).length;
   const bt = sh.bedtime;
   const pickBed = (key: 'startMin' | 'endMin') => DateTimePickerAndroid.open({
     value: new Date(2000, 0, 1, Math.floor(bt[key] / 60), bt[key] % 60), mode: 'time', is24Hour: true,
@@ -184,21 +178,6 @@ export default function ShieldScreen() {
       ))}
       <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>{tr('shield.addSchedule')}</Text></Pressable>
 
-      {modules.timers ? (
-        <>
-          <PluginNotice id="timelock" />
-      <Text style={[styles.label, { color: t.muted }]}>{tr('timer.title')}</Text>
-      <Pressable onPress={() => setTimers(true)} accessibilityRole="button" style={[styles.insight, { backgroundColor: t.card, borderColor: t.border, marginTop: 0 }]}>
-        <View style={[styles.iconBox, { backgroundColor: t.primarySoft }]}><Ionicons name="hourglass-outline" size={20} color={t.primary} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.text, fontWeight: '700' }}>{tr('timer.title')}</Text>
-          <Text style={muted}>{timersOn ? tr('timer.count').replace('{n}', String(timersOn)) : tr('timer.desc')}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={t.muted} />
-      </Pressable>
-        </>
-      ) : null}
-
       {isFull ? <StudySection locked={locked} /> : null}
       {isFull ? <ScrollLimitCard locked={locked} /> : null}
 
@@ -235,7 +214,6 @@ export default function ShieldScreen() {
           onChange={(sel) => sh.update(picker === 'allow' ? { allowed: sel } : { blocked: sel })}
         />
       ) : null}
-      {timers ? <AppTimerSheet locked={locked} onClose={() => setTimers(false)} /> : null}
       {insights ? <InsightsSheet events={events} onClose={() => setInsights(false)} /> : null}
       {naming ? <NamePrompt title={tr('shield.newProfile')} onClose={() => setNaming(false)} onSave={(n) => { sh.addProfile(n); setNaming(false); }} /> : null}
       {editing ? <ScheduleEditor initial={editing.s} onClose={() => setEditing(null)} onSave={(s) => { sh.upsertSchedule(s); setEditing(null); }} /> : null}

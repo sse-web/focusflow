@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import PluginNotice from './PluginNotice';
+import StudyPacks from './StudyPacks';
 import { useT } from '../i18n';
 import { useShield } from '../shield';
 import { useTheme } from '../theme';
@@ -46,7 +46,7 @@ export default function StudySection({ locked }: { locked: boolean }) {
     <View>
       <Text style={[styles.label, { color: t.muted }]}>{tr('study.title')}</Text>
       <Text style={muted}>{tr('study.desc')}</Text>
-      <PluginNotice id="shield" />
+      <StudyPacks locked={locked} />
       <Words title={tr('study.keywords')} placeholder={tr('study.keywordPh')} items={keywords} locked={locked} onChange={(v) => update({ studyKeywords: v })} />
       <Words title={tr('study.channels')} placeholder={tr('study.channelPh')} items={channels} locked={locked} onChange={(v) => update({ studyChannels: v })} />
     </View>

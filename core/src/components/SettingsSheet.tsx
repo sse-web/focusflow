@@ -17,7 +17,6 @@ import { useStore } from '../store';
 import { R, useTheme } from '../theme';
 import BatteryGuide from './BatteryGuide';
 import FullSheet from './FullSheet';
-import PluginsHubSheet from './PluginsHubSheet';
 import PrivacySheet from './PrivacySheet';
 import Segmented from './Segmented';
 
@@ -27,7 +26,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
   const tr = useT();
   const st = useSettings();
-  const [page, setPage] = useState<'battery' | 'privacy' | 'language' | 'updates' | 'plugins' | null>(null);
+  const [page, setPage] = useState<'battery' | 'privacy' | 'language' | 'updates' | null>(null);
   const [dndOk, setDndOk] = useState(FocusGuard.hasDndAccess());
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setDndOk(FocusGuard.hasDndAccess()); });
@@ -73,12 +72,6 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={t.muted} /> : null)}
     </Pressable>
   );
-
-  if (page === 'battery') return <BatteryGuide onClose={() => setPage(null)} />;
-  if (page === 'privacy') return <PrivacySheet onClose={() => setPage(null)} />;
-  if (page === 'language') return <LanguageSheet onClose={() => setPage(null)} />;
-  if (page === 'plugins') return <PluginsHubSheet onClose={() => setPage(null)} />;
-  if (page === 'updates') return <UpdateSheet onClose={() => setPage(null)} />;
 
   return (
     <FullSheet title={tr('set.title')} onClose={onClose}>
@@ -148,12 +141,16 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
       <Label text={tr('set.help')} />
       <View style={[styles.group, card]}>
         <Row icon="cloud-download-outline" title={tr('upd.title')} desc={upd.latest && ['available', 'downloading', 'ready'].includes(upd.status) ? `${tr('upd.banner.available')}: ${upd.latest.version}` : `${tr('upd.version').replace('{v}', upd.installed?.versionName ?? Constants.expoConfig?.version ?? '')} · ${isFull ? 'Full' : 'Lite'}`} onPress={() => setPage('updates')} />
-        <Row icon="extension-puzzle-outline" title={tr('hub.title')} desc={tr('hub.intro')} onPress={() => setPage('plugins')} />
         <Row icon="battery-charging-outline" title={tr('set.battery')} desc={tr('set.batteryDesc')} onPress={() => setPage('battery')} />
         <Row icon="document-text-outline" title={tr('set.privacy')} onPress={() => setPage('privacy')} />
         <Row icon="play-circle-outline" title={tr('set.replay')} onPress={() => { st.set({ onboarded: false }); onClose(); }} />
         <Row last icon="information-circle-outline" title={tr('set.version')} right={<Text style={{ color: t.muted }}>{Constants.expoConfig?.version ?? '1.0.0'}</Text>} />
       </View>
+
+      {page === 'battery' ? <BatteryGuide onClose={() => setPage(null)} /> : null}
+      {page === 'privacy' ? <PrivacySheet onClose={() => setPage(null)} /> : null}
+      {page === 'language' ? <LanguageSheet onClose={() => setPage(null)} /> : null}
+      {page === 'updates' ? <UpdateSheet onClose={() => setPage(null)} /> : null}
     </FullSheet>
   );
 }

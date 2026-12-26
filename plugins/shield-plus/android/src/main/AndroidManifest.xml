@@ -3,7 +3,7 @@
   <queries>
     <package android:name="sse.world.focusflow.full" />
   </queries>
-  <application android:label="FocusFlow Shield+" android:icon="@android:drawable/ic_lock_idle_lock" android:allowBackup="false">
+  <application android:label="FocusFlow Shield+" android:icon="@drawable/ff_plugin_icon" android:allowBackup="false">
     <meta-data android:name="focusflow.accessibility" android:value="true" />
     <meta-data android:name="focusflow.disclosure" android:resource="@string/ff_disclosure" />
     <activity android:name="expo.modules.focusguard.SetupActivity" android:exported="true" />

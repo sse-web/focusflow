@@ -11,7 +11,6 @@ import { R, useTheme } from '../theme';
 import { fmtDate, toDateStr, useToday } from '../util/date';
 import Chip from './Chip';
 import FullSheet from './FullSheet';
-import WallpaperSheet from './WallpaperSheet';
 
 const fill = (s: string, v: Record<string, string>): string => Object.entries(v).reduce((a, [k, x]) => a.replace(`{${k}}`, x), s);
 const round15 = (m: number): number => Math.min(720, Math.max(15, Math.round(m / 15) * 15));
@@ -88,11 +87,9 @@ export default function ExamsSheet({ onClose }: { onClose: () => void }): React.
   const today = useToday();
   const exams = useStudy((s) => s.exams);
   const removeExam = useStudy((s) => s.removeExam);
-  const wallpaper = useStudy((s) => s.wallpaper);
   const sessions = useStore((s) => s.sessions);
   const tags = useStore((s) => s.tags);
   const [editing, setEditing] = useState<Exam | 'new' | null>(null);
-  const [wp, setWp] = useState<Exam | null>(null);
   const sorted: Exam[] = [...exams].sort((a, b) => a.date.localeCompare(b.date));
   const color = (n: string): string => tags.find((x) => x.name === n)?.color ?? t.primary;
   const confirmDelete = (e: Exam): void => Alert.alert(tr('exam.deleteQ'), tr('exam.deleteD'), [
@@ -112,7 +109,6 @@ export default function ExamsSheet({ onClose }: { onClose: () => void }): React.
         const st = STATUS[p.status];
         const sc = st.color === 'muted' ? t.muted : t[st.color];
         const pct = Math.min(100, p.target > 0 ? (p.done / p.target) * 100 : 0);
-        const hasWp = !!wallpaper && (wallpaper.examIds ?? [wallpaper.examId]).includes(e.id);
         return (
           <View key={e.id} style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
             <View style={styles.between}>
@@ -144,9 +140,6 @@ export default function ExamsSheet({ onClose }: { onClose: () => void }): React.
               <Pressable onPress={(): void => setEditing(e)} accessibilityRole="button" accessibilityLabel={`${tr('exam.edit')} ${e.name}`} style={[styles.act, { backgroundColor: t.primarySoft }]}>
                 <Ionicons name="create-outline" size={18} color={t.primary} /><Text style={{ color: t.primary, fontWeight: '700' }}>{tr('exam.edit')}</Text>
               </Pressable>
-              <Pressable onPress={(): void => setWp(e)} accessibilityRole="button" accessibilityLabel={`${tr('wp.title')} ${e.name}`} style={[styles.act, { backgroundColor: hasWp ? t.primary : t.primarySoft }]}>
-                <Ionicons name="image-outline" size={18} color={hasWp ? t.onPrimary : t.primary} /><Text style={{ color: hasWp ? t.onPrimary : t.primary, fontWeight: '700' }}>{tr('exam.wallpaper')}</Text>
-              </Pressable>
               <Pressable onPress={(): void => confirmDelete(e)} accessibilityRole="button" accessibilityLabel={`${tr('exam.delete')} ${e.name}`} style={[styles.act, { borderWidth: 1, borderColor: t.border }]}>
                 <Ionicons name="trash-outline" size={18} color={t.danger} />
               </Pressable>
@@ -155,7 +148,6 @@ export default function ExamsSheet({ onClose }: { onClose: () => void }): React.
         );
       })}
       {editing ? <ExamEditor exam={editing === 'new' ? undefined : editing} onClose={(): void => setEditing(null)} /> : null}
-      {wp ? <WallpaperSheet exam={wp} onClose={(): void => setWp(null)} /> : null}
     </FullSheet>
   );
 }

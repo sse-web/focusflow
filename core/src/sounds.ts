@@ -1,3 +1,4 @@
+import { downloadOne } from './plugins/downloads';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { FocusGuard } from '../modules/focus-guard';
 import { useSettings, type Ambient } from './settings';
@@ -6,6 +7,7 @@ import { useTimer } from './timer';
 type Player = ReturnType<typeof createAudioPlayer>;
 let player: Player | null = null;
 let playing: Ambient = 'off';
+let resync = () => {}; // set while the sound sync is running
 
 function stop() {
   if (!player) return;
@@ -17,8 +19,12 @@ function play(which: Exclude<Ambient, 'off'>) {
   if (playing === which && player) return;
   stop();
   try {
-    const source = FocusGuard.soundFile(which); // "" when the Sounds plugin isn't installed
-    if (!source) return;
+    const source = FocusGuard.soundFile(which); // "" until it has been downloaded
+    if (!source) {
+      // Fetch it, then start if it is still wanted. Offline, the session simply stays quiet.
+      void downloadOne('sounds', which).then(() => { if (useSettings.getState().ambient === which) resync(); }).catch(() => {});
+      return;
+    }
     player = createAudioPlayer(source);
     player.loop = true;
     player.volume = 0.7;
@@ -40,8 +46,9 @@ export function startSoundSync(): () => void {
       if (playing !== amb) starting = setTimeout(() => play(amb), 2500);
     } else stop();
   };
+  resync = sync;
   sync();
   const a = useTimer.subscribe(sync);
   const b = useSettings.subscribe(sync);
-  return () => { a(); b(); if (starting) clearTimeout(starting); stop(); };
+  return () => { resync = () => {}; a(); b(); if (starting) clearTimeout(starting); stop(); };
 }

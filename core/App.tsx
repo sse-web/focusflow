@@ -1,3 +1,5 @@
+import { BUILT_IN } from './src/i18n';
+import { downloadOne, useDownloads } from './src/plugins/downloads';
 import React, { useEffect } from 'react';
 import { AppState, Pressable } from 'react-native';
 import * as Linking from 'expo-linking';
@@ -38,11 +40,12 @@ import TasksScreen from './src/screens/TasksScreen';
 import FocusScreen from './src/screens/FocusScreen';
 import ShieldScreen from './src/screens/ShieldScreen';
 import HomeScreen from './src/screens/HomeScreen';
-import AnalyticsScreen from './src/screens/AnalyticsScreen';
+import MoreScreen from './src/screens/MoreScreen';
+import PageHost from './src/components/PageHost';
 
 const Tab = createBottomTabNavigator();
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-const ICONS: Record<string, IconName> = { Home: 'home', Tasks: 'checkbox', Focus: 'timer', Shield: 'shield-checkmark', Analytics: 'stats-chart' };
+const ICONS: Record<string, IconName> = { Home: 'home', Tasks: 'checkbox', Focus: 'timer', Shield: 'shield-checkmark', More: 'menu' };
 
 export default function App() {
   const t = useTheme();
@@ -54,6 +57,11 @@ export default function App() {
     if (lastResponse?.notification.request.content.data?.open === 'report') useUi.getState().showReport();
   }, [lastResponse]);
   const hydrated = useHydrated();
+  // Someone updating with another language selected gets it downloaded without asking. Offline, it shows English meanwhile.
+  const lang = useSettings((x) => x.lang);
+  useEffect(() => {
+    if (hydrated && !BUILT_IN.includes(lang) && !useDownloads.getState().languages.includes(lang)) void downloadOne('languages', lang).catch(() => {});
+  }, [hydrated, lang]);
   const onboarded = useSettings((s) => s.onboarded);
   const shield = usePlugins().shield;
   const base = t.dark ? DarkTheme : DefaultTheme;
@@ -111,7 +119,7 @@ export default function App() {
       <NavigationContainer
         theme={navTheme}
         // Opened by the home screen widget, e.g. sse.world.focusflow://widget/focus?start=1
-        linking={{ prefixes: ['sse.world.focusflow://widget'], config: { screens: { Home: 'home', Tasks: 'tasks', Focus: 'focus', Shield: 'shield', Analytics: 'analytics' } } }}
+        linking={{ prefixes: ['sse.world.focusflow://widget'], config: { screens: { Home: 'home', Tasks: 'tasks', Focus: 'focus', Shield: 'shield', More: 'more' } } }}
       >
         <StatusBar style={t.dark ? 'light' : 'dark'} />
         <Tab.Navigator
@@ -134,8 +142,9 @@ export default function App() {
           <Tab.Screen name="Tasks" component={TasksScreen} options={{ title: tr('tab.tasks') }} />
           <Tab.Screen name="Focus" component={FocusScreen} options={{ title: tr('tab.focus') }} />
           <Tab.Screen name="Shield" component={ShieldScreen} options={{ title: tr('tab.shield') }} />
-          <Tab.Screen name="Analytics" component={AnalyticsScreen} options={{ title: tr('tab.analytics') }} />
+          <Tab.Screen name="More" component={MoreScreen} options={{ title: tr('tab.more') }} />
         </Tab.Navigator>
+        <PageHost />
         <UnlockSheet />
         <StatusBarCover />
         <AchievementToast />

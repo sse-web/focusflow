@@ -23,7 +23,7 @@ export default function AccessGate() {
         <Text style={{ color: t.text, fontSize: 24, fontWeight: '700' }}>{tr('hub.gateTitle')}</Text>
         <Text style={{ color: t.muted, fontSize: 15.5, lineHeight: 23, marginTop: 14 }}>{tr('hub.gateText')}</Text>
         <Text style={{ color: t.muted, fontSize: 13, lineHeight: 19, marginTop: 14 }}>{tr('hub.blocked')}</Text>
-        <Pressable accessibilityRole="button" onPress={() => (installed ? FocusGuard.openPlugin(info.packageName) : setHub(true))}
+        <Pressable accessibilityRole="button" onPress={() => (installed ? FocusGuard.openPlugin(info.packageName!) : setHub(true))}
           style={{ backgroundColor: t.primary, borderRadius: R.card, padding: 16, marginTop: 24, alignItems: 'center' }}>
           <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>{installed ? tr('hub.gateSetup') : tr('hub.gateGet')}</Text>
         </Pressable>
