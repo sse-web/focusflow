@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+  <uses-permission android:name="android.permission.SET_WALLPAPER" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <queries>
+    <package android:name="sse.world.focusflow.full" />
+    <package android:name="sse.world.focusflow.lite" />
+  </queries>
+  <application android:label="FocusFlow Exam Wallpaper" android:icon="@android:drawable/ic_lock_idle_lock" android:allowBackup="false">
+    <meta-data android:name="focusflow.accessibility" android:value="false" />
+    <meta-data android:name="focusflow.disclosure" android:resource="@string/ff_disclosure" />
+    <activity android:name="expo.modules.focusguard.SetupActivity" android:exported="true" />
+    <provider android:name="expo.modules.focusguard.WallpaperProvider" android:authorities="sse.world.focusflow.plugin.wallpaper.files"
+      android:exported="true" android:permission="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+    <receiver android:name="expo.modules.focusguard.WallpaperReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>
