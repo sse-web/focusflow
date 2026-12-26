@@ -24,6 +24,7 @@ interface Native {
   getScrollStats(): string;
   launchApp(pkg: string): void;
   listApps(): Promise<InstalledApp[]>;
+  appIcon(packageName: string): Promise<string>;
   importImage(uri: string): Promise<string>;
   renderCountdownPreview(json: string): Promise<string>;
   setCountdownWallpaper(json: string): Promise<string>;
@@ -70,6 +71,7 @@ export const FocusGuard = {
   getAppTimerStates: (): AppTimerState[] => { try { return JSON.parse(native?.getAppTimerStates() ?? '[]'); } catch { return []; } },
   getScrollStats: (): ScrollStats => { const none = { date: '', total: 0, limit: 100, byPkg: {} }; try { return native ? JSON.parse(native.getScrollStats()) : none; } catch { return none; } },
   getBlockCounts: (): Record<string, number> => { try { return JSON.parse(native?.getBlockCounts() ?? '{}'); } catch { return {}; } },
+  appIcon: async (packageName: string): Promise<string> => (native ? await native.appIcon(packageName) : ''),
   listApps: async (): Promise<InstalledApp[]> => (native ? await native.listApps() : []),
 
   // ---- exam countdown wallpaper ----

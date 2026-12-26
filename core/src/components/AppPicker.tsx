@@ -1,3 +1,4 @@
+import AppIcon from './AppIcon';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,7 +34,8 @@ export default function AppPicker({ title, initial, onDone, onClose }: Props) {
               renderItem={({ item }) => (
                 <Pressable onPress={() => toggle(item.packageName)} style={[styles.row, { borderColor: t.border }]}>
                   <Ionicons name={sel.has(item.packageName) ? 'checkbox' : 'square-outline'} size={22} color={sel.has(item.packageName) ? t.primary : t.muted} />
-                  <Text style={{ color: t.text, flex: 1 }}>{item.label}</Text>
+                  <AppIcon pkg={item.packageName} />
+                  <Text style={{ color: t.text, flex: 1 }} numberOfLines={1}>{item.label}</Text>
                 </Pressable>
               )}
             />

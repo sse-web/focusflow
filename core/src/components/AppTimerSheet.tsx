@@ -1,3 +1,4 @@
+import AppIcon from './AppIcon';
 import { isFull } from '../edition';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
@@ -60,6 +61,7 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
         return (
           <View key={r.pkg} style={[styles.card, { backgroundColor: t.card, borderColor: isCooling ? t.danger : t.border }]}>
             <View style={styles.row}>
+              <View style={{ marginRight: 12 }}><AppIcon pkg={r.pkg} size={32} /></View>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 16, flex: 1 }} numberOfLines={1}>{names[r.pkg] ?? r.pkg}</Text>
               <Switch value={r.enabled} disabled={fixed} onValueChange={(v) => change(r.pkg, { enabled: v })} trackColor={{ true: t.primary }} />
             </View>

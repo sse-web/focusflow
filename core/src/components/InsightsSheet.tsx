@@ -1,3 +1,4 @@
+import AppIcon from './AppIcon';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FocusGuard } from '../../modules/focus-guard';
@@ -52,6 +53,7 @@ export default function InsightsSheet({ events, onClose }: { events: BlockEvent[
           <View style={[styles.group, card, { marginBottom: 16 }]}>
             {cooling.map((s) => (
               <View key={s.pkg} style={styles.between}>
+                <View style={{ marginRight: 10 }}><AppIcon pkg={s.pkg} size={28} /></View>
                 <Text style={{ color: t.text, fontWeight: '600', flex: 1 }}>{names[s.pkg] ?? s.pkg}</Text>
                 <Text style={{ color: t.muted }}>{tr('timer.cooling').replace('{n}', String(s.strikeCount)).replace('{t}', clock(s.cooldownUntil - live.now))}</Text>
               </View>
@@ -78,7 +80,7 @@ export default function InsightsSheet({ events, onClose }: { events: BlockEvent[
           <View style={[styles.group, card]}>
             {sum.apps.slice(0, 6).map((a) => (
               <View key={a.pkg} style={{ marginBottom: 12 }}>
-                <View style={styles.between}><Text style={{ color: t.text, fontWeight: '600' }}>{a.label}</Text><Text style={{ color: t.muted }}>{a.count}</Text></View>
+                <View style={styles.between}><View style={{ marginRight: 10 }}><AppIcon pkg={a.pkg} size={28} /></View><Text style={{ color: t.text, fontWeight: '600', flex: 1 }}>{a.label}</Text><Text style={{ color: t.muted }}>{a.count}</Text></View>
                 <View style={[styles.track, { backgroundColor: t.primarySoft }]}><View style={{ width: `${(a.count / maxApp) * 100}%`, height: '100%', backgroundColor: t.primary, borderRadius: 4 }} /></View>
               </View>
             ))}

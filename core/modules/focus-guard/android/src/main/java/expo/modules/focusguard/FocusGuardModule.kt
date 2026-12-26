@@ -68,6 +68,20 @@ class FocusGuardModule : Module() {
         Function("updateResult") { Updater.resultJson(ctx) }
         Function("clearUpdateFiles") { Updater.clearFiles(ctx) }
 
+        // One app's launcher icon as a small PNG. Asked for row by row, so long lists open at once.
+        AsyncFunction("appIcon") { pkg: String ->
+            try {
+                val icon = ctx.packageManager.getApplicationIcon(pkg)
+                val bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+                icon.setBounds(0, 0, 96, 96)
+                icon.draw(android.graphics.Canvas(bmp))
+                val out = java.io.ByteArrayOutputStream()
+                bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                bmp.recycle()
+                "data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            } catch (_: Exception) { "" }
+        }
+
         AsyncFunction("listApps") {
             val pm = ctx.packageManager
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)

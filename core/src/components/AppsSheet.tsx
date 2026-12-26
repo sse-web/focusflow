@@ -1,3 +1,4 @@
+import AppIcon from './AppIcon';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,6 +50,7 @@ export default function AppsSheet({ title, hint, selected, onChange, onClose }: 
             ListEmptyComponent={<Text style={{ color: t.muted, textAlign: 'center', marginTop: 30 }}>{tr('apps.none')}</Text>}
             renderItem={({ item }) => (
               <View style={[styles.row, { borderColor: t.border }]}>
+                <View style={{ marginRight: 12 }}><AppIcon pkg={item.packageName} /></View>
                 <Text style={{ color: t.text, flex: 1, fontSize: 16 }} numberOfLines={1}>{item.label}</Text>
                 <Switch value={on.has(item.packageName)} onValueChange={(v) => set(item.packageName, v)} trackColor={{ true: t.primary }} accessibilityLabel={item.label} />
               </View>

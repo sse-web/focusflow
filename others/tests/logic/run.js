@@ -104,6 +104,16 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   const listed = src('plugins/registry').PLUGINS.map((p) => p.id);
   ok(listed.includes('shield') === full && listed.includes('reels') === full && listed.includes('language'), 'the plugin list matches the edition');
 
+  // app logos
+  let drawn = 0;
+  native.appIcon = async (p) => { drawn++; return p === 'gone' ? '' : 'data:' + p; };
+  const icons = src('appIcons');
+  await Promise.all([icons.loadIcon('a.b'), icons.loadIcon('a.b')]);
+  await icons.loadIcon('a.b');
+  ok(drawn === 1 && icons.cachedIcon('a.b') === 'data:a.b', 'each app logo is drawn once');
+  await icons.loadIcon('gone'); await icons.loadIcon('gone');
+  ok(drawn === 3, 'a missing logo is tried again');
+
   // Full's first screen
   const { accessRequired } = src('access');
   ok(accessRequired(true, true, false) && !accessRequired(true, true, true), 'Full is held until Accessibility is on');
