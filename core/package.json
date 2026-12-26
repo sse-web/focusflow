@@ -1,0 +1,43 @@
+{
+  "name": "focusflow",
+  "version": "3.5.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node ../others/scripts/gen-locales.js",
+    "locales": "node ../others/scripts/gen-locales.js"
+  },
+  "dependencies": {
+    "expo": "~58.0.0",
+    "react": "*",
+    "react-native": "*",
+    "expo-status-bar": "*",
+    "@expo/vector-icons": "*",
+    "@react-navigation/native": "^7.0.0",
+    "@react-navigation/bottom-tabs": "^7.0.0",
+    "react-native-screens": "*",
+    "react-native-safe-area-context": "*",
+    "@react-native-async-storage/async-storage": "*",
+    "@react-native-community/datetimepicker": "*",
+    "zustand": "^5.0.0",
+    "expo-notifications": "*",
+    "expo-audio": "*",
+    "expo-keep-awake": "*",
+    "react-native-svg": "*",
+    "expo-auth-session": "*",
+    "expo-crypto": "*",
+    "expo-web-browser": "*",
+    "expo-secure-store": "*",
+    "expo-constants": "*",
+    "expo-linking": "*",
+    "expo-splash-screen": "*",
+    "expo-image-picker": "*"
+  },
+  "devDependencies": {
+    "typescript": "*",
+    "@types/react": "*"
+  }
+}
