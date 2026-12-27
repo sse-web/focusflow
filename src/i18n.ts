@@ -1,6 +1,6 @@
 import { useDownloads } from './plugins/downloads';
 import { FocusGuard } from '../modules/focus-guard';
-import { EN, LANGUAGE_NAMES, LOCALES } from './locales.generated';
+import { EN, LANGUAGE_NAMES, LOCALES } from './locales';
 import { useSettings } from './settings';
 
 /** Every translation key. English (locales/en.json) is the source: a missing translation falls back to it. */

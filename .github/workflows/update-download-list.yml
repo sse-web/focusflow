@@ -1,0 +1,25 @@
+name: Update download list
+
+# The app rejects a language or sound whose checksum is wrong, so refresh the list when one changes.
+on:
+  push:
+    branches: [main, master]
+    paths: ["locales/**", "packs/sounds/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/gen-packs-index.py
+      - name: Commit if it changed
+        run: |
+          git diff --quiet packs/index.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update download checksums" packs/index.json
+          git push
