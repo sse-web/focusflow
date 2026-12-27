@@ -159,10 +159,17 @@ jobs:
           done
           ls -l dist
 
+      - name: Add GitHub's notes only if the release has none
+        run: |
+          # Asking again for a release that already has them would list every change twice.
+          BODY="$(gh release view "$GITHUB_REF_NAME" --json body --jq .body 2>/dev/null || true)"
+          if grep -qiE "what's changed|full changelog" <<< "$BODY"; then ADD=false; else ADD=true; fi
+          echo "ADD_NOTES=$ADD" >> "$GITHUB_ENV"
+
       - uses: softprops/action-gh-release@v2
         with:
           name: ${{ env.TITLE }}
-          generate_release_notes: true
+          generate_release_notes: ${{ env.ADD_NOTES == 'true' }}
           files: |
             dist/*.apk
             dist/*.patch

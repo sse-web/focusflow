@@ -93,6 +93,9 @@ for f in glob.glob("src/**/*.ts*", recursive=True) + ["App.tsx", "index.ts"]:
         if not any(os.path.isfile(base + x) for x in ["", ".ts", ".tsx", ".json", "/index.ts", "/index.tsx"]): lost.append(f"{f} -> {target}")
 ok(not lost, f"every local import exists {lost or ''}")
 
+release = read(".github/workflows/build-core.yml")
+ok("generate_release_notes: true" not in release and "env.ADD_NOTES == 'true'" in release, "release notes are not added twice")
+
 # every native function the app calls is defined, and the other way round
 module = read("modules/focus-guard/android/src/main/java/expo/modules/focusguard/FocusGuardModule.kt")
 js = read("modules/focus-guard/index.ts")
