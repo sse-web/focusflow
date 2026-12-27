@@ -1,3 +1,0 @@
-<resources>
-  <string name="ff_disclosure">Quiet Inbox needs notification access. During a focus session it snoozes other apps’ notifications until the session ends. It does not read, store or send their contents. If you end a session early, held notifications return at the time the session would have ended.</string>
-</resources>

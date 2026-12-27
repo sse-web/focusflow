@@ -1,9 +1,0 @@
-node_modules/
-.expo/
-dist/
-/android/
-plugins/**/build/
-plugins/.gradle/
-/ios/
-*.jks
-.DS_Store
