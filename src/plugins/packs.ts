@@ -1,3 +1,4 @@
+import { uid, useExtras } from '../extras/store';
 import { PACKS_URL } from './downloads';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
@@ -35,12 +36,17 @@ export async function installPack(pack: Pack): Promise<void> {
     sh.update({ studyKeywords: k.next, studyChannels: c.next });
     entry.keywords = k.added; entry.channels = c.added;
   }
+  if (pack.type === 'cards') {
+    const today = new Date().toISOString().slice(0, 10);
+    useExtras.setState((s) => ({ notes: [...s.notes, ...(pack.cards ?? []).map((c) => ({ id: uid(), kind: 'formula' as const, subject: pack.name, q: c.q, a: c.a, box: 0, due: today, pack: pack.id }))] }));
+  }
   usePacks.setState((s) => ({ installed: { ...s.installed, [pack.id]: entry } }));
 }
 
 export function removePack(id: string): void {
   const entry = usePacks.getState().installed[id];
   if (!entry) return;
+  if (entry.pack.type === 'cards') useExtras.setState((s) => ({ notes: s.notes.filter((n) => n.pack !== id) }));
   if (entry.pack.type === 'study') {
     if (studyLocked()) throw new Error('Finish the focus session first.');
     const sh = useShield.getState();

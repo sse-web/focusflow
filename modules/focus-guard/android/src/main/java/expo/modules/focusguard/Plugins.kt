@@ -11,7 +11,7 @@ import org.json.JSONObject
 
 /** What Core knows about the installed plugins. */
 object Plugins {
-    private val IDS = mapOf("shield" to Bridge.SHIELD, "reels" to Bridge.REELS)
+    private val IDS = mapOf("shield" to Bridge.SHIELD, "reels" to Bridge.REELS, "quiet" to Bridge.QUIET)
 
     /** Only the plugins this edition of the app may use. */
     private fun mine(c: Context) = IDS.filterValues { it in Bridge.allowed(c.packageName) }
@@ -20,11 +20,12 @@ object Plugins {
         val out = JSONArray()
         // The system's list of switched-on services, read by its setting name.
         val services = Settings.Secure.getString(c.contentResolver, "enabled_accessibility_services") ?: ""
+        val listeners = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: ""
         for ((id, pkg) in mine(c)) {
             val pi = try { c.packageManager.getPackageInfo(pkg, 0) } catch (_: Exception) { null }
             val trusted = pi != null && Bridge.trusted(c, pkg)
             val code = pi?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } ?: 0L
-            val ready = trusted && services.contains("$pkg/")
+            val ready = trusted && (if (pkg == Bridge.QUIET) listeners else services).contains("$pkg/")
             out.put(JSONObject().put("id", id).put("packageName", pkg).put("installed", pi != null).put("trusted", trusted)
                 .put("ready", ready).put("versionName", pi?.versionName ?: "").put("versionCode", code))
         }

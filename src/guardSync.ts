@@ -1,3 +1,4 @@
+import { useExtras } from './extras/store';
 import { isBuiltinOn } from './plugins/useBuiltin';
 import { isFull } from './edition';
 import { FocusGuard } from '../modules/focus-guard';
@@ -10,11 +11,13 @@ import { focusActive, useTimer } from './timer';
 function buildConfig(): string {
   const sh = useShield.getState();
   const tm = useTimer.getState();
+  // Lockdown is "only allowed apps" with nothing extra allowed, for as long as the session lasts.
+  const lockdown = isBuiltinOn('focusmodes') && useExtras.getState().modes.lockdown && focusActive(tm);
   return JSON.stringify({
     enabled: sh.enabled,
-    allowOnly: sh.mode === 'ALLOW_ONLY',
+    allowOnly: lockdown || sh.mode === 'ALLOW_ONLY',
     blocked: sh.blocked,
-    allowed: sh.allowed,
+    allowed: lockdown ? [] : sh.allowed,
     strict: sh.strict,
     focus: { active: focusActive(tm), running: tm.running, endAt: tm.endAt, total: tm.total },
     unlock: sh.unlockMode,
@@ -23,6 +26,7 @@ function buildConfig(): string {
     appTimers: isBuiltinOn('timelock') ? sh.appTimers : [],
     studyKeywords: isFull ? sh.studyKeywords : [],
     studyChannels: isFull ? sh.studyChannels : [],
+    words: isFull && sh.webOn ? sh.words : [],
     scrollLimit: { ...sh.scrollLimit, enabled: isFull && sh.scrollLimit.enabled },
     labels: {
       timerHeading: translate('native.timerHeading'), strike: translate('native.strike'), shortsHeading: translate('native.shortsHeading'),
@@ -56,6 +60,7 @@ export function startGuardSync(): () => void {
 
   const a = useShield.subscribe(push);
   const b = useTimer.subscribe(() => { push(); syncDnd(); });
+  const d = useExtras.subscribe(push);
   const c = useSettings.subscribe(() => { push(); syncDnd(); }); // a new language changes the words on the native screens
-  return () => { a(); b(); c(); FocusGuard.setDnd(false); };
+  return () => { a(); b(); c(); d(); FocusGuard.setDnd(false); };
 }

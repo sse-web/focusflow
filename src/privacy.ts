@@ -34,7 +34,15 @@ export const POLICY_SECTIONS: { h: string; p: string }[] = [
   {
     "h": "Changes to this policy",
     "p": "If this policy changes, the updated version will appear in the app and at the link on the store page."
-  }
+  },
+  {
+    h: 'Live status and leaderboard (optional)',
+    p: 'If you join Friends, friends you both added can see whether you are focusing and how long is left, while the app is open. If you switch on the global leaderboard, everyone using FocusFlow can see your display name, focus minutes, streak and level. Switching it off removes your entry. You can join Friends without appearing on it.',
+  },
+  {
+    h: 'Phone use and Quiet Inbox (optional)',
+    p: 'The Phone Use page reads today’s unlocks and app times on your phone and sends them nowhere. The Quiet Inbox plugin can see notifications in order to snooze them; it does not read, store or send their contents.',
+  },
 ];
 
 /** Shown at the bottom of the policy. Replace with a real address before publishing. */

@@ -1,3 +1,4 @@
+import KeywordSection from '../components/KeywordSection';
 import { isFull } from '../edition';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -182,6 +183,7 @@ export default function ShieldScreen() {
       {isFull ? <ScrollLimitCard locked={locked} /> : null}
 
       {isFull && FocusGuard.available ? <WebBlockSection locked={locked} focusLocked={locked} /> : null}
+      {isFull ? <KeywordSection locked={locked} /> : null}
 
       <Text style={[styles.label, { color: t.muted }]}>{tr('shield.bedtime')}</Text>
       <View style={styles.line}>

@@ -1,6 +1,6 @@
 {
   "name": "focusflow",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -34,7 +34,9 @@
     "expo-constants": "*",
     "expo-linking": "*",
     "expo-splash-screen": "*",
-    "expo-image-picker": "*"
+    "expo-image-picker": "*",
+    "socket.io-client": "^4.8.1",
+    "expo-sensors": "*"
   },
   "devDependencies": {
     "typescript": "*",

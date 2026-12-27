@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { authConfigured, useAuth } from '../auth';
 import { fmtMin } from '../report';
@@ -10,6 +10,8 @@ import { code4, sharedStreak } from '../socialCore';
 import { R, useTheme } from '../theme';
 import Chip from './Chip';
 import FullSheet from './FullSheet';
+import LeaderboardSheet from './LeaderboardSheet';
+import { pill } from '../presence';
 
 /** Friends, a weekly leaderboard, and group focus rooms. */
 export default function SocialSheet({ onClose }: { onClose: () => void }) {
@@ -22,6 +24,8 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
   const [gMinutes, setGMinutes] = useState(25);
   const [gCode, setGCode] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [boardOpen, setBoardOpen] = useState(false);
+  const [onBoard, setOnBoard] = useState(true);
   const card = { backgroundColor: t.card, borderColor: t.border };
   const input = [styles.input, { backgroundColor: t.card, borderColor: t.border, color: t.text }];
 
@@ -71,8 +75,12 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
           </Text>
           <Text style={[styles.label, { color: t.muted }]}>DISPLAY NAME</Text>
           <TextInput value={name} onChangeText={setName} maxLength={20} placeholder="Your name (shown to friends)" placeholderTextColor={t.muted} style={input} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+            <Text style={{ color: t.text, flex: 1 }}>Show me on Global Leaderboard{'\n'}<Text style={{ color: t.muted, fontSize: 12 }}>Everyone can see your name, focus time, streak and level.</Text></Text>
+            <Switch value={onBoard} onValueChange={setOnBoard} trackColor={{ true: t.primary }} />
+          </View>
           {s.error ? <Text style={{ color: t.danger, marginTop: 10 }}>{s.error}</Text> : null}
-          <Pressable disabled={!ok || s.busy} onPress={() => { void joinSocial(name); }} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primary, opacity: ok && !s.busy ? 1 : 0.5 }]}>
+          <Pressable disabled={!ok || s.busy} onPress={() => { void joinSocial(name, onBoard); }} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primary, opacity: ok && !s.busy ? 1 : 0.5 }]}>
             {s.busy ? <ActivityIndicator color={t.onPrimary} /> : <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>Join</Text>}
           </Pressable>
         </View>
@@ -93,6 +101,11 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
           <Ionicons name="share-outline" size={18} color={t.primary} /><Text style={{ color: t.primary, fontWeight: '700' }}>Share my code</Text>
         </Pressable>
       </View>
+
+      <Pressable onPress={() => setBoardOpen(true)} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primary }]}>
+        <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>Leaderboard</Text>
+      </Pressable>
+      {boardOpen ? <LeaderboardSheet onClose={() => setBoardOpen(false)} /> : null}
 
       <Label text="Add a friend" />
       <View style={styles.addRow}>
@@ -130,6 +143,7 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
                 {r.stats ? `Level ${r.stats.level} · ${r.stats.streak}-day streak · ${r.stats.trees} trees` : 'No stats yet'}
                 {together > 0 ? ` · ${together} days together` : ''}
               </Text>
+              {pill(s.live[r.id], now) ? <Text style={{ color: t.ok, fontSize: 12.5, fontWeight: '700' }}>● {pill(s.live[r.id], now)}</Text> : null}
             </View>
             <Text style={{ color: t.primary, fontWeight: '700' }}>{fmtMin(r.stats?.weekMin ?? 0)}</Text>
           </Pressable>
@@ -148,7 +162,7 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
             {g.members.map((m) => (
               <View key={m.id} style={styles.member}>
                 <Text style={{ color: t.text, flex: 1 }}>{m.name}{m.me ? ' (you)' : ''}</Text>
-                <Text style={{ color: statusColor(m.status), fontWeight: '600', fontSize: 13 }}>{m.status}</Text>
+                <Text style={{ color: statusColor(m.status), fontWeight: '600', fontSize: 13 }}>{pill(s.live[m.id], now) || m.status}</Text>
               </View>
             ))}
           </View>

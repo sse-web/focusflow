@@ -1,3 +1,5 @@
+import { startExtras } from './src/extras/runtime';
+import { startSocialSocket } from './src/socialSocket';
 import { BUILT_IN } from './src/i18n';
 import { downloadOne, useDownloads } from './src/plugins/downloads';
 import React, { useEffect } from 'react';
@@ -82,6 +84,8 @@ export default function App() {
     const stopUpdates = startUpdates();
     const stopWallpaper = startWallpaper();
     const stopSocial = startSocial();
+    const stopLive = startSocialSocket();
+    const stopExtras = startExtras();
     const stopProgress = startProgressWatch();
     // The block screen's "Need it? Unlock" link opens the app at .../widget/unlock?pkg=...&app=...
     const onUrl = (url: string | null) => {
@@ -92,7 +96,7 @@ export default function App() {
     void Linking.getInitialURL().then(onUrl);
     const urlSub = Linking.addEventListener('url', (e) => onUrl(e.url));
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
-    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopSocial(); stopProgress(); urlSub.remove(); };
+    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopSocial(); stopLive(); stopExtras(); stopProgress(); urlSub.remove(); };
   }, []);
 
   if (!hydrated) return null;

@@ -53,3 +53,10 @@ The app updates itself from the SSE APK website with small patches. See `docs/UP
 
 ## Sign-in redirect address
 The URL scheme is `sse.world.focusflow`. The SSE account OAuth client must allow the redirect address `sse.world.focusflow:/oauth2redirect`.
+
+## Optional settings for live features
+| Where | Name | What it is |
+|---|---|---|
+| GitHub variable | `SOCKET_URL` | Address of the sse-socket.io hub. Empty means HTTP only. |
+| GitHub secret | `RENDER_SOCKET_HUB_DEPLOY_HOOK` | Redeploys the hub when `socket-server/` changes. |
+| token-proxy | `SOCKET_AUTH_SECRET_FOCUSFLOW`, `SOCKET_HUB_URL`, `INTERNAL_EMIT_SECRET` | Same values as on the hub. |

@@ -9,8 +9,9 @@ object Bridge {
     const val CORE_LITE = "sse.world.focusflow.lite"
     const val SHIELD = "sse.world.focusflow.plugin.shield"
     const val REELS = "sse.world.focusflow.plugin.reels"
-    /** The two plugins that need Accessibility. Only the Full app may install or talk to them. */
-    val ALL = listOf(SHIELD, REELS)
+    /** The companion apps, which need Accessibility or notification access. Only the Full app may install or talk to them. */
+    const val QUIET = "sse.world.focusflow.plugin.quiet"
+    val ALL = listOf(SHIELD, REELS, QUIET)
     const val PERMISSION = "sse.world.focusflow.permission.PLUGIN_BRIDGE"
 
     fun authority(app: String) = "$app.bridge"

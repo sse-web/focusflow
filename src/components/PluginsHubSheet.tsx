@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { FocusGuard } from '../../modules/focus-guard';
 import { useT } from '../i18n';
-import { apkActions, appActions, downloadActions, type Action, type BuiltinId } from '../plugins/actions';
+import { apkActions, appActions, builtinOn, downloadActions, type Action, type BuiltinId } from '../plugins/actions';
 import { fetchReleases, installPlugin, usePlugins } from '../plugins/bridge';
 import { downloadAll, fetchFiles, removeDownloads, useDownloads, type Kind, type PackFile } from '../plugins/downloads';
 import { PLUGINS, type PluginInfo, type PluginRelease } from '../plugins/registry';
-import { setBuiltin, useBuiltin } from '../plugins/useBuiltin';
+import { setBuiltin } from '../plugins/useBuiltin';
 import { useSettings, type Modules } from '../settings';
 import { useShield } from '../shield';
 import { useStudy } from '../study';
@@ -26,7 +26,10 @@ export default function PluginsHubSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
   const tr = useT();
   const apks = usePlugins();
-  const on: Record<BuiltinId, boolean> = { timelock: useBuiltin('timelock'), widget: useBuiltin('widget'), wallpaper: useBuiltin('wallpaper') };
+  const chosen = useSettings((s) => s.builtins);
+  const timersInUse = useShield((s) => s.appTimers.length > 0);
+  const wallpaperInUse = useStudy((s) => !!s.wallpaper);
+  const on = (id: BuiltinId) => builtinOn(id, chosen, { timers: timersInUse, wallpaper: wallpaperInUse });
   const have = useDownloads();
   const modules = useSettings((s) => s.modules);
   const setSettings = useSettings((s) => s.set);
@@ -63,7 +66,7 @@ export default function PluginsHubSheet({ onClose }: { onClose: () => void }) {
     }
     if (a === 'add') setBuiltin(id, true);
     if (id === 'widget') pin();
-    else if (a === 'open') openPage(id === 'timelock' ? 'timers' : 'wallpaper');
+    else if (a === 'open') openPage(id);
   };
 
   const row = (p: PluginInfo) => {
@@ -72,7 +75,7 @@ export default function PluginsHubSheet({ onClose }: { onClose: () => void }) {
     let press: (a: Action) => void;
     if (p.kind === 'app') {
       const id = p.id as BuiltinId;
-      actions = appActions(on[id]);
+      actions = appActions(on(id));
       press = (a) => builtin(id, a);
     } else if (p.kind === 'download') {
       const kind = p.id as Kind;
@@ -82,7 +85,7 @@ export default function PluginsHubSheet({ onClose }: { onClose: () => void }) {
       detail = `${have[kind].length} / ${mine.length || '–'}${size ? ` · ${fmtBytes(size)}` : ''}`;
       press = (a) => { if (a === 'download') void run(p.id, () => downloadAll(kind)); else removeDownloads(kind); };
     } else {
-      const s = apks[p.id as 'shield' | 'reels'];
+      const s = apks[p.id as 'shield' | 'reels' | 'quiet'];
       const r = releases.find((x) => x.id === p.id);
       const usable = !!r && compareSemver(r.minCoreVersion, core) <= 0;
       actions = apkActions(!!s?.installed, !!s?.trusted, usable, !!r && !!s?.installed && compareSemver(r.version, s.versionName) > 0);
@@ -109,7 +112,7 @@ export default function PluginsHubSheet({ onClose }: { onClose: () => void }) {
         <View style={styles.buttons}>
           {busy === p.id ? <ActivityIndicator color={t.primary} /> : actions.map((a) => {
             const primary = a !== 'remove';
-            const disabled = !!busy || (a === 'remove' && locked && p.id !== 'languages' && p.id !== 'sounds' && p.id !== 'widget');
+            const disabled = !!busy || (a === 'remove' && locked && (p.kind === 'apk' || p.id === 'timelock' || p.id === 'focusmodes'));
             return (
               <Pressable key={a} onPress={() => press(a)} disabled={disabled} accessibilityRole="button"
                 style={[styles.btn, { backgroundColor: primary ? t.primary : t.primarySoft, opacity: disabled ? 0.5 : 1 }]}>

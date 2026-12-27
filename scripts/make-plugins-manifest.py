@@ -4,7 +4,7 @@ import hashlib, json, os, sys
 
 folder, version, base = sys.argv[1:4]
 plugins = []
-for name, pid in [("shield-plus", "shield"), ("reel-scroller", "reels")]:
+for name, pid in [("shield-plus", "shield"), ("reel-scroller", "reels"), ("quiet-inbox", "quiet")]:
     file = f"FocusFlow-Plugin-{name}-v{version}.apk"
     data = open(os.path.join(folder, file), "rb").read()  # a missing plugin fails the release
     plugins.append({"id": pid, "packageName": f"sse.world.focusflow.plugin.{pid}", "version": version, "size": len(data),

@@ -25,6 +25,10 @@ class SetupActivity : Activity() {
             button("I agree. Open Accessibility settings", Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             button("Setting greyed out? Open app info", Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
+        if (meta?.getBoolean("focusflow.notifications") == true) {
+            button("I agree. Open Notification access", Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+            button("Setting greyed out? Open app info", Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
         setContentView(ScrollView(this).apply { addView(col) })
     }
 }

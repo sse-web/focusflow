@@ -1,3 +1,8 @@
+import { ParkingSheet } from '../extras/Study';
+import { ZenGate } from '../extras/Tools';
+import { Button } from '../extras/ui';
+import { useExtras } from '../extras/store';
+import { useBuiltin } from '../plugins/useBuiltin';
 import { previewSound } from '../sounds';
 import { downloadOne } from '../plugins/downloads';
 import { FocusGuard } from '../../modules/focus-guard';
@@ -20,6 +25,23 @@ import { useSettings, type Ambient } from '../settings';
 
 const SIZE = 264, STROKE = 12, RADIUS = (SIZE - STROKE) / 2, CIRC = 2 * Math.PI * RADIUS;
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+function FocusExtras() {
+  const t = useTheme();
+  const parking = useBuiltin('parking');
+  const chime = useExtras((x) => x.chime);
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 14 }}>
+      {parking ? <Button soft label="Park a thought" onPress={() => setOpen(true)} /> : null}
+      <Button soft label={chime ? 'End chime: on' : 'End chime: off'} onPress={() => {
+        if (!chime && !FocusGuard.soundFile('chime')) void downloadOne('sounds', 'chime').catch(() => {});
+        useExtras.setState({ chime: !chime });
+      }} />
+      {open ? <ParkingSheet onClose={() => setOpen(false)} /> : null}
+    </View>
+  );
+}
 
 export default function FocusScreen() {
   const t = useTheme();
@@ -53,6 +75,9 @@ export default function FocusScreen() {
   const sh = useShield();
   const strict = sh.strict;
   const locked = strict && focusActive(s);
+  const zenOn = useExtras((x) => x.modes.zen);
+  const modesOn = useBuiltin('focusmodes');
+  const zen = modesOn && zenOn && s.running && s.mode === 'focus' && !strict;
 
   const active = tasks.find((x) => x.id === activeId) ?? null;
   const choices = tasks.filter((x) => !x.isCompleted || x.id === activeId);
@@ -135,6 +160,7 @@ export default function FocusScreen() {
         </View>
       </View>
 
+      {zen ? <ZenGate /> : (
       <View style={styles.ctls}>
         <Ctl icon="refresh" label={tr('focus.reset')} onPress={() => s.reset()} disabled={locked} />
         <Ctl big icon={s.running ? 'pause' : 'play'} label={s.running ? tr('focus.pause') : s.left < s.total ? tr('focus.resume') : tr('focus.start')}
@@ -143,11 +169,13 @@ export default function FocusScreen() {
           ? <Ctl icon="checkmark" label={tr('focus.finish')} onPress={() => s.finishEarly()} disabled={locked} />
           : <Ctl icon="play-skip-forward" label={tr('focus.skip')} onPress={() => s.skip()} />}
       </View>
+      )}
 
       <View style={[styles.shield, { backgroundColor: t.primarySoft }]}>
         <Ionicons name="shield-checkmark-outline" size={18} color={t.primary} />
         <Text style={{ color: t.primary, fontWeight: '600', fontSize: 13.5 }}>{shieldText}</Text>
       </View>
+      <FocusExtras />
 
       <View style={{ alignSelf: 'stretch', marginTop: 22 }}>
         <Text style={{ color: t.muted, fontSize: 12.5, fontWeight: '600', letterSpacing: 1, marginBottom: 8 }}>{tr('focus.presets').toUpperCase()}</Text>
@@ -164,7 +192,7 @@ export default function FocusScreen() {
       <View style={{ alignSelf: 'stretch', marginTop: 18 }}>
         <Text style={{ color: t.muted, fontSize: 12.5, fontWeight: '600', letterSpacing: 1, marginBottom: 8 }}>{tr('focus.sound').toUpperCase()}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {(['off', 'rain', 'white', 'brown', 'waves', 'pink', 'fan'] as Ambient[]).map((a) => (
+          {(['off', 'rain', 'white', 'brown', 'waves', 'pink', 'fan', 'binaural', 'lofi'] as Ambient[]).map((a) => (
             <Chip key={a} label={tr(`snd.${a}` as Key)} selected={ambient === a} onPress={() => { void chooseSound(a); }} />
           ))}
         </View>

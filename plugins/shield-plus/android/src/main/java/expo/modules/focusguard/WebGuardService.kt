@@ -183,7 +183,7 @@ class WebGuardService : AccessibilityService() {
     private fun safeEvaluate() { try { evaluate() } catch (_: Throwable) { /* never crash the accessibility service */ } }
 
     private fun isActive(c: Config, now: Long) =
-        c.enabled && c.sites.isNotEmpty() && (Rules.focusActive(c, now) || Rules.activeSchedule(c, Calendar.getInstance()) != null)
+        c.enabled && (c.sites.isNotEmpty() || c.words.isNotEmpty()) && (Rules.focusActive(c, now) || Rules.activeSchedule(c, Calendar.getInstance()) != null)
 
     private fun evaluate() {
         val now = System.currentTimeMillis()
@@ -200,7 +200,8 @@ class WebGuardService : AccessibilityService() {
         val host = hostOf(text) ?: run { hide(); return }
 
         val adult = adultOn && Adult.matches(host, text.lowercase())
-        val site = sitesOn && cfg.sites.any { host == it || host.endsWith(".$it") }
+        val query = text.lowercase().replace("+", " ").replace("%20", " ")
+        val site = sitesOn && (cfg.sites.any { host == it || host.endsWith(".$it") } || cfg.words.any { query.contains(it) })
         if (!adult && !site) { hide(); return }
         show(host, adult, cfg, now, regionFor(root, url))
     }

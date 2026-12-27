@@ -12,22 +12,31 @@ import { useStore } from './store';
 import { useTimer } from './timer';
 
 /** Optional friends and group focus. Nothing is sent until the user joins and picks a display name. */
-export interface Stats { weekMin: number; todayMin: number; streak: number; level: number; trees: number; days: string; at?: number }
+export interface Stats { weekMin: number; todayMin: number; streak: number; level: number; trees: number; days: string; at?: number; day?: string; week?: string }
 export interface Friend { id: string; name: string; stats: Stats | null }
+export interface Presence { status: 'focusing' | 'break' | 'online' | 'offline'; endAt: number | null }
 export interface GroupView { code: string; name: string; minutes: number; startAt: number | null; host: boolean; members: { id: string; name: string; status: string; me: boolean }[] }
 
 interface SocialState {
   joined: boolean; name: string; code: string; myId: string; groupCode: string | null;
   friends: Friend[]; incoming: { id: string; name: string }[]; group: GroupView | null;
   busy: boolean; error: string | null;
+  optIn: boolean;                        // shown on the global leaderboard
+  live: Record<string, Presence>;        // friends and group members, while connected
+  board: number; focusing: string[];     // bumped when the global board changes; public keys of people focusing now
 }
 export const useSocial = create<SocialState>()(
   persist(
-    (): SocialState => ({ joined: false, name: '', code: '', myId: '', groupCode: null, friends: [], incoming: [], group: null, busy: false, error: null }),
-    { name: 'focusflow-social', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ joined: s.joined, name: s.name, code: s.code, myId: s.myId, groupCode: s.groupCode }) }
+    (): SocialState => ({ joined: false, name: '', code: '', myId: '', groupCode: null, friends: [], incoming: [], group: null, busy: false, error: null, optIn: false, live: {}, board: 0, focusing: [] }),
+    { name: 'focusflow-social', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ joined: s.joined, name: s.name, code: s.code, myId: s.myId, groupCode: s.groupCode, optIn: s.optIn }) }
   )
 );
 const set = useSocial.setState;
+
+const groupListeners = new Set<() => void>();
+/** Lets the live connection ask for the room to be read again at once. */
+export const onGroupChanged = (fn: () => void) => { groupListeners.add(fn); return () => { groupListeners.delete(fn); }; };
+export const groupChanged = () => groupListeners.forEach((fn) => fn());
 
 const MESSAGES: Record<string, string> = {
   not_found: 'No one has that code.', own_code: 'That is your own code.', already_friends: 'You are already friends.', friend_limit: 'You have reached the friend limit.',
@@ -38,7 +47,7 @@ const MESSAGES: Record<string, string> = {
 
 class ApiError extends Error { constructor(public code: string, message: string) { super(message); } }
 
-async function post<T>(action: string, body: unknown = {}): Promise<T> {
+export async function post<T>(action: string, body: unknown = {}): Promise<T> {
   const token = await getAccessToken();
   if (!token) throw new ApiError('unauthorized', MESSAGES.unauthorized);
   const ctl = new AbortController();
@@ -65,6 +74,7 @@ export function myStats(): Stats {
   map.forEach((m, d) => { if (d >= from && d <= c.today) weekMin += m; });
   const ids = doneIds(c);
   return {
+    day: c.today, week: from,
     weekMin, todayMin: map.get(c.today) ?? 0, streak: streakDays(c.sessions, c.today),
     level: levelInfo(xpOf(c, ids.length)).level, trees: c.sessions.filter((s) => s.isPomodoro).length, days: daysString(map, c.today),
   };
@@ -79,16 +89,22 @@ const run = async (fn: () => Promise<unknown>): Promise<string | null> => {
 
 export const refresh = () => run(async () => {
   try {
-    const r = await post<{ friends: Friend[]; incoming: { id: string; name: string }[]; me: { id: string; name: string; code: string } }>('list');
-    set({ friends: r.friends, incoming: r.incoming, name: r.me.name, code: r.me.code, myId: r.me.id });
+    const r = await post<{ friends: Friend[]; incoming: { id: string; name: string }[]; me: { id: string; name: string; code: string; leaderboardOptIn?: boolean } }>('list');
+    set({ friends: r.friends, incoming: r.incoming, name: r.me.name, code: r.me.code, myId: r.me.id, optIn: !!r.me.leaderboardOptIn });
   } catch (e) { if ((e as ApiError).code === 'no_profile') set({ joined: false, friends: [], incoming: [], group: null, groupCode: null }); else throw e; }
 });
 
-export const joinSocial = (name: string) => run(async () => {
-  const r = await post<{ id: string; code: string; name: string }>('me', { name, stats: myStats() });
+export const joinSocial = (name: string, leaderboardOptIn = true) => run(async () => {
+  const r = await post<{ id: string; code: string; name: string }>('me', { name, stats: myStats(), leaderboardOptIn });
+  set({ optIn: leaderboardOptIn });
   set({ joined: true, name: r.name, code: r.code, myId: r.id });
   const l = await post<{ friends: Friend[]; incoming: { id: string; name: string }[] }>('list');
   set({ friends: l.friends, incoming: l.incoming });
+});
+
+export const setLeaderboardOptIn = (on: boolean) => run(async () => {
+  await post('me', { stats: myStats(), leaderboardOptIn: on });
+  set({ optIn: on, board: useSocial.getState().board + 1 });
 });
 
 export const publishStats = () => post('me', { stats: myStats() }).catch(() => {});
@@ -159,7 +175,9 @@ export function startSocial(): () => void {
   ];
   const app = AppState.addEventListener('change', (st) => { if (st === 'active' && useSocial.getState().joined) { publish(); void refresh(); } });
   const poll = setInterval(() => { void pollGroup(); }, 5000);
+  // While the live connection is up it says when the room changes; the slow poll stays as the fallback.
+  const nudge = onGroupChanged(() => { void pollGroup(); });
   const first = setTimeout(() => { if (useSocial.getState().joined) { publish(); void refresh(); } }, 4000);
-  return () => { subs.forEach((u) => u()); app.remove(); clearInterval(poll); clearTimeout(first); if (pubTimer) clearTimeout(pubTimer); };
+  return () => { nudge(); subs.forEach((u) => u()); app.remove(); clearInterval(poll); clearTimeout(first); if (pubTimer) clearTimeout(pubTimer); };
 }
 

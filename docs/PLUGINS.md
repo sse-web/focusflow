@@ -1,26 +1,12 @@
-# FocusFlow editions and plugins
+# FocusFlow plugins
 
-One app, built twice: **Full** (`sse.world.focusflow.full`) and **Lite** (`sse.world.focusflow.lite`).
+| Plugin | How it ships | Editions |
+|---|---|---|
+| App Time Lock, Home Widget, Exam Wallpaper, Focus Modes, Syllabus, Daily Routine, Revision, Study Room, Parking Lot, Phone Use, Export, Themes, Grayscale | Switch for code inside the app | Lite and Full |
+| Languages, Focus Sounds (with binaural, lo-fi and chime) | Downloaded into the app | Lite and Full |
+| Study word, formula/card and wallpaper packs | `packs/index.json` | on their own screens |
+| Shield+ (includes the search-word blocker), Reel Scroller, Quiet Inbox | Companion APKs | Full only |
 
-| Plugin | How it ships | Lite | Full |
-|---|---|---|---|
-| App Time Lock, Home Widget, Exam Wallpaper | Switch for code inside the app | yes | yes |
-| Languages (all but English and Hindi), Focus Sounds | Files downloaded into the app | yes | yes |
-| Shield+, Reel Scroller | Companion APKs (need Accessibility) | no | yes |
-
-## Downloads
-`packs/index.json` lists themes, study words and, under `files`, every language and sound with its SHA-256.
-After changing a locale or a sound run `python3 scripts/gen-packs-index.py`, or the app rejects the file.
-The files are read from the default branch, so they must be public and pushed there.
-
-## Bridge (Full only)
-The companion apps call `content://sse.world.focusflow.full.bridge`. It needs the signature permission
-`sse.world.focusflow.permission.PLUGIN_BRIDGE` and the same signing key. Install the app first.
-Full shows a setup screen until Shield+ is installed and switched on, so each Full release must include Shield+.
-
-## Upgrading from 3.4.x
-The package names are unchanged. App timers, the countdown wallpaper and home screen widgets carry on.
-Full users must install Shield+. A chosen language or sound is downloaded again when needed.
-
-## Known limits
-Play Protect in India blocks browser, chat and file-manager installs of APKs that declare Accessibility.
+The app and its companion APKs share one signing key. Companion apps talk to `content://sse.world.focusflow.full.bridge`.
+Grayscale needs `adb shell pm grant <package> android.permission.WRITE_SECURE_SETTINGS`.
+After changing a locale or sound run `python3 scripts/gen-packs-index.py`.

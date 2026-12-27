@@ -24,6 +24,7 @@ const stubs = {
   zustand: { create }, 'zustand/middleware': { persist: (f) => f, createJSONStorage: () => null },
   '@react-native-async-storage/async-storage': {}, 'react': {}, 'react-native': { Alert: { alert() {} }, AppState: { addEventListener: () => ({ remove() {} }) } },
   'expo-notifications': { setNotificationHandler() {}, addNotificationResponseReceivedListener: () => ({ remove() {} }), SchedulableTriggerInputTypes: {}, AndroidImportance: {}, setNotificationChannelAsync: async () => {}, getPermissionsAsync: async () => ({}), requestPermissionsAsync: async () => ({}), scheduleNotificationAsync: async () => '', cancelScheduledNotificationAsync: async () => {}, cancelAllScheduledNotificationsAsync: async () => {}, getAllScheduledNotificationsAsync: async () => [] },
+  'expo-sensors': { Accelerometer: { setUpdateInterval() {}, addListener: () => ({ remove() {} }) } }, 'expo-keep-awake': {}, 'socket.io-client': { io: () => null },
   'expo-audio': { setAudioModeAsync: async () => {}, createAudioPlayer: (src) => { sounds.push(src); return { play() {}, pause() {}, release() {} }; } }, 'expo-constants': {},
   'expo-file-system': { File: class { delete() {} }, Directory: class {}, Paths: {} },
 };
@@ -112,7 +113,7 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   ok(actions.downloadActions(0, 6).join() === 'download' && actions.downloadActions(6, 6).join() === 'remove' && !actions.downloadActions(2, 6).includes('setup'), 'downloads never show Setup');
   ok(actions.apkActions(false, false, true, false).join() === 'install' && actions.apkActions(true, true, true, false).join() === 'setup,remove' && actions.apkActions(true, false, false, false).join() === 'remove', 'companion app buttons');
   const listed = src('plugins/registry').PLUGINS.map((p) => p.id);
-  ok(listed.includes('shield') === full && listed.includes('reels') === full && listed.length === (full ? 7 : 5), 'Lite lists no Accessibility plugin');
+  ok(listed.includes('shield') === full && listed.includes('reels') === full && listed.length === (full ? 18 : 15), 'Lite lists no Accessibility plugin');
 
   // languages and downloads
   const downloads = src('plugins/downloads'), i18n = src('i18n');
@@ -172,6 +173,96 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   asked.length = 0;
   const fromSite = await src('plugins/bridge').fetchReleases();
   ok(fromSite.length === 1 && asked.length === 1 && asked[0].endsWith('/api/plugins/focusflow'), 'plugins come from the website');
+
+  // study plugins
+  const L = src('extras/logic');
+  ok(L.review(0, true, '2026-12-30').due === '2027-01-02' && L.review(3, true, '2027-01-01').box === 3 && L.review(2, false, '2027-01-01').due === '2027-01-02', 'spaced repetition: 1, 3, 7, 21 days');
+  ok(L.habitStreak(['2026-12-31', '2027-01-01'], '2027-01-02') === 2 && L.habitStreak(['2026-12-30'], '2027-01-02') === 0, 'habit streaks cross the new year');
+  let fs1 = { wasDown: false, paused: false }, act;
+  [fs1, act] = L.flip(fs1, 0.9, 1, true, false); ok(act === null, 'flip: holding the phone before putting it down does nothing');
+  [fs1] = L.flip(fs1, -0.95, 1, true, false); [fs1, act] = L.flip(fs1, 0.5, 1, true, false); ok(act === 'pause', 'flip: picking it up pauses');
+  [fs1, act] = L.flip(fs1, -0.95, 1, false, false); ok(act === 'resume', 'flip: face down again resumes');
+  ok(L.flip({ wasDown: true, paused: false }, 0.95, -1, true, true)[1] === null && L.flip({ wasDown: true, paused: false }, -0.9, -1, true, true)[1] === 'warn', 'flip: strict warns instead, on either sensor sign');
+  const Q = String.fromCharCode(34);
+  ok(L.csv([['=SUM(A1)', 'a,b', 'say ' + Q + 'x' + Q]]) === [String.fromCharCode(39) + '=SUM(A1)', Q + 'a,b' + Q, Q + 'say ' + Q + Q + 'x' + Q + Q + Q].join(',') + String.fromCharCode(10), 'CSV is safe to open in a spreadsheet');
+  const cardPacks = data.parseIndex(index).filter((p) => p.type === 'cards');
+  ok(cardPacks.length === 4 && cardPacks.every((p) => p.cards.length >= 6), 'formula packs load');
+  const { useExtras } = src('extras/store');
+  await packs.installPack(cardPacks[0]); ok(useExtras.getState().notes.length === cardPacks[0].cards.length, 'a formula pack fills revision');
+  packs.removePack(cardPacks[0].id); ok(useExtras.getState().notes.length === 0, 'and leaves with it');
+
+  // lockdown
+  useB.setBuiltin('focusmodes', true);
+  useExtras.setState({ modes: { lockdown: true, flip: false, zen: false, chain: false } });
+  useShield.getState().update({ allowed: ['a.b'], mode: 'BLOCK_SELECTED' });
+  timer.setState({ running: true, mode: 'focus', total: 1500, left: 1400, endAt: Date.now() + 1400000 });
+  const stop2 = sync.startGuardSync();
+  ok(JSON.parse(native.config).allowOnly === true && JSON.parse(native.config).allowed.length === 0, 'lockdown allows nothing extra during a session');
+  timer.setState({ running: false, left: 1500 });
+  ok(JSON.parse(native.config).allowOnly === false && JSON.parse(native.config).allowed.join() === 'a.b', 'and the normal rules return afterwards');
+  stop2();
+
+  // live presence
+  const pr = src('presence');
+  ok(pr.presenceOf({ running: true, mode: 'focus', endAt: 5 }).status === 'focusing' && pr.presenceOf({ running: false, mode: 'focus', endAt: 0 }).status === 'online', 'timer to presence');
+  ok(pr.pill({ status: 'focusing', endAt: 18 * 60000 }, 0) === 'Focusing · 18m left' && pr.pill(undefined) === '', 'status pill');
+
+  // leaderboard and sanity limits
+  const social = await import(require('url').pathToFileURL(path.join(root, 'token-proxy', 'lib', 'social.mjs')).href);
+  const now = Date.parse('2027-01-05T12:00:00Z');
+  const real = Date.now; Date.now = () => now;
+  const c1 = social.clampStats({ day: '2027-01-05', week: '2027-01-04', todayMin: 99999, weekMin: 99999, streak: 9999 }, undefined, now);
+  ok(c1.todayMin === 1440 && c1.weekMin === 10080 && c1.streak === 3650, 'totals are capped');
+  const c2 = social.clampStats({ day: '2027-01-05', week: '2027-01-04', todayMin: 600, weekMin: 600, streak: 50 }, { day: '2027-01-05', week: '2027-01-04', todayMin: 30, weekMin: 30, streak: 3, at: now - 10 * 60000 }, now);
+  ok(c2.todayMin === 45 && c2.weekMin === 45 && c2.streak === 4, 'impossible jumps are cut back');
+  const entry = (pid, todayMin, at) => ({ pid, name: pid, todayMin, weekMin: todayMin, streak: 1, level: 1, day: '2027-01-05', week: '2027-01-04', at });
+  const list2 = Array.from({ length: 60 }, (_, i) => entry('p' + i, 600 - i, i));
+  const board = social.rankBoard(list2, 'p55', 'today', '2027-01-05', '2027-01-04');
+  ok(board.top.length === 50 && board.top[0].name === 'p0' && board.me.rank === 56 && !('pid' in board.top[0]), 'top 50, own rank below it, no ids sent');
+  ok(social.rankBoard([{ ...entry('old', 500, 1), day: '2027-01-01' }], 'x', 'today', '2027-01-05', '2027-01-04').top.length === 0, 'an old day does not count as today');
+
+  // the API itself, against an in-memory store
+  const kv = new Map();
+  const api = social.createSocial({ kvGet: async (k) => kv.get(k) ?? null, kvSet: async (k, v) => { kv.set(k, v); }, kvDel: async (k) => { kv.delete(k); } });
+  const A = 'a'.repeat(24), B = 'b'.repeat(24), stats = { todayMin: 20, weekMin: 20, streak: 1, level: 1, day: '2027-01-05', week: '2027-01-04' };
+  await api(A, 'me', { name: 'Asha', stats });
+  await api(B, 'me', { name: 'Ben', stats, leaderboardOptIn: true });
+  let lb = (await api(A, 'leaderboard', { scope: 'global', period: 'today', day: '2027-01-05', week: '2027-01-04' })).body;
+  ok(lb.top.length === 1 && lb.top[0].name === 'Ben', 'an older app, which never asked, is not put on the public board');
+  await api(B, 'me', { leaderboardOptIn: false });
+  lb = (await api(A, 'leaderboard', { scope: 'global', period: 'today', day: '2027-01-05' })).body;
+  ok(lb.top.length === 0, 'opting out removes the entry');
+  process.env.SOCKET_AUTH_SECRET = 'test-secret';
+  const tok = (await api(A, 'socket-token', {})).body.token.split('.');
+  const claims = JSON.parse(Buffer.from(tok[0], 'base64url'));
+  ok(claims.sub === A && claims.exp === now + 3600000 && tok[1] === require('crypto').createHmac('sha256', 'test-secret').update(tok[0]).digest('base64url'), 'socket token format matches the hub');
+  Date.now = real;
+
+  // socket module with a stand-in namespace
+  const mod = await import(require('url').pathToFileURL(path.join(root, 'socket-server', 'module.mjs')).href);
+  const sent = [], conns = [];
+  const nsp = { on: (e, f) => conns.push(f), to: (room) => ({ emit: (ev, d) => sent.push({ room, ev, d }) }) };
+  const hub = mod.register(nsp, {});
+  const connect = (pid) => { const h = {}; const sk = { id: pid + Math.random(), data: { user: { id: pid } }, rooms: new Set(), join: (r) => sk.rooms.add(r), leave: (r) => sk.rooms.delete(r), on: (e, f) => { h[e] = f; }, emit: (ev, d) => sent.push({ room: 'self:' + pid, ev, d }), disconnect() {}, fire: (e, d) => h[e](d) }; conns[0](sk); return sk; };
+  const C = 'c'.repeat(24);
+  const sa = connect(A), sb = connect(B), sc = connect(C);
+  sa.fire('ff:hello', { friendIds: [B], groupCode: 'ABC234' }); sb.fire('ff:hello', { friendIds: [A] }); sc.fire('ff:hello', { friendIds: [A] });
+  sent.length = 0;
+  sa.fire('ff:presence', { status: 'focusing', endAt: real() + 60000 });
+  ok(sent.some((m) => m.room === 'user:' + B && m.ev === 'ff:presence'), 'a mutual friend sees presence');
+  ok(!sent.some((m) => m.room === 'user:' + C), 'someone who only added you does not');
+  ok(hub.stats().focusingNow === 1 && hub.stats().activeGroups === 1 && hub.stats().onlineUsers === 3, 'health numbers');
+  sent.length = 0; sa.fire('disconnect');
+  ok(sent.some((m) => m.room === 'user:' + B && m.d.status === 'offline') && hub.stats().focusingNow === 0 && hub.stats().activeGroups === 0, 'disconnect cleans up and tells friends');
+  sb.fire('disconnect'); sc.fire('disconnect');
+
+  // saved data and every source file
+  ok(fs.readFileSync(path.join(root, 'src', 'shield.ts'), 'utf8').includes('words: s.words'), 'blocked search words are saved');
+  const all = [];
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) && all.push(path.join(d, e.name))));
+  walk(path.join(root, 'src')); all.push(path.join(root, 'App.tsx'));
+  const broken = all.filter((f) => (ts.transpileModule(fs.readFileSync(f, 'utf8'), { fileName: f, reportDiagnostics: true, compilerOptions: { jsx: ts.JsxEmit.React, target: ts.ScriptTarget.ES2022 } }).diagnostics || []).length);
+  ok(!broken.length, `every app file parses ${broken.map((f) => path.basename(f)).join(' ')}`);
 
   // preview when choosing a sound
   const before2 = sounds.length;

@@ -2,7 +2,7 @@
 """Static checks: the names shared by Core, the plugins and the app agree, and Core stays free of restricted code.
 Run from the repository root:  python3 tests/plugins/test_contract.py
 """
-import glob, json, os, re, sys, xml.dom.minidom
+import glob, json, os, re, subprocess, sys, xml.dom.minidom
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 os.chdir(ROOT)
@@ -27,19 +27,19 @@ ok("sse.world.focusflow.plugin" not in core_manifest and const["PERMISSION"] not
 ok("`${c.android.package}.bridge`" in cfg and "CoreBridgeProvider" in cfg, "Full's provider address")
 ok("if (app == CORE_FULL) ALL else emptyList()" in bridge, "Lite answers no plugin")
 
-PLUGINS = [("SHIELD", "shield-plus"), ("REELS", "reel-scroller")]
+PLUGINS = [("SHIELD", "shield-plus"), ("REELS", "reel-scroller"), ("QUIET", "quiet-inbox")]
 for key, folder in PLUGINS:
     pkg = const[key]
     short = pkg.rsplit(".", 1)[1]
     man = read(f"plugins/{folder}/android/src/main/AndroidManifest.xml")
     ok(pkg in registry, f"{folder}: in the app's list")
     ok(f"'{short}'" in cfg, f"{folder}: Full can see the package")
-    ok(const["PERMISSION"] in man and const["CORE_FULL"] in man and "BIND_ACCESSIBILITY_SERVICE" in man, f"{folder}: talks to Full and uses Accessibility")
+    ok(const["PERMISSION"] in man and const["CORE_FULL"] in man and ("BIND_NOTIFICATION_LISTENER_SERVICE" if key == "QUIET" else "BIND_ACCESSIBILITY_SERVICE") in man, f"{folder}: talks to Full and holds its one permission")
     ok(f".plugin.{short}'" in read(f"plugins/{folder}/android/build.gradle"), f"{folder}: applicationId")
     ok(f"'{folder}'" in read("plugins/settings.gradle") and folder in read(".github/workflows/build-plugins.yml")
        and f'("{folder}", "{short}")' in read("scripts/make-plugins-manifest.py"), f"{folder}: built and released")
     ok("@drawable/ff_plugin_icon" in man and os.path.exists(f"plugins/{folder}/android/src/main/res/drawable-nodpi/ff_badge.png"), f"{folder}: own icon")
-ok(sorted(d for d in os.listdir("plugins") if os.path.isdir(f"plugins/{d}/android")) == ["reel-scroller", "shield-plus"], "only two companion apps")
+ok(sorted(d for d in os.listdir("plugins") if os.path.isdir(f"plugins/{d}/android")) == ["quiet-inbox", "reel-scroller", "shield-plus"], "only three companion apps")
 
 res = "modules/focus-guard/android/src/main/res/"
 for name in ["xml/ff_widget_info.xml", "layout/ff_widget.xml", "xml/ff_report_paths.xml"]:
@@ -62,6 +62,10 @@ version = json.loads(read("app.json"))["expo"]["version"]
 pkg_lock = json.loads(read("package-lock.json"))
 ok(version == json.loads(read("package.json"))["version"] == pkg_lock["version"] == pkg_lock["packages"][""]["version"], f"app version {version} agrees everywhere")
 ok(all(f'"{version}"' in read(f) for f in ["config-plugins/withSigning.js", "plugins/plugin-sdk/plugin.gradle"]) and f"V={version}; fi" in read(".github/workflows/build-plugins.yml"), "build fallbacks use the same version")
+
+sm = subprocess.run(["node", "--check", "socket-server/module.mjs"], capture_output=True)
+ok(sm.returncode == 0, "socket module parses")
+ok("EXPO_PUBLIC_SOCKET_URL: ${{ vars.SOCKET_URL || '' }}" in read(".github/workflows/build-core.yml"), "the build passes the socket address")
 
 # every native function the app calls is defined, and the other way round
 module = read("modules/focus-guard/android/src/main/java/expo/modules/focusguard/FocusGuardModule.kt")

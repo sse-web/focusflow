@@ -25,6 +25,7 @@ jobs:
       EXPO_PUBLIC_EDITION: ${{ matrix.edition }}
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
       EXPO_PUBLIC_RELEASES_URL: ${{ format('https://github.com/{0}/releases', github.repository) }}
+      EXPO_PUBLIC_SOCKET_URL: ${{ vars.SOCKET_URL || '' }}
       EXPO_PUBLIC_PACKS_URL: ${{ vars.PACKS_URL || format('https://raw.githubusercontent.com/{0}/{1}/packs/index.json', github.repository, github.event.repository.default_branch) }}
       EXPO_PUBLIC_PLUGINS_URL: ${{ vars.PLUGINS_URL || format('https://github.com/{0}/releases/latest/download/FocusFlow-plugins.json', github.repository) }}
       # Read by the app at build time. Works with repository secrets OR variables.

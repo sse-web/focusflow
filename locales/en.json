@@ -411,5 +411,18 @@
   "upd.note.none": "No small patch was published for this version, so the whole app is downloaded.",
   "upd.note.mismatch": "The patches don’t match the copy installed on this phone, so the whole app is downloaded once.",
   "snd.failed": "Can’t play this sound",
-  "snd.failedD": "Remove Focus Sounds in Plugins and download it again."
+  "snd.failedD": "Remove Focus Sounds in Plugins and download it again.",
+  "snd.binaural": "Binaural",
+  "snd.lofi": "Lo-fi",
+  "hub.focusmodes": "Lockdown, flip to focus, desk clock, no-skip and long cycles.",
+  "hub.syllabus": "Chapter checklist with revisions and weak topics.",
+  "hub.habits": "Tick off your daily routine and keep streaks.",
+  "hub.revision": "Mistakes, formulas and cards that come back in 1, 3, 7 and 21 days.",
+  "hub.rooms": "Friends, group focus and leaderboards.",
+  "hub.parking": "Note a distraction and get back to work.",
+  "hub.pickups": "Pickups, busiest hour and top apps today.",
+  "hub.export": "Study log as CSV or PDF, and a backup copy.",
+  "hub.themes": "Other color themes.",
+  "hub.grayscale": "Grey screen during sessions. Needs a one-time computer step.",
+  "hub.quiet": "Holds notifications until your session ends. Needs notification access."
 }

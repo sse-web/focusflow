@@ -76,6 +76,138 @@
         "#140B18"
       ],
       "accent": "#FF9E7A"
+    },
+    {
+      "id": "cards-jee-physics",
+      "type": "cards",
+      "name": "JEE Physics formulas",
+      "cards": [
+        {
+          "q": "Range of a projectile",
+          "a": "R = u² sin 2θ / g"
+        },
+        {
+          "q": "Escape velocity",
+          "a": "v = √(2GM/R)"
+        },
+        {
+          "q": "Moment of inertia of a solid sphere",
+          "a": "I = (2/5) MR²"
+        },
+        {
+          "q": "Time period of a simple pendulum",
+          "a": "T = 2π √(L/g)"
+        },
+        {
+          "q": "Capacitance of a parallel plate capacitor",
+          "a": "C = ε0 A / d"
+        },
+        {
+          "q": "Lens maker’s formula",
+          "a": "1/f = (n − 1)(1/R1 − 1/R2)"
+        },
+        {
+          "q": "de Broglie wavelength",
+          "a": "λ = h / p"
+        },
+        {
+          "q": "Efficiency of a Carnot engine",
+          "a": "η = 1 − Tc/Th, temperatures in kelvin"
+        }
+      ]
+    },
+    {
+      "id": "cards-jee-maths",
+      "type": "cards",
+      "name": "JEE Maths formulas",
+      "cards": [
+        {
+          "q": "Sum of an infinite GP, |r| < 1",
+          "a": "S = a / (1 − r)"
+        },
+        {
+          "q": "Derivative of tan x",
+          "a": "sec² x"
+        },
+        {
+          "q": "∫ 1/(x² + a²) dx",
+          "a": "(1/a) tan⁻¹(x/a) + C"
+        },
+        {
+          "q": "Distance of (x1, y1) from ax + by + c = 0",
+          "a": "|ax1 + by1 + c| / √(a² + b²)"
+        },
+        {
+          "q": "Eccentricity of an ellipse, a > b",
+          "a": "e = √(1 − b²/a²)"
+        },
+        {
+          "q": "Bayes’ theorem",
+          "a": "P(A|B) = P(B|A) P(A) / P(B)"
+        }
+      ]
+    },
+    {
+      "id": "cards-chemistry",
+      "type": "cards",
+      "name": "Chemistry essentials",
+      "cards": [
+        {
+          "q": "Ideal gas equation",
+          "a": "PV = nRT"
+        },
+        {
+          "q": "Gibbs free energy",
+          "a": "ΔG = ΔH − TΔS"
+        },
+        {
+          "q": "Half-life of a first-order reaction",
+          "a": "t½ = 0.693 / k"
+        },
+        {
+          "q": "Nernst equation at 298 K",
+          "a": "E = E° − (0.0591/n) log Q"
+        },
+        {
+          "q": "pH of a solution",
+          "a": "pH = −log [H+]"
+        },
+        {
+          "q": "Hybridisation of carbon in ethene",
+          "a": "sp²"
+        }
+      ]
+    },
+    {
+      "id": "cards-neet-biology",
+      "type": "cards",
+      "name": "NEET Biology",
+      "cards": [
+        {
+          "q": "Site of the light reaction",
+          "a": "Thylakoid membrane"
+        },
+        {
+          "q": "Site of the Krebs cycle",
+          "a": "Mitochondrial matrix"
+        },
+        {
+          "q": "Functional unit of the kidney",
+          "a": "Nephron"
+        },
+        {
+          "q": "Hormone that lowers blood glucose",
+          "a": "Insulin"
+        },
+        {
+          "q": "Enzyme that joins DNA fragments",
+          "a": "DNA ligase"
+        },
+        {
+          "q": "Phase of meiosis where crossing over occurs",
+          "a": "Pachytene of prophase I"
+        }
+      ]
     }
   ],
   "files": [
@@ -305,6 +437,13 @@
     },
     {
       "kind": "sounds",
+      "name": "binaural.wav",
+      "path": "sounds/binaural.wav",
+      "size": 882044,
+      "sha256": "5649b2cfcba3abc3f3e500e9d18c218ce5d730dde2c4785e84c19845d554299f"
+    },
+    {
+      "kind": "sounds",
       "name": "brown.wav",
       "path": "sounds/brown.wav",
       "size": 859994,
@@ -312,10 +451,24 @@
     },
     {
       "kind": "sounds",
+      "name": "chime.wav",
+      "path": "sounds/chime.wav",
+      "size": 88244,
+      "sha256": "cbeb8a0892691d4713018f29f8cf461afb4feb15717f1dce70c92b49d9af2d10"
+    },
+    {
+      "kind": "sounds",
       "name": "fan.wav",
       "path": "sounds/fan.wav",
       "size": 445044,
       "sha256": "a26d172aae81b9243d21a41351684e314e8f16f8418b88b7f7f615d4528329d8"
+    },
+    {
+      "kind": "sounds",
+      "name": "lofi.wav",
+      "path": "sounds/lofi.wav",
+      "size": 458684,
+      "sha256": "861aa8049d3c0cd6d9a517774a5f78e1e22c5b636f1da59ff856e4912ca2528a"
     },
     {
       "kind": "sounds",

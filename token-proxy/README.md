@@ -26,3 +26,8 @@ The server creates its collections and indexes by itself (`ff_records`, `ff_coun
 
 A database is required: serverless instances do not share memory, so the rate limit and sign-in cache are kept in it.
 If `MONGODB_URI` is not set, the server falls back to Upstash Redis (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
+
+## Live features (optional)
+Set `SOCKET_AUTH_SECRET_FOCUSFLOW` (or `SOCKET_AUTH_SECRET`), `SOCKET_HUB_URL` and `INTERNAL_EMIT_SECRET`, matching the sse-socket.io hub.
+Without them the app keeps working over HTTP. The leaderboard is one record in the key-value store (500 most recent people);
+move it to a sorted set if it outgrows that.

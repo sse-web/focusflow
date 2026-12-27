@@ -1,6 +1,6 @@
 /** Which buttons a plugin row shows. No React, so the tests can run it. */
 export type Action = 'add' | 'open' | 'setup' | 'download' | 'install' | 'update' | 'remove';
-export type BuiltinId = 'timelock' | 'widget' | 'wallpaper';
+export type BuiltinId = 'timelock' | 'widget' | 'wallpaper' | 'focusmodes' | 'syllabus' | 'habits' | 'revision' | 'rooms' | 'parking' | 'pickups' | 'export' | 'themes' | 'grayscale';
 export type Builtins = Partial<Record<BuiltinId, boolean>>;
 
 /** Until the user chooses, a feature already in use stays on, so an update never switches it off. */

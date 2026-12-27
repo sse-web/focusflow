@@ -51,6 +51,13 @@ class FocusGuardModule : Module() {
         // ---------- weekly report picture ----------
         AsyncFunction("shareReport") { json: String -> ReportCardRenderer.share(ctx, json) }
 
+        // ---------- phone use, grayscale, export ----------
+        Function("pickups") { Tools.pickups(ctx) }
+        Function("canGrayscale") { Tools.canGrayscale(ctx) }
+        Function("setGrayscale") { on: Boolean -> Tools.setGrayscale(ctx, on) }
+        Function("packageName") { ctx.packageName }
+        AsyncFunction("shareFile") { name: String, content: String, mime: String -> Tools.shareFile(ctx, name, content, mime) }
+
         // ---------- downloads kept inside the app ----------
         AsyncFunction("downloadFile") { json: String -> Downloads.download(ctx, json) }
         Function("readLanguage") { code: String -> Downloads.language(ctx, code) }

@@ -91,9 +91,10 @@ interface Shield {
   sites: string[];
   appTimers: AppTimerRule[];
   studyKeywords: string[];
+  words: string[]; // Shield+: searches and addresses containing one of these are covered
   studyChannels: string[];
   scrollLimit: ScrollLimit;
-  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'adultOn' | 'sites' | 'appTimers' | 'studyKeywords' | 'studyChannels' | 'scrollLimit'>>) => void;
+  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'adultOn' | 'sites' | 'appTimers' | 'studyKeywords' | 'studyChannels' | 'words' | 'scrollLimit'>>) => void;
   upsertSchedule: (s: Schedule) => void;
   removeSchedule: (id: string) => void;
   switchProfile: (id: string) => void;
@@ -124,7 +125,7 @@ export const useShield = create<Shield>()(
       adultOn: true,
       sites: SITE_PRESETS.flatMap(([, d]) => d),
       appTimers: [],
-      studyKeywords: [...DEFAULT_STUDY_KEYWORDS],
+      studyKeywords: [...DEFAULT_STUDY_KEYWORDS], words: [],
       studyChannels: [],
       scrollLimit: defaultScrollLimit(),
       update: (p) => set(p),
@@ -158,7 +159,7 @@ export const useShield = create<Shield>()(
         enabled: s.enabled, mode: s.mode, blocked: s.blocked, allowed: s.allowed, strict: s.strict, schedules: s.schedules,
         profiles: s.profiles.map((p) => (p.id === s.activeProfileId ? { ...p, ...rules(s) } : p)), activeProfileId: s.activeProfileId,
         bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks, webOn: s.webOn, adultOn: s.adultOn, sites: s.sites,
-        appTimers: s.appTimers, studyKeywords: s.studyKeywords, studyChannels: s.studyChannels, scrollLimit: s.scrollLimit,
+        appTimers: s.appTimers, studyKeywords: s.studyKeywords, studyChannels: s.studyChannels, words: s.words, scrollLimit: s.scrollLimit,
       }),
     }
   )

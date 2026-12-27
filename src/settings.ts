@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Lang = string; // a code from locales/, such as 'en' or 'hi'
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type Ambient = 'off' | 'rain' | 'white' | 'brown' | 'waves' | 'pink' | 'fan';
+export type Ambient = 'off' | 'rain' | 'white' | 'brown' | 'waves' | 'pink' | 'fan' | 'binaural' | 'lofi';
 export interface Modules { exams: boolean; cards: boolean }
 export interface Preset { f: number; b: number }
 

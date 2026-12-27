@@ -12,7 +12,7 @@ data class Config(
     val enabled: Boolean, val allowOnly: Boolean, val blocked: Set<String>, val allowed: Set<String>,
     val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>,
     val totalSec: Int = 0, val unlock: String = "off", val sites: Set<String> = emptySet(), val adult: Boolean = false,
-    val appTimers: List<AppTimerRule> = emptyList(), val studyKeywords: List<String> = emptyList(), val studyChannels: List<String> = emptyList(),
+    val appTimers: List<AppTimerRule> = emptyList(), val studyKeywords: List<String> = emptyList(), val studyChannels: List<String> = emptyList(), val words: List<String> = emptyList(),
     val scrollLimit: ScrollLimit = ScrollLimit(), val labels: Map<String, String> = emptyMap()
 ) {
     /** Text for the native screens in the app's language, sent by the app. */
@@ -40,7 +40,7 @@ object Rules {
                 val t = timers.optJSONObject(i) ?: return@mapNotNull null
                 AppTimerRule(t.optString("pkg"), t.optInt("limitMin", 15).coerceAtLeast(1), t.optBoolean("enabled", true), t.optBoolean("exemptStudy", false))
             },
-            studyKeywords = list("studyKeywords"), studyChannels = list("studyChannels"),
+            studyKeywords = list("studyKeywords"), studyChannels = list("studyChannels"), words = list("words"),
             scrollLimit = if (sl == null) ScrollLimit() else {
                 val a = sl.optJSONArray("apps")
                 ScrollLimit(sl.optBoolean("enabled", false), sl.optInt("dailyLimit", 100).coerceAtLeast(1),

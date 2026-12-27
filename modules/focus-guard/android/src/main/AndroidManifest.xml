@@ -19,6 +19,7 @@
   </queries>
 
   <uses-permission android:name="android.permission.SET_WALLPAPER" />
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
   <application>
     <receiver android:name="expo.modules.focusguard.WallpaperReceiver" android:exported="false" />
     <receiver android:name="expo.modules.focusguard.FocusWidget" android:exported="true" android:label="FocusFlow">
