@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:drawable="@drawable/ff_feature" />
+  <item android:width="44dp" android:height="44dp" android:gravity="bottom|right" android:drawable="@drawable/ff_badge" />
+</layer-list>

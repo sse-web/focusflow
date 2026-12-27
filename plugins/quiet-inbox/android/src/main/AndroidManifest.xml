@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="sse.world.focusflow.permission.PLUGIN_BRIDGE" />
+  <queries>
+    <package android:name="sse.world.focusflow.full" />
+  </queries>
+  <application android:label="FocusFlow Quiet Inbox" android:icon="@drawable/ff_plugin_icon" android:allowBackup="false">
+    <meta-data android:name="focusflow.notifications" android:value="true" />
+    <meta-data android:name="focusflow.disclosure" android:resource="@string/ff_disclosure" />
+    <activity android:name="expo.modules.focusguard.SetupActivity" android:exported="true" />
+    <service android:name="expo.modules.focusguard.QuietService" android:exported="true" android:label="FocusFlow Quiet Inbox"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+    </service>
+  </application>
+</manifest>
