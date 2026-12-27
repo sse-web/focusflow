@@ -1,3 +1,4 @@
+import PluginSlot from './PluginSlot';
 import { isFull } from '../edition';
 import React, { useEffect, useState } from 'react';
 import { Alert, AppState, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
@@ -151,6 +152,7 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
       {page === 'privacy' ? <PrivacySheet onClose={() => setPage(null)} /> : null}
       {page === 'language' ? <LanguageSheet onClose={() => setPage(null)} /> : null}
       {page === 'updates' ? <UpdateSheet onClose={() => setPage(null)} /> : null}
+      <PluginSlot name="settings.rows" />
     </FullSheet>
   );
 }

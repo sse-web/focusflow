@@ -1,8 +1,4 @@
-import { ParkingSheet } from '../extras/Study';
-import { ZenGate } from '../extras/Tools';
-import { Button } from '../extras/ui';
-import { useExtras } from '../extras/store';
-import { useBuiltin } from '../plugins/useBuiltin';
+import PluginSlot from '../components/PluginSlot';
 import { previewSound } from '../sounds';
 import { downloadOne } from '../plugins/downloads';
 import { FocusGuard } from '../../modules/focus-guard';
@@ -25,23 +21,6 @@ import { useSettings, type Ambient } from '../settings';
 
 const SIZE = 264, STROKE = 12, RADIUS = (SIZE - STROKE) / 2, CIRC = 2 * Math.PI * RADIUS;
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-
-function FocusExtras() {
-  const t = useTheme();
-  const parking = useBuiltin('parking');
-  const chime = useExtras((x) => x.chime);
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 14 }}>
-      {parking ? <Button soft label="Park a thought" onPress={() => setOpen(true)} /> : null}
-      <Button soft label={chime ? 'End chime: on' : 'End chime: off'} onPress={() => {
-        if (!chime && !FocusGuard.soundFile('chime')) void downloadOne('sounds', 'chime').catch(() => {});
-        useExtras.setState({ chime: !chime });
-      }} />
-      {open ? <ParkingSheet onClose={() => setOpen(false)} /> : null}
-    </View>
-  );
-}
 
 export default function FocusScreen() {
   const t = useTheme();
@@ -75,9 +54,6 @@ export default function FocusScreen() {
   const sh = useShield();
   const strict = sh.strict;
   const locked = strict && focusActive(s);
-  const zenOn = useExtras((x) => x.modes.zen);
-  const modesOn = useBuiltin('focusmodes');
-  const zen = modesOn && zenOn && s.running && s.mode === 'focus' && !strict;
 
   const active = tasks.find((x) => x.id === activeId) ?? null;
   const choices = tasks.filter((x) => !x.isCompleted || x.id === activeId);
@@ -110,6 +86,7 @@ export default function FocusScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, alignItems: 'center', paddingBottom: 40 }}>
+      <PluginSlot name="focus.header" />
       <Text style={[styles.h, { color: t.text }]}>{tr('focus.title')}</Text>
 
       <Segmented
@@ -160,7 +137,7 @@ export default function FocusScreen() {
         </View>
       </View>
 
-      {zen ? <ZenGate /> : (
+      <PluginSlot name="focus.controls" fallback={(
       <View style={styles.ctls}>
         <Ctl icon="refresh" label={tr('focus.reset')} onPress={() => s.reset()} disabled={locked} />
         <Ctl big icon={s.running ? 'pause' : 'play'} label={s.running ? tr('focus.pause') : s.left < s.total ? tr('focus.resume') : tr('focus.start')}
@@ -169,13 +146,13 @@ export default function FocusScreen() {
           ? <Ctl icon="checkmark" label={tr('focus.finish')} onPress={() => s.finishEarly()} disabled={locked} />
           : <Ctl icon="play-skip-forward" label={tr('focus.skip')} onPress={() => s.skip()} />}
       </View>
-      )}
+      )} />
 
       <View style={[styles.shield, { backgroundColor: t.primarySoft }]}>
         <Ionicons name="shield-checkmark-outline" size={18} color={t.primary} />
         <Text style={{ color: t.primary, fontWeight: '600', fontSize: 13.5 }}>{shieldText}</Text>
       </View>
-      <FocusExtras />
+      {s.running || s.left < s.total ? <PluginSlot name="focus.active" /> : <PluginSlot name="focus.beforeStart" />}
 
       <View style={{ alignSelf: 'stretch', marginTop: 22 }}>
         <Text style={{ color: t.muted, fontSize: 12.5, fontWeight: '600', letterSpacing: 1, marginBottom: 8 }}>{tr('focus.presets').toUpperCase()}</Text>
@@ -204,6 +181,8 @@ export default function FocusScreen() {
       <View style={styles.row}>
         {[5, 10].map((m) => <Chip key={m} label={`${m}m break`} selected={s.breakMin === m} disabled={s.running} onPress={() => s.setDurations(undefined, m)} />)}
       </View>
+
+      <PluginSlot name="focus.footer" />
 
       {s.message ? (
         <View style={[styles.banner, { backgroundColor: t.card, borderColor: t.border, marginTop: 14 }]}>

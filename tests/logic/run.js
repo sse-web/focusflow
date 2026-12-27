@@ -22,7 +22,7 @@ const native = { available: true, sha: 'old', config: '', updateInfo: () => ({ v
   isMetered: () => true, installedDownloads: () => ({ languages: Object.keys(langFiles), sounds: [] }), setConfig: (j) => { native.config = j; }, setDnd: () => {} };
 const stubs = {
   zustand: { create }, 'zustand/middleware': { persist: (f) => f, createJSONStorage: () => null },
-  '@react-native-async-storage/async-storage': {}, 'react': {}, 'react-native': { Alert: { alert() {} }, AppState: { addEventListener: () => ({ remove() {} }) } },
+  '@react-native-async-storage/async-storage': {}, 'react': { createElement: (type, props) => ({ type, props }) }, 'react-native': { Alert: { alert() {} }, AppState: { addEventListener: () => ({ remove() {} }) } },
   'expo-notifications': { setNotificationHandler() {}, addNotificationResponseReceivedListener: () => ({ remove() {} }), SchedulableTriggerInputTypes: {}, AndroidImportance: {}, setNotificationChannelAsync: async () => {}, getPermissionsAsync: async () => ({}), requestPermissionsAsync: async () => ({}), scheduleNotificationAsync: async () => '', cancelScheduledNotificationAsync: async () => {}, cancelAllScheduledNotificationsAsync: async () => {}, getAllScheduledNotificationsAsync: async () => [] },
   'expo-sensors': { Accelerometer: { setUpdateInterval() {}, addListener: () => ({ remove() {} }) } }, 'expo-keep-awake': {}, 'socket.io-client': { io: () => null },
   'expo-audio': { setAudioModeAsync: async () => {}, createAudioPlayer: (src) => { sounds.push(src); return { play() {}, pause() {}, release() {} }; } }, 'expo-constants': {},
@@ -34,6 +34,7 @@ let plugins = [];
 var langFiles = {};
 Object.assign(native, { getPlugins: () => plugins, readLanguage: (c) => langFiles[c] || '' });
 const sounds = [];
+Object.assign(stubs, { 'expo-auth-session': { makeRedirectUri: () => '' }, 'expo-web-browser': { maybeCompleteAuthSession() {} }, 'expo-secure-store': {}, 'expo-crypto': {}, 'expo-linking': {} });
 const load = Module._load;
 Module._load = function (req, parent, ...rest) {
   if (req in stubs) return stubs[req];
@@ -255,6 +256,41 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   sent.length = 0; sa.fire('disconnect');
   ok(sent.some((m) => m.room === 'user:' + B && m.d.status === 'offline') && hub.stats().focusingNow === 0 && hub.stats().activeGroups === 0, 'disconnect cleans up and tells friends');
   sb.fire('disconnect'); sc.fire('disconnect');
+
+  // the slot system
+  const engine = src('plugins/engine');
+  const { EXTENSIONS } = src('plugins/extensions/index');
+  ok(EXTENSIONS.length === 18 && new Set(EXTENSIONS.map((e) => e.id)).size === 18, 'every plugin has its own extension');
+  const fake = [
+    { id: 'habits', kind: 'app', order: 20, slots: { 'home.cards': 'b' } }, { id: 'export', kind: 'app', order: 10, slots: { 'home.cards': 'a' } },
+    { id: 'shield', kind: 'apk', slots: { 'home.cards': 'c' } },
+  ];
+  const ids = (slot, fullApp, on) => engine.resolveSlot(fake, slot, fullApp, (e) => on.includes(e.id)).map((e) => e.id).join();
+  ok(ids('home.cards', true, ['habits', 'export', 'shield']) === 'export,habits,shield', 'slots are in order');
+  ok(ids('home.cards', false, ['habits', 'export', 'shield']) === 'export,habits', 'Lite never resolves a companion app');
+  ok(ids('home.cards', true, []) === '' && ids('tasks.header', true, ['habits']) === '', 'nothing enabled, nothing drawn');
+  const inSlot = (slot, on) => engine.resolveSlot(EXTENSIONS, slot, full, (e) => on.includes(e.id)).map((e) => e.id);
+  ok(inSlot('home.quickActions', ['rooms']).join() === 'rooms' && inSlot('more.rows', ['rooms']).join() === 'rooms', 'Study Room appears on Home and More when on');
+  ok(!inSlot('home.quickActions', []).length && !inSlot('more.rows', []).length, 'and nowhere when off');
+  ok(!actions.builtinOn('rooms', {}, { timers: false, wallpaper: false }) && actions.builtinOn('rooms', {}, { timers: false, wallpaper: false, social: true }), 'off for new users, kept on for someone already in Friends');
+  ok(inSlot('focus.beforeStart', ['focusmodes']).join() === 'focusmodes' && !inSlot('focus.beforeStart', []).length, 'the mode bar follows the Focus Modes switch');
+  ok(inSlot('shield.sections', ['shield', 'reels']).join() === (full ? 'shield,reels' : ''), 'Shield sections are Full only');
+  ok(EXTENSIONS.filter((e) => e.page || e.onOpen).every((e) => e.slots['more.rows']), 'every plugin page has a row in More');
+  ok(EXTENSIONS.every((e) => Object.keys(e.slots || {}).every((k) => engine.SLOTS.includes(k))), 'no plugin uses a slot that does not exist');
+
+  // lifecycle
+  const log = [];
+  const life = engine.createLifecycle([
+    { id: 'rooms', kind: 'app', hooks: { onMount: () => { log.push('mount'); return () => log.push('unmount'); }, onSessionStart: () => log.push('start'), onSessionEnd: (c) => log.push(c.completed ? 'done' : 'end') } },
+    { id: 'habits', kind: 'app', hooks: { onMount: () => { throw new Error('broken'); }, onSessionStart: () => { throw new Error('broken'); } } },
+    { id: 'shield', kind: 'apk', hooks: { onMount: () => { log.push('apk'); } } },
+  ], false, () => false);
+  life.sync(() => true); life.sync(() => true); life.session(true); life.session(true); life.session(false, true); life.sync(() => false);
+  ok(log.join() === 'mount,start,done,unmount', 'mounts once, reports sessions, cleans up; a broken plugin and Lite apps do no harm');
+  log.length = 0; life.session(true); life.sync((e) => e.id === 'rooms');
+  ok(log.join() === 'mount,start', 'a plugin switched on mid-session is told about it');
+  const screens = ['screens/HomeScreen', 'screens/FocusScreen', 'screens/ShieldScreen', 'screens/AnalyticsScreen', 'screens/MoreScreen'].map((f) => fs.readFileSync(path.join(root, 'src', f + '.tsx'), 'utf8'));
+  ok(screens.every((x) => x.includes('<PluginSlot') && !/useBuiltin|SocialSheet/.test(x)), 'no screen hardcodes a plugin');
 
   // saved data and every source file
   ok(fs.readFileSync(path.join(root, 'src', 'shield.ts'), 'utf8').includes('words: s.words'), 'blocked search words are saved');

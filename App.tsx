@@ -1,5 +1,5 @@
-import { startExtras } from './src/extras/runtime';
-import { startSocialSocket } from './src/socialSocket';
+import PluginLifecycleHost from './src/components/PluginLifecycleHost';
+import PluginSlot from './src/components/PluginSlot';
 import { BUILT_IN } from './src/i18n';
 import { downloadOne, useDownloads } from './src/plugins/downloads';
 import React, { useEffect } from 'react';
@@ -27,12 +27,10 @@ import { useTimer } from './src/timer';
 import { setupNotifications } from './src/notifications';
 import { startGuardSync } from './src/guardSync';
 import { startWidgetSync } from './src/widgetSync';
-import { startSoundSync } from './src/sounds';
 import { startReminderSync } from './src/reminders';
 import { startSync } from './src/sync';
 import { startUpdates } from './src/updates';
 import { startWallpaper } from './src/wallpaper';
-import { startSocial } from './src/social';
 import { startProgressWatch } from './src/progressStore';
 import AchievementToast from './src/components/AchievementToast';
 import StatusBarCover from './src/components/StatusBarCover';
@@ -78,14 +76,10 @@ export default function App() {
     const id = setInterval(tick, 500);
     const stopSync = startGuardSync();
     const stopWidget = startWidgetSync();
-    const stopSound = startSoundSync();
     const stopReminders = startReminderSync();
     const stopCloud = startSync();
     const stopUpdates = startUpdates();
     const stopWallpaper = startWallpaper();
-    const stopSocial = startSocial();
-    const stopLive = startSocialSocket();
-    const stopExtras = startExtras();
     const stopProgress = startProgressWatch();
     // The block screen's "Need it? Unlock" link opens the app at .../widget/unlock?pkg=...&app=...
     const onUrl = (url: string | null) => {
@@ -96,7 +90,7 @@ export default function App() {
     void Linking.getInitialURL().then(onUrl);
     const urlSub = Linking.addEventListener('url', (e) => onUrl(e.url));
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
-    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopSound(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopSocial(); stopLive(); stopExtras(); stopProgress(); urlSub.remove(); };
+    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopProgress(); urlSub.remove(); };
   }, []);
 
   if (!hydrated) return null;
@@ -148,6 +142,9 @@ export default function App() {
           <Tab.Screen name="Shield" component={ShieldScreen} options={{ title: tr('tab.shield') }} />
           <Tab.Screen name="More" component={MoreScreen} options={{ title: tr('tab.more') }} />
         </Tab.Navigator>
+        <PluginLifecycleHost />
+        <PluginSlot name="focus.overlay" />
+        <PluginSlot name="global.overlays" />
         <PageHost />
         <UnlockSheet />
         <StatusBarCover />

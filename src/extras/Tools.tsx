@@ -16,7 +16,7 @@ import Chip from '../components/Chip';
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /** A black, sideways countdown for the desk. Tap to leave. */
-function DeskClock({ onClose }: { onClose: () => void }) {
+export function DeskClock({ onClose }: { onClose: () => void }) {
   useKeepAwake('desk');
   const { width, height } = useWindowDimensions();
   const left = useTimer((s) => s.left);
@@ -47,7 +47,7 @@ export function FocusModesSheet({ onClose }: { onClose: () => void }) {
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}><Text style={{ color: t.text, fontWeight: '700' }}>{title}</Text><Text style={{ color: t.muted, fontSize: 12.5 }}>{text}</Text></View>
-        <Switch value={modes[key]} disabled={locked && modes[key]} onValueChange={(v) => { useExtras.setState({ modes: { ...modes, [key]: v } }); }} trackColor={{ true: t.primary }} />
+        <Switch value={modes[key]} disabled={locked && modes[key]} onValueChange={(v) => { useExtras.setState({ modes: key === 'chain' ? { ...modes, chain: v } : { chain: modes.chain, lockdown: false, flip: false, zen: false, desk: false, [key]: v } }); }} trackColor={{ true: t.primary }} />
       </View>
     </Card>
   );

@@ -1,3 +1,4 @@
+import PluginSlot from './PluginSlot';
 import React, { useMemo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -106,6 +107,7 @@ export default function ReportSheet({ onClose }: { onClose: () => void }) {
       <Pressable onPress={share} accessibilityRole="button" style={[styles.cta, { backgroundColor: t.primarySoft }]}>
         <Ionicons name="share-outline" size={20} color={t.primary} /><Text style={{ color: t.primary, fontWeight: '700', fontSize: 16 }}>Share my week</Text>
       </Pressable>
+      <PluginSlot name="report.sections" />
     </FullSheet>
   );
 }

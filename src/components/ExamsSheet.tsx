@@ -1,3 +1,4 @@
+import PluginSlot from './PluginSlot';
 import React, { useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -144,6 +145,7 @@ export default function ExamsSheet({ onClose }: { onClose: () => void }): React.
                 <Ionicons name="trash-outline" size={18} color={t.danger} />
               </Pressable>
             </View>
+            <PluginSlot name="exams.actions" ctx={{ examId: e.id }} />
           </View>
         );
       })}

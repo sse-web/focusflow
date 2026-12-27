@@ -15,7 +15,7 @@ def ok(cond, msg):
 
 bridge = read("plugins/plugin-sdk/src/shared/java/expo/modules/focusguard/Bridge.kt")
 const = dict(re.findall(r'const val (\w+) = "([^"]+)"', bridge))
-registry = read("src/plugins/registry.ts")
+registry = "".join(read(f) for f in glob.glob("src/plugins/extensions/*.ts"))
 cfg = read("config-plugins/withPluginBridge.js")
 core_manifest = read("modules/focus-guard/android/src/main/AndroidManifest.xml")
 app_cfg = read("app.config.js")
@@ -95,6 +95,18 @@ ok(not lost, f"every local import exists {lost or ''}")
 
 release = read(".github/workflows/build-core.yml")
 ok("generate_release_notes: true" not in release and "env.ADD_NOTES == 'true'" in release, "release notes are not added twice")
+
+# components loaded on first use: the file must exist and export the name asked for
+broken = []
+for f in glob.glob("src/**/*.ts*", recursive=True):
+    for target, name in re.findall(r"""require\(['"](\.{1,2}/[^'"]+)['"]\)(?:\.(\w+))?""", read(f)):
+        base = os.path.normpath(os.path.join(os.path.dirname(f), target))
+        path = next((base + x for x in ["", ".ts", ".tsx", "/index.ts"] if os.path.isfile(base + x)), None)
+        if not path: broken.append(f"{f}: {target}"); continue
+        if not name or not path.endswith((".ts", ".tsx")): continue
+        pattern = r"export default" if name == "default" else rf"export (?:default )?(?:async )?(?:function|const|class) {name}\b"
+        if not re.search(pattern, read(path)): broken.append(f"{f}: {target} has no {name}")
+ok(not broken, f"every lazily loaded component exists {broken or ''}")
 
 # every native function the app calls is defined, and the other way round
 module = read("modules/focus-guard/android/src/main/java/expo/modules/focusguard/FocusGuardModule.kt")

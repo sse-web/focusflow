@@ -1,3 +1,4 @@
+import PluginSlot from '../components/PluginSlot';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -46,6 +47,7 @@ export default function AnalyticsScreen({ onBack }: { onBack?: () => void }) {
         {onBack ? <Pressable onPress={onBack} hitSlop={12} accessibilityLabel="Back" style={{ marginBottom: 12 }}><Ionicons name="chevron-back" size={24} color={t.text} /></Pressable> : null}
         <Text style={[styles.h, { color: t.text }]}>Analytics</Text>
       </View>
+      <PluginSlot name="analytics.header" />
       <View style={styles.row}><Tile value={String(completed)} label="Tasks completed" /><Tile value={String(doneSince(tasks, Date.now() - 7 * 864e5))} label="This week" /></View>
       <View style={styles.row}><Tile value={fmtDuration(total)} label="Total focus" /><Tile value={String(sessions.length)} label="Sessions" /></View>
       <View style={styles.row}><Tile value={`🔥 ${streakDays(sessions, today)}`} label="Day streak" /><Tile value={`🛡 ${weekBlocks}`} label="Blocked this week" /></View>
@@ -100,6 +102,8 @@ export default function AnalyticsScreen({ onBack }: { onBack?: () => void }) {
         ))}
       </View>
       {editGoals ? <GoalsSheet onClose={() => setEditGoals(false)} /> : null}
+      <PluginSlot name="analytics.cards" />
+      <PluginSlot name="analytics.footer" />
     </ScrollView>
   );
 }

@@ -1,3 +1,4 @@
+import PluginSlot from '../components/PluginSlot';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,6 +63,7 @@ export default function TasksScreen() {
   const header = (
     <View>
       <Text style={[styles.title, { color: t.text }]}>Tasks</Text>
+      <PluginSlot name="tasks.header" />
       <View style={styles.quick}>
         <TextInput
           value={quick} onChangeText={setQuick} onSubmitEditing={submit} returnKeyType="done" blurOnSubmit={false}
@@ -90,6 +92,7 @@ export default function TasksScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
         ListHeaderComponent={header}
+        ListFooterComponent={<PluginSlot name="tasks.footer" />}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={{ fontSize: 40 }}>{icon}</Text>

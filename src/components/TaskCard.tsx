@@ -1,3 +1,4 @@
+import PluginSlot from './PluginSlot';
 import React, { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -108,6 +109,7 @@ export default function TaskCard({ task, today, expanded, mini, onExpand, onFocu
           ))}
           <View style={styles.actions}>
             {cards ? <Pressable onPress={() => setStudy(true)} style={[styles.act, { borderColor: t.primary }]}><Text style={{ color: t.primary, fontWeight: '600' }}>Notes & cards</Text></Pressable> : null}
+            <PluginSlot name="task.actions" ctx={{ task }} />
             <Pressable onPress={onEdit} style={[styles.act, { borderColor: t.border }]}><Text style={{ color: t.text }}>✎ Edit</Text></Pressable>
             <Pressable onPress={onDelete} style={[styles.act, { borderColor: t.border }]}><Text style={{ color: t.danger }}>🗑 Delete</Text></Pressable>
             {!task.isCompleted ? (

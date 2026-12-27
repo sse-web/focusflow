@@ -4,8 +4,8 @@ export type BuiltinId = 'timelock' | 'widget' | 'wallpaper' | 'focusmodes' | 'sy
 export type Builtins = Partial<Record<BuiltinId, boolean>>;
 
 /** Until the user chooses, a feature already in use stays on, so an update never switches it off. */
-export const builtinOn = (id: BuiltinId, chosen: Builtins, inUse: { timers: boolean; wallpaper: boolean }): boolean =>
-  chosen[id] ?? (id === 'timelock' ? inUse.timers : id === 'wallpaper' ? inUse.wallpaper : false);
+export const builtinOn = (id: BuiltinId, chosen: Builtins, inUse: { timers: boolean; wallpaper: boolean; social?: boolean }): boolean =>
+  chosen[id] ?? (id === 'timelock' ? inUse.timers : id === 'wallpaper' ? inUse.wallpaper : id === 'rooms' ? !!inUse.social : false);
 
 export const appActions = (on: boolean): Action[] => (on ? ['open', 'remove'] : ['add']);
 

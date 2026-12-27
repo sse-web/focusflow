@@ -3,18 +3,29 @@ import { FocusGuard, type PluginStatus } from '../../modules/focus-guard';
 import { UPDATE_BASE, UPDATE_SLUG } from '../updates';
 import { PLUGIN_MANIFEST_URL, type PluginId, type PluginRelease } from './registry';
 
-/** Installed plugins, re-read every few seconds so the screen follows installs and settings changes. */
-export function usePlugins(): Partial<Record<PluginId, PluginStatus>> {
-  const read = () => FocusGuard.getPlugins();
-  const [list, setList] = useState<PluginStatus[]>(read);
+type Status = Partial<Record<PluginId, PluginStatus>>;
+const readStatus = (): Status => Object.fromEntries(FocusGuard.getPlugins().map((p) => [p.id, p]));
+let current: Status = {};
+let poll: ReturnType<typeof setInterval> | null = null;
+const watchers = new Set<(s: Status) => void>();
+
+function refreshStatus(): void {
+  const next = readStatus();
+  if (JSON.stringify(next) === JSON.stringify(current)) return;
+  current = next;
+  watchers.forEach((w) => w(next));
+}
+
+/** Installed companion apps. Every screen and slot shares one check every two seconds. */
+export function usePlugins(): Status {
+  const [status, setStatus] = useState<Status>(() => (poll ? current : (current = readStatus())));
   useEffect(() => {
-    const id = setInterval(() => {
-      const next = read();
-      setList((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
-    }, 2000);
-    return () => clearInterval(id);
+    watchers.add(setStatus);
+    if (!poll) poll = setInterval(refreshStatus, 2000);
+    setStatus(current);
+    return () => { watchers.delete(setStatus); if (!watchers.size && poll) { clearInterval(poll); poll = null; } };
   }, []);
-  return Object.fromEntries(list.map((p) => [p.id, p]));
+  return status;
 }
 
 async function pluginList(url: string): Promise<PluginRelease[]> {

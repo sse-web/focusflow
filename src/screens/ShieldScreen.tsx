@@ -1,5 +1,4 @@
-import KeywordSection from '../components/KeywordSection';
-import { isFull } from '../edition';
+import PluginSlot from '../components/PluginSlot';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,12 +12,9 @@ import { summarize, useBlockEvents } from '../insights';
 import Segmented from '../components/Segmented';
 import NamePrompt from '../components/NamePrompt';
 import InsightsSheet from '../components/InsightsSheet';
-import WebBlockSection from '../components/WebBlockSection';
 import Chip from '../components/Chip';
 import AppsSheet from '../components/AppsSheet';
 import { useT } from '../i18n';
-import StudySection from '../components/StudySection';
-import ScrollLimitCard from '../components/ScrollLimitCard';
 import ScheduleEditor, { dayLabel, hm } from '../components/ScheduleEditor';
 
 export default function ShieldScreen() {
@@ -70,6 +66,7 @@ export default function ShieldScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: 40 }}>
+      <PluginSlot name="shield.header" />
       <Text style={[styles.h, { color: t.text }]}>{tr('tab.shield')}</Text>
 
       {!FocusGuard.available ? (
@@ -179,11 +176,8 @@ export default function ShieldScreen() {
       ))}
       <Pressable onPress={() => setEditing({ s: null })} style={[styles.outline, { borderColor: t.border }]}><Text style={{ color: t.text }}>{tr('shield.addSchedule')}</Text></Pressable>
 
-      {isFull ? <StudySection locked={locked} /> : null}
-      {isFull ? <ScrollLimitCard locked={locked} /> : null}
 
-      {isFull && FocusGuard.available ? <WebBlockSection locked={locked} focusLocked={locked} /> : null}
-      {isFull ? <KeywordSection locked={locked} /> : null}
+      <PluginSlot name="shield.sections" ctx={{ locked }} />
 
       <Text style={[styles.label, { color: t.muted }]}>{tr('shield.bedtime')}</Text>
       <View style={styles.line}>
@@ -219,6 +213,7 @@ export default function ShieldScreen() {
       {insights ? <InsightsSheet events={events} onClose={() => setInsights(false)} /> : null}
       {naming ? <NamePrompt title={tr('shield.newProfile')} onClose={() => setNaming(false)} onSave={(n) => { sh.addProfile(n); setNaming(false); }} /> : null}
       {editing ? <ScheduleEditor initial={editing.s} onClose={() => setEditing(null)} onSave={(s) => { sh.upsertSchedule(s); setEditing(null); }} /> : null}
+      <PluginSlot name="shield.footer" />
     </ScrollView>
   );
 }

@@ -1,3 +1,4 @@
+import PluginSlot from '../components/PluginSlot';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +10,6 @@ import ExamsSheet from '../components/ExamsSheet';
 import UpdateSheet, { UpdateBanner } from '../components/UpdateSheet';
 import HomeTimer from '../components/HomeTimer';
 import ProgressSheet from '../components/ProgressSheet';
-import SocialSheet from '../components/SocialSheet';
 import { useProgressInfo } from '../progressStore';
 import { addDaysTo, mondayOf } from '../plan';
 import { examPlan } from '../plan';
@@ -38,7 +38,6 @@ export default function HomeScreen() {
   const modules = useSettings((x) => x.modules);
   const [updates, setUpdates] = useState(false);
   const [progress, setProgress] = useState(false);
-  const [friends, setFriends] = useState(false);
   const { info: lvl } = useProgressInfo();
   const examList = useStudy((s) => s.exams);
   const insets = useSafeAreaInsets();
@@ -98,6 +97,7 @@ export default function HomeScreen() {
       </View>
 
       <UpdateBanner onPress={() => setUpdates(true)} />
+      <PluginSlot name="home.header" />
 
       <HomeTimer>
         <View style={[styles.hero, card]}>
@@ -174,12 +174,10 @@ export default function HomeScreen() {
           <Text style={{ color: t.text, fontWeight: '700', marginTop: 10 }}>{lvl.title}</Text>
           <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 2 }}>{treesWeek} tree{treesWeek === 1 ? '' : 's'} this week</Text>
         </Pressable>
-        <Pressable onPress={() => setFriends(true)} accessibilityRole="button" style={[styles.mini, card]}>
-          <View style={[styles.lvl, { backgroundColor: t.primarySoft }]}><Ionicons name="people-outline" size={20} color={t.primary} /></View>
-          <Text style={{ color: t.text, fontWeight: '700', marginTop: 10 }}>Friends</Text>
-          <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 2 }}>Leaderboard and groups</Text>
-        </Pressable>
+        <PluginSlot name="home.quickActions" />
       </View>
+
+      <PluginSlot name="home.cards" />
 
       <View style={styles.secRow}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>{tr('home.upnext')}</Text>
@@ -193,8 +191,8 @@ export default function HomeScreen() {
       ) : top.map((x) => <TaskCard key={x.id} task={x} today={today} expanded={false} mini onFocus={() => focus(x.id)} />)}
 
       {sessions.some((s) => sessionDay(s) === today) ? null : <Text style={{ color: t.muted, textAlign: 'center', marginTop: 14, fontSize: 12.5 }}>Finish one session today to keep your streak going.</Text>}
+      <PluginSlot name="home.footer" />
       {progress ? <ProgressSheet onClose={() => setProgress(false)} /> : null}
-      {friends ? <SocialSheet onClose={() => setFriends(false)} /> : null}
       {updates ? <UpdateSheet onClose={() => setUpdates(false)} /> : null}
       {exams ? <ExamsSheet onClose={() => setExams(false)} /> : null}
       {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}
