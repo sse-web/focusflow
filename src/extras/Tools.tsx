@@ -47,7 +47,7 @@ export function FocusModesSheet({ onClose }: { onClose: () => void }) {
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1 }}><Text style={{ color: t.text, fontWeight: '700' }}>{title}</Text><Text style={{ color: t.muted, fontSize: 12.5 }}>{text}</Text></View>
-        <Switch value={modes[key]} disabled={locked && modes[key]} onValueChange={(v) => useExtras.setState({ modes: { ...modes, [key]: v } })} trackColor={{ true: t.primary }} />
+        <Switch value={modes[key]} disabled={locked && modes[key]} onValueChange={(v) => { useExtras.setState({ modes: { ...modes, [key]: v } }); }} trackColor={{ true: t.primary }} />
       </View>
     </Card>
   );
@@ -150,7 +150,7 @@ export function GrayscaleSheet({ onClose }: { onClose: () => void }) {
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text style={{ color: t.text, flex: 1 }}>Turn the screen grey while a focus session runs</Text>
-          <Switch value={on && allowed} disabled={!allowed} onValueChange={(v) => useExtras.setState({ grayscale: v })} trackColor={{ true: t.primary }} />
+          <Switch value={on && allowed} disabled={!allowed} onValueChange={(v) => { useExtras.setState({ grayscale: v }); }} trackColor={{ true: t.primary }} />
         </View>
       </Card>
       {!allowed ? (

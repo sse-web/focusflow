@@ -52,9 +52,8 @@ jobs:
         run: |
           npm install --legacy-peer-deps
           npx expo install --fix
-      - name: Languages, type check and tests
+      - name: Type check and tests
         run: |
-          node scripts/gen-locales.js
           npx tsc --noEmit
           python3 tests/updates/test_updates.py
           python3 tests/plugins/test_contract.py

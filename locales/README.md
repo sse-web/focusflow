@@ -1,8 +1,8 @@
 # Languages
 
 Each language is one JSON file in this folder, named with its code: `en.json`, `hi.json`, `bn.json`, `ta.json`...
-**To add a language, add a file. There is nothing else to edit.** The build finds every file here and includes it, and the
-language appears in Settings > Language, with the name you give it.
+English and Hindi are built into the app. The others are downloaded when someone picks them.
+To add a language, add its file here and one line to `LANGUAGE_NAMES` in `src/locales.ts`.
 
 ## How to add one
 1. Copy `en.json` to a new file named with the language code, for example `mr.json` (Marathi) or `pt-BR.json`.
@@ -12,9 +12,9 @@ language appears in Settings > Language, with the name you give it.
    ```
 3. Translate the values on the right. Never change the keys on the left.
 4. Leave out any string you have not translated yet. The app shows the English text for it.
-5. Commit and push. The workflow runs `node scripts/gen-locales.js` and prints how many strings each language has.
+5. Commit and push. GitHub updates the download checksums, and the build checks the files.
 
-To check on your own computer, run `node scripts/gen-locales.js`. It reports invalid JSON and misspelled keys.
+To check on your own computer, run `python3 tests/plugins/test_contract.py`.
 
 ## Rules for the text
 - Keep placeholders exactly as they are, for example `{n}` in `"{n} selected"` or `{m}` in the wind-down reminder.

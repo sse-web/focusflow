@@ -67,6 +67,32 @@ sm = subprocess.run(["node", "--check", "socket-server/module.mjs"], capture_out
 ok(sm.returncode == 0, "socket module parses")
 ok("EXPO_PUBLIC_SOCKET_URL: ${{ vars.SOCKET_URL || '' }}" in read(".github/workflows/build-core.yml"), "the build passes the socket address")
 
+# translation files (often machine-written, so check them)
+src_locales = read("src/locales.ts")
+en = json.loads(read("locales/en.json"))
+holders = lambda s: sorted(re.findall(r"\{\w+\}", s))
+problems = []
+for f in sorted(glob.glob("locales/*.json")):
+    code_ = os.path.basename(f)[:-5]
+    try: d = json.loads(read(f))
+    except ValueError as e: problems.append(f"{code_}: not valid JSON ({e})"); continue
+    if not isinstance(d.get("_meta", {}).get("name"), str): problems.append(f"{code_}: no _meta.name")
+    if f"code: '{code_}'" not in src_locales: problems.append(f"{code_}: not listed in src/locales.ts")
+    for k, v in d.items():
+        if k == "_meta": continue
+        if k not in en: problems.append(f"{code_}: unknown key {k}")
+        elif not isinstance(v, str): problems.append(f"{code_}: {k} is not text")
+        elif v.strip() and holders(v) != holders(en[k]): problems.append(f"{code_}: {k} must keep {holders(en[k])}")
+ok(not problems, "translation files are sound " + "; ".join(problems[:8]))
+
+# every import of a file in this project points at something real
+lost = []
+for f in glob.glob("src/**/*.ts*", recursive=True) + ["App.tsx", "index.ts"]:
+    for target in re.findall(r"""(?:from|import\()\s*['"](\.{1,2}/[^'"]+)['"]""", read(f)):
+        base = os.path.normpath(os.path.join(os.path.dirname(f), target))
+        if not any(os.path.isfile(base + x) for x in ["", ".ts", ".tsx", ".json", "/index.ts", "/index.tsx"]): lost.append(f"{f} -> {target}")
+ok(not lost, f"every local import exists {lost or ''}")
+
 # every native function the app calls is defined, and the other way round
 module = read("modules/focus-guard/android/src/main/java/expo/modules/focusguard/FocusGuardModule.kt")
 js = read("modules/focus-guard/index.ts")

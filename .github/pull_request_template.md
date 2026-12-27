@@ -17,7 +17,7 @@ Closes #
 
 ## Verification Checklist
 - [ ] `npm run typecheck` passes cleanly
-- [ ] If locales changed, ran `npm run locales`
+- [ ] If locales changed, ran `python3 scripts/gen-packs-index.py`
 - [ ] **Core purity verified:** `python3 tests/plugins/test_contract.py` passes
 - [ ] Tested on an Android device (or via `workflow_dispatch` APK build)
 - [ ] No secrets, keystores, or personal tokens committed
