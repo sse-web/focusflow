@@ -3,7 +3,7 @@ package expo.modules.focusguard
 import android.content.Context
 import android.content.pm.PackageManager
 
-/** The contract between Core and its plugins. others/tests checks these names against the manifests and the app. */
+/** The contract between Core and its plugins. tests/ checks these names against the manifests and the app. */
 object Bridge {
     const val CORE_FULL = "sse.world.focusflow.full"
     const val CORE_LITE = "sse.world.focusflow.lite"
