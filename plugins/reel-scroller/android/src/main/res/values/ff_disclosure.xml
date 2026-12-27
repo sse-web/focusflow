@@ -1,0 +1,4 @@
+<resources>
+  <string name="ff_disclosure">Reel Scroller uses Android’s Accessibility service in YouTube, Instagram, Facebook and TikTok to tell when a short-video feed is open and to count swipes. Only the daily numbers are saved. Screen text is never stored or sent.</string>
+  <string name="ff_reel_desc">Counts Shorts and Reels and stops the feed at your daily limit.</string>
+</resources>

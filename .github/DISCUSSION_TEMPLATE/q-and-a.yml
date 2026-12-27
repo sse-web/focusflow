@@ -1,0 +1,32 @@
+title: "[Help]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Need help setting up FocusFlow, permissions, battery optimization, or in-app updates? Ask here!
+
+  - type: dropdown
+    id: edition
+    attributes:
+      label: FocusFlow Edition
+      options:
+        - FocusFlow Lite (sse.world.focusflow.lite)
+        - FocusFlow Full (sse.world.focusflow.full)
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Phone Model & Android Version (optional)
+      placeholder: "e.g., Samsung Galaxy / Android 15"
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your Question
+      description: Explain what you're trying to do and where you got stuck.
+    validations:
+      required: true
