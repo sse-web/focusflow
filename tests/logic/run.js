@@ -292,6 +292,18 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   const screens = ['screens/HomeScreen', 'screens/FocusScreen', 'screens/ShieldScreen', 'screens/AnalyticsScreen', 'screens/MoreScreen'].map((f) => fs.readFileSync(path.join(root, 'src', f + '.tsx'), 'utf8'));
   ok(screens.every((x) => x.includes('<PluginSlot') && !/useBuiltin|SocialSheet/.test(x)), 'no screen hardcodes a plugin');
 
+  // plugin settings and layout
+  const code = [];
+  const gather = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? gather(path.join(d, e.name)) : /\.tsx?$/.test(e.name) && code.push(fs.readFileSync(path.join(d, e.name), 'utf8'))));
+  gather(path.join(root, 'src'));
+  const keys = EXTENSIONS.flatMap((e) => (e.optionsSchema || []).map((f) => [e.id, f.key]));
+  const dead = keys.filter(([id, key]) => !code.some((c) => c.includes(`useOption('${id}', '${key}'`)));
+  ok(keys.length === 3 && !dead.length, `every plugin setting is used by its feature ${dead.join(' ')}`);
+  ok(EXTENSIONS.every((e) => ['focus', 'study', 'system'].includes(e.category)), 'every plugin has a category');
+  const everywhere = (slot) => engine.resolveSlot(EXTENSIONS, slot, true, () => true).map((e) => e.id).join();
+  ok(everywhere('home.cards') === 'habits,revision,syllabus', 'Home cards keep their order');
+  ok(everywhere('more.rows') === 'rooms,focusmodes,habits,parking,revision,syllabus,grayscale,pickups,timelock,wallpaper,widget,export,themes', 'More keeps its order');
+
   // saved data and every source file
   ok(fs.readFileSync(path.join(root, 'src', 'shield.ts'), 'utf8').includes('words: s.words'), 'blocked search words are saved');
   const all = [];

@@ -1,3 +1,4 @@
+import { useOption } from '../plugins/optionsStore';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -55,7 +56,7 @@ export function FocusModesSheet({ onClose }: { onClose: () => void }) {
     <FullSheet title="Focus modes" onClose={onClose}>
       {row('lockdown', 'Lockdown', 'During a session every app is covered except phone, messages, maps and your home screen. Needs the Shield turned on.')}
       {row('flip', 'Flip to focus', 'The timer runs while the phone lies face down. In strict mode it vibrates instead of pausing.')}
-      {row('zen', 'No-skip', 'Ending a session early takes a 30-second wait and typing STOP.')}
+      {row('zen', 'No-skip', 'Ending a session early takes a short wait and typing STOP.')}
       {row('chain', 'Auto cycles', 'Breaks and the next session start by themselves.')}
       <Text style={{ color: t.muted, marginTop: 14, fontWeight: '700' }}>LONG SESSIONS</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
@@ -73,9 +74,10 @@ export function ZenGate() {
   const [since, setSince] = useState(0);
   const [word, setWord] = useState('');
   const [now, setNow] = useState(Date.now());
+  const seconds = useOption('focusmodes', 'zenWaitSec', 30);
   useEffect(() => { if (!since) return; const id = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(id); }, [since]);
   if (!since) return <Button soft label="End early…" onPress={() => { setSince(Date.now()); setNow(Date.now()); }} />;
-  const wait = Math.max(0, Math.ceil(30 - (now - since) / 1000));
+  const wait = Math.max(0, Math.ceil(seconds - (now - since) / 1000));
   return (
     <View style={{ alignSelf: 'stretch', gap: 8 }}>
       <Text style={{ color: t.muted, textAlign: 'center' }}>{wait ? `Take a breath. ${wait}s` : 'Type STOP to end this session.'}</Text>
@@ -90,6 +92,7 @@ export function PickupsSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
   const [data] = useState(() => FocusGuard.pickups());
   const sessions = useStore((s) => s.sessions);
+  const hourly = useOption('pickups', 'hourlyChart', true);
   const start = new Date().setHours(0, 0, 0, 0);
   const focus = sessions.filter((s) => s.startedAt >= start).reduce((a, s) => a + s.minutes, 0);
   if (!data) return <FullSheet title="Phone use" onClose={onClose}><Text style={{ color: t.muted }}>Allow Usage access for FocusFlow to see today’s numbers.</Text></FullSheet>;
@@ -98,6 +101,14 @@ export function PickupsSheet({ onClose }: { onClose: () => void }) {
   return (
     <FullSheet title="Phone use today" onClose={onClose}>
       <Card><Text style={{ color: t.primary, fontSize: 30, fontWeight: '800' }}>{data.pickups}</Text><Text style={{ color: t.muted }}>pickups{data.pickups ? `, most around ${peak}:00` : ''}</Text></Card>
+      {hourly && data.pickups ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 60, gap: 2 }} accessibilityLabel={`Most pickups around ${peak}:00`}>
+            {data.byHour.map((n, h) => <View key={h} style={{ flex: 1, height: Math.max(2, (n / data.byHour[peak]) * 60), backgroundColor: h === peak ? t.primary : t.primarySoft, borderRadius: 2 }} />)}
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>{['0:00', '12:00', '23:00'].map((x) => <Text key={x} style={{ color: t.muted, fontSize: 10.5 }}>{x}</Text>)}</View>
+        </Card>
+      ) : null}
       <Card><Text style={{ color: t.text, fontWeight: '700' }}>Focus {focus} min · other apps {phone} min</Text></Card>
       {data.apps.slice(0, 8).map((a) => (
         <Card key={a.pkg}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><AppIcon pkg={a.pkg} size={28} /><Text style={{ color: t.text, flex: 1 }} numberOfLines={1}>{a.name}</Text><Text style={{ color: t.muted }}>{a.minutes} min</Text></View></Card>

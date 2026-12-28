@@ -1,12 +1,19 @@
 /**
- * The extension engine. A plugin describes where it appears (slots), its page, and what it does while enabled.
- * This file knows nothing about any particular plugin and uses no native code, so the tests can run it.
+ * The extension engine. A plugin describes where it appears (slots), its page, its few settings, and what it does
+ * while enabled. This file knows nothing about any particular plugin and uses no native code, so the tests can run it.
  */
 import * as React from 'react';
 
 export type PluginId =
   | 'timelock' | 'widget' | 'wallpaper' | 'focusmodes' | 'syllabus' | 'habits' | 'revision' | 'rooms' | 'parking' | 'pickups'
   | 'export' | 'themes' | 'grayscale' | 'languages' | 'sounds' | 'shield' | 'quiet' | 'reels';
+
+export type PluginCategory = 'focus' | 'study' | 'system';
+
+export type OptionField =
+  | { key: string; label: string; desc?: string; type: 'boolean'; default: boolean }
+  | { key: string; label: string; desc?: string; type: 'choice'; choices: string[]; default: string }
+  | { key: string; label: string; desc?: string; type: 'number'; min?: number; max?: number; step?: number; default: number };
 
 /** Every place in the app where a plugin can appear. */
 export const SLOTS = [
@@ -19,6 +26,7 @@ export const SLOTS = [
   'settings.rows', 'report.sections', 'exams.actions', 'global.overlays',
 ] as const;
 export type SlotName = (typeof SLOTS)[number];
+export type SlotMode = 'stack' | 'row' | 'grid' | 'replace';
 
 export interface SessionCtx { completed: boolean; strict: boolean }
 
@@ -27,13 +35,15 @@ export interface PluginExtension {
   kind: 'app' | 'download' | 'apk';
   name: string;
   icon: string;                     // an Ionicons name
+  category: PluginCategory;
   packageName?: string;
   order?: number;                   // lower comes first inside a slot
+  optionsSchema?: OptionField[];    // every key here must be read by the feature it belongs to
   slots?: Partial<Record<SlotName, React.ComponentType<any>>>;
   /** For slots that replace a screen's own content: a hook saying whether this plugin takes over right now. */
   replaces?: Partial<Record<SlotName, () => boolean>>;
   page?: React.ComponentType<{ onClose: () => void }>;
-  onOpen?: () => void;              // a More row that acts at once instead of opening a page
+  onOpen?: () => void;              // a More tile that acts at once instead of opening a page
   openLabel?: 'hub.widgetAdd';
   hooks?: {
     onMount?: () => void | (() => void);        // runs only while the plugin is enabled
@@ -45,6 +55,10 @@ export interface PluginExtension {
 /** A component that is only loaded when it is first drawn, so listing plugins stays cheap and testable. */
 export function view(load: () => React.ComponentType<any>, extra?: object): React.ComponentType<any> {
   return function PluginView(props: object) { return React.createElement(load(), { ...extra, ...props }); };
+}
+
+export function defaultOptionsOf(ext: PluginExtension): Record<string, any> {
+  return Object.fromEntries((ext.optionsSchema ?? []).map((f) => [f.key, f.default]));
 }
 
 export function definePlugin(ext: PluginExtension): PluginExtension {
@@ -76,7 +90,7 @@ export function createLifecycle(exts: PluginExtension[], full: boolean, strict: 
         if (want && !mounted.has(e.id)) {
           const stop = safe(e.id, () => e.hooks?.onMount?.());
           mounted.set(e.id, typeof stop === 'function' ? stop : null);
-          if (active) safe(e.id, () => e.hooks?.onSessionStart?.({ completed: false, strict: strict() })); // switched on mid-session
+          if (active) safe(e.id, () => e.hooks?.onSessionStart?.({ completed: false, strict: strict() }));
         } else if (!want && mounted.has(e.id)) {
           const stop = mounted.get(e.id);
           mounted.delete(e.id);

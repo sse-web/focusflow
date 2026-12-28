@@ -28,8 +28,9 @@ interface Settings {
   ambient: Ambient;
   modules: Modules;
   builtins: Builtins;
+  betaUi: boolean;
   setGoal: (m: number) => void;
-  set: (p: Partial<Pick<Settings, 'lang' | 'themeMode' | 'sound' | 'vibrate' | 'onboarded' | 'reportOn' | 'autoUpdate' | 'reminderOn' | 'reminderH' | 'reminderM' | 'saverOn' | 'dnd' | 'ambient' | 'modules' | 'builtins'>>) => void;
+  set: (p: Partial<Pick<Settings, 'lang' | 'themeMode' | 'sound' | 'vibrate' | 'onboarded' | 'reportOn' | 'autoUpdate' | 'reminderOn' | 'reminderH' | 'reminderM' | 'saverOn' | 'dnd' | 'ambient' | 'modules' | 'builtins' | 'betaUi'>>) => void;
   addPreset: (p: Preset) => void;
   removePreset: (p: Preset) => void;
 }
@@ -41,7 +42,7 @@ export const useSettings = create<Settings>()(
     (set) => ({
       goalMinutes: 120, lang: 'en', themeMode: 'system', sound: true, vibrate: true, onboarded: false,
       presets: [{ f: 25, b: 5 }, { f: 50, b: 10 }],
-      reportOn: false, autoUpdate: true, reminderOn: false, reminderH: 18, reminderM: 0, saverOn: false, dnd: false, ambient: 'off', modules: { exams: true, cards: true }, builtins: {},
+      reportOn: false, autoUpdate: true, reminderOn: false, reminderH: 18, reminderM: 0, saverOn: false, dnd: false, ambient: 'off', modules: { exams: true, cards: true }, builtins: {}, betaUi: false,
       setGoal: (goalMinutes) => set({ goalMinutes }),
       set: (p) => set(p),
       addPreset: (p) => set((s) => {
@@ -53,7 +54,7 @@ export const useSettings = create<Settings>()(
     }),
     {
       name: 'focusflow-settings', version: 1, storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ goalMinutes: s.goalMinutes, lang: s.lang, themeMode: s.themeMode, sound: s.sound, vibrate: s.vibrate, onboarded: s.onboarded, presets: s.presets, reportOn: s.reportOn, autoUpdate: s.autoUpdate, reminderOn: s.reminderOn, reminderH: s.reminderH, reminderM: s.reminderM, saverOn: s.saverOn, dnd: s.dnd, ambient: s.ambient, modules: s.modules, builtins: s.builtins }),
+      partialize: (s) => ({ goalMinutes: s.goalMinutes, lang: s.lang, themeMode: s.themeMode, sound: s.sound, vibrate: s.vibrate, onboarded: s.onboarded, presets: s.presets, reportOn: s.reportOn, autoUpdate: s.autoUpdate, reminderOn: s.reminderOn, reminderH: s.reminderH, reminderM: s.reminderM, saverOn: s.saverOn, dnd: s.dnd, ambient: s.ambient, modules: s.modules, builtins: s.builtins, betaUi: s.betaUi }),
     }
   )
 );

@@ -81,6 +81,10 @@ export default function SettingsSheet({ onClose }: { onClose: () => void }) {
         items={[{ key: 'system', label: tr('set.system') }, { key: 'light', label: tr('set.light') }, { key: 'dark', label: tr('set.dark') }]}
         value={st.themeMode} onChange={(m) => st.set({ themeMode: m })}
       />
+      <View style={[styles.group, card, { marginTop: 10 }]}>
+        <Row last icon="sparkles-outline" title="New Bento UI (Beta)" desc="Obsidian & Indigo theme, 2-column Bento grid, and searchable plugin list."
+          right={<Switch value={st.betaUi} onValueChange={(v) => st.set({ betaUi: v })} trackColor={{ true: t.primary }} />} />
+      </View>
 
       <Label text={tr('set.language')} />
       <View style={[styles.group, card]}>

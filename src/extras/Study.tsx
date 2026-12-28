@@ -1,3 +1,4 @@
+import { useOption } from '../plugins/optionsStore';
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Chip from '../components/Chip';
@@ -16,7 +17,9 @@ const wrap = { flexDirection: 'row', flexWrap: 'wrap' } as const;
 export function SyllabusSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
   const all = useExtras((s) => s.chapters);
-  const [exam, setExam] = useState('JEE');
+  const first = useOption('syllabus', 'targetExam', 'JEE');
+  const [picked, setExam] = useState('');
+  const exam = picked || first;
   const [subject, setSubject] = useState('Physics');
   const exams = [...new Set([...Object.keys(STARTER), ...all.map((c) => c.exam), 'NDA', 'CAT', 'Boards'])];
   const subjects = [...new Set([...Object.keys(STARTER[exam] ?? {}), ...all.filter((c) => c.exam === exam).map((c) => c.subject)])];
