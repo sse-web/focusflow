@@ -236,11 +236,11 @@ export default function BetaFocusScreen() {
       {s.message ? (
         <View style={[styles.bentoCard, card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
           <Text style={{ color: t.text, flex: 1 }}>{s.message}</Text>
-          <Pressable onPress={() => useTimer.setState({ message: null })}><Text style={{ color: t.primary, fontWeight: '800' }}>OK</Text></Pressable>
+          <Pressable onPress={() => { useTimer.setState({ message: null }); }}><Text style={{ color: t.primary, fontWeight: '800' }}>OK</Text></Pressable>
         </View>
       ) : null}
 
-      <Modal visible={!!s.reflectId} transparent animationType="fade" onRequestClose={() => useTimer.setState({ reflectId: null })}>
+      <Modal visible={!!s.reflectId} transparent animationType="fade" onRequestClose={() => { useTimer.setState({ reflectId: null }); }}>
         <View style={styles.dim}>
           <View style={[styles.reflect, { backgroundColor: t.card, borderColor: t.border }]}>
             <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>{tr('ref.title')}</Text>
@@ -254,7 +254,7 @@ export default function BetaFocusScreen() {
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={() => useTimer.setState({ reflectId: null })} style={{ alignItems: 'center', paddingVertical: 8 }}>
+            <Pressable onPress={() => { useTimer.setState({ reflectId: null }); }} style={{ alignItems: 'center', paddingVertical: 8 }}>
               <Text style={{ color: t.muted, fontWeight: '700' }}>{tr('ref.skip')}</Text>
             </Pressable>
           </View>
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   donePill: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   dialCard: { borderWidth: 1.2, borderRadius: 28, padding: 18 },
   lockBadge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginBottom: 4 },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   phasePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginTop: 8 },
   ctls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 8 },
   sideBtn: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
