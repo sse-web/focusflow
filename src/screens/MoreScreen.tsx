@@ -31,7 +31,7 @@ export default function MoreScreen() {
   );
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: 40 }}>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 8, paddingBottom: betaUi ? 112 + insets.bottom : 40 }}>
       {!betaUi ? (
         <>
           <Text style={[styles.h, { color: t.text }]}>{tr('tab.more')}</Text>

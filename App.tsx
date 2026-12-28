@@ -2,8 +2,8 @@ import PluginLifecycleHost from './src/components/PluginLifecycleHost';
 import PluginSlot from './src/components/PluginSlot';
 import { BUILT_IN } from './src/i18n';
 import { downloadOne, useDownloads } from './src/plugins/downloads';
-import React, { useEffect } from 'react';
-import { AppState, Pressable } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -41,6 +41,11 @@ import FocusScreen from './src/screens/FocusScreen';
 import ShieldScreen from './src/screens/ShieldScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import MoreScreen from './src/screens/MoreScreen';
+import BetaHomeScreen from './src/beta/BetaHomeScreen';
+import BetaTasksScreen from './src/beta/BetaTasksScreen';
+import BetaFocusScreen from './src/beta/BetaFocusScreen';
+import BetaShieldScreen from './src/beta/BetaShieldScreen';
+import BetaTabBar from './src/beta/BetaTabBar';
 import PageHost from './src/components/PageHost';
 
 const Tab = createBottomTabNavigator();
@@ -51,14 +56,36 @@ export default function App() {
   const t = useTheme();
   const tr = useT();
   const reportOpen = useUi((s) => s.report);
-  // Tapping the Sunday notification opens the weekly report, including when the app was closed.
   const lastResponse = Notifications.useLastNotificationResponse();
   useEffect(() => {
     if (lastResponse?.notification.request.content.data?.open === 'report') useUi.getState().showReport();
   }, [lastResponse]);
   const hydrated = useHydrated();
-  // Someone updating with another language selected gets it downloaded without asking. Offline, it shows English meanwhile.
   const lang = useSettings((x) => x.lang);
+  const betaUi = useSettings((x) => x.betaUi);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [reloading, setReloading] = useState(false);
+  const prevBeta = useRef<boolean | null>(null);
+
+  // Full app shell reload when switching between Classic UI and FocusFlow 4.0 Beta UI.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (prevBeta.current === null) {
+      prevBeta.current = betaUi;
+      return;
+    }
+    if (prevBeta.current !== betaUi) {
+      prevBeta.current = betaUi;
+      useUi.getState().closePage();
+      setReloading(true);
+      const id = setTimeout(() => {
+        setReloadKey((k) => k + 1);
+        setReloading(false);
+      }, 450);
+      return () => clearTimeout(id);
+    }
+  }, [hydrated, betaUi]);
+
   useEffect(() => {
     if (hydrated && !BUILT_IN.includes(lang) && !useDownloads.getState().languages.includes(lang)) void downloadOne('languages', lang).catch(() => {});
   }, [hydrated, lang]);
@@ -67,7 +94,6 @@ export default function App() {
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: t.bg, card: t.card, text: t.text, border: t.border, primary: t.primary } };
 
-  // Drives the countdown and finishes a session that ended while the app was closed.
   useEffect(() => {
     void setupNotifications();
     void loadSession();
@@ -81,7 +107,6 @@ export default function App() {
     const stopUpdates = startUpdates();
     const stopWallpaper = startWallpaper();
     const stopProgress = startProgressWatch();
-    // The block screen's "Need it? Unlock" link opens the app at .../widget/unlock?pkg=...&app=...
     const onUrl = (url: string | null) => {
       if (!url || !url.includes('/unlock')) return;
       const q = Linking.parse(url).queryParams ?? {};
@@ -94,6 +119,25 @@ export default function App() {
   }, []);
 
   if (!hydrated) return null;
+
+  if (reloading) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style={t.dark ? 'light' : 'dark'} />
+        <View style={[styles.reload, { backgroundColor: t.bg }]}>
+          <View style={[styles.reloadIcon, { backgroundColor: t.primarySoft }]}>
+            <Ionicons name={betaUi ? 'sparkles' : 'apps'} size={30} color={t.primary} />
+          </View>
+          <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', marginTop: 16 }}>
+            {betaUi ? 'Loading FocusFlow 4.0 Beta UI…' : 'Loading Classic UI…'}
+          </Text>
+          <Text style={{ color: t.muted, fontSize: 13, marginTop: 6 }}>Reloading interface</Text>
+          <ActivityIndicator color={t.primary} style={{ marginTop: 20 }} />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
+
   if (!onboarded) {
     return (
       <SafeAreaProvider>
@@ -115,20 +159,20 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer
+        key={`${betaUi ? 'beta' : 'classic'}-${reloadKey}`}
         theme={navTheme}
-        // Opened by the home screen widget, e.g. sse.world.focusflow://widget/focus?start=1
         linking={{ prefixes: ['sse.world.focusflow://widget'], config: { screens: { Home: 'home', Tasks: 'tasks', Focus: 'focus', Shield: 'shield', More: 'more' } } }}
       >
         <StatusBar style={t.dark ? 'light' : 'dark'} />
         <Tab.Navigator
           initialRouteName="Home"
+          tabBar={betaUi ? (props) => <BetaTabBar {...props} /> : undefined}
           screenOptions={({ route }) => ({
             headerShown: false,
             tabBarActiveTintColor: t.primary,
             tabBarInactiveTintColor: t.muted,
             tabBarStyle: { backgroundColor: t.bg, borderTopColor: t.border },
             tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-            // A plain press target: the default one draws a ripple that spreads down under the navigation bar.
             tabBarButton: (p: any) => (
               <Pressable accessibilityRole="button" accessibilityState={p.accessibilityState} accessibilityLabel={p.accessibilityLabel ?? p['aria-label']}
                 testID={p.testID} onPress={p.onPress} onLongPress={p.onLongPress} style={p.style}>{p.children}</Pressable>
@@ -136,10 +180,10 @@ export default function App() {
             tabBarIcon: ({ color, size, focused }) => <Ionicons name={(focused ? ICONS[route.name] : `${ICONS[route.name]}-outline`) as IconName} size={size} color={color} />,
           })}
         >
-          <Tab.Screen name="Home" component={HomeScreen} options={{ title: tr('tab.home') }} />
-          <Tab.Screen name="Tasks" component={TasksScreen} options={{ title: tr('tab.tasks') }} />
-          <Tab.Screen name="Focus" component={FocusScreen} options={{ title: tr('tab.focus') }} />
-          <Tab.Screen name="Shield" component={ShieldScreen} options={{ title: tr('tab.shield') }} />
+          <Tab.Screen name="Home" component={betaUi ? BetaHomeScreen : HomeScreen} options={{ title: tr('tab.home') }} />
+          <Tab.Screen name="Tasks" component={betaUi ? BetaTasksScreen : TasksScreen} options={{ title: tr('tab.tasks') }} />
+          <Tab.Screen name="Focus" component={betaUi ? BetaFocusScreen : FocusScreen} options={{ title: tr('tab.focus') }} />
+          <Tab.Screen name="Shield" component={betaUi ? BetaShieldScreen : ShieldScreen} options={{ title: tr('tab.shield') }} />
           <Tab.Screen name="More" component={MoreScreen} options={{ title: tr('tab.more') }} />
         </Tab.Navigator>
         <PluginLifecycleHost />
@@ -154,3 +198,8 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  reload: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  reloadIcon: { width: 68, height: 68, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+});
