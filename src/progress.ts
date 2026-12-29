@@ -61,3 +61,14 @@ export function levelInfo(xp: number) {
   const from = Math.round(tier.minXp + step * span), to = Math.round(tier.minXp + (step + 1) * span);
   return { level: tier.minLevel + step, title: tier.title, xp, from, to, pct: Math.min(1, (xp - from) / (to - from)) };
 }
+
+export const currentStreak = (c: Ctx) => streakDays(c.sessions, c.today);
+
+// ---- garden ----
+export type TreeKind = 'sprout' | 'sapling' | 'tree' | 'big';
+
+/** A finished session grows a tree by its length. An early finish only grows a sprout. */
+export function treeKind(s: Session): TreeKind {
+  if (!s.isPomodoro || s.minutes < 10) return 'sprout';
+  return s.minutes < 25 ? 'sapling' : s.minutes < 50 ? 'tree' : 'big';
+}
