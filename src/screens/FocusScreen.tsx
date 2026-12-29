@@ -15,6 +15,7 @@ import { useShield } from '../shield';
 import { useTheme } from '../theme';
 import Chip from '../components/Chip';
 import Segmented from '../components/Segmented';
+import FocusDock from '../components/FocusDock';
 import PresetEditor from '../components/PresetEditor';
 import { useT, type Key } from '../i18n';
 import { useSettings, type Ambient } from '../settings';
@@ -137,16 +138,7 @@ export default function FocusScreen() {
         </View>
       </View>
 
-      <PluginSlot name="focus.controls" fallback={(
-      <View style={styles.ctls}>
-        <Ctl icon="refresh" label={tr('focus.reset')} onPress={() => s.reset()} disabled={locked} />
-        <Ctl big icon={s.running ? 'pause' : 'play'} label={s.running ? tr('focus.pause') : s.left < s.total ? tr('focus.resume') : tr('focus.start')}
-          onPress={() => (s.running ? s.pause() : s.start())} disabled={locked && s.running} />
-        {s.mode === 'focus'
-          ? <Ctl icon="checkmark" label={tr('focus.finish')} onPress={() => s.finishEarly()} disabled={locked} />
-          : <Ctl icon="play-skip-forward" label={tr('focus.skip')} onPress={() => s.skip()} />}
-      </View>
-      )} />
+      <PluginSlot name="focus.controls" fallback={<FocusDock locked={locked} />} />
 
       <View style={[styles.shield, { backgroundColor: t.primarySoft }]}>
         <Ionicons name="shield-checkmark-outline" size={18} color={t.primary} />
@@ -166,17 +158,8 @@ export default function FocusScreen() {
         <Text style={{ color: t.muted, fontSize: 12, marginTop: 2 }}>{tr('focus.holdhint')}</Text>
       </View>
 
-      <View style={{ alignSelf: 'stretch', marginTop: 18 }}>
-        <Text style={{ color: t.muted, fontSize: 12.5, fontWeight: '600', letterSpacing: 1, marginBottom: 8 }}>{tr('focus.sound').toUpperCase()}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {(['off', 'rain', 'white', 'brown', 'waves', 'pink', 'fan', 'binaural', 'lofi'] as Ambient[]).map((a) => (
-            <Chip key={a} label={tr(`snd.${a}` as Key)} selected={ambient === a} onPress={() => { void chooseSound(a); }} />
-          ))}
-        </View>
-      </View>
-
       <View style={[styles.row, { marginTop: 10 }]}>
-        {[15, 25, 50].map((m) => <Chip key={m} label={`${m}m focus`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
+        {[15, 25, 50, 90, 180, 240, 360].map((m) => <Chip key={m} label={`${m}m focus`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
       </View>
       <View style={styles.row}>
         {[5, 10].map((m) => <Chip key={m} label={`${m}m break`} selected={s.breakMin === m} disabled={s.running} onPress={() => s.setDurations(undefined, m)} />)}

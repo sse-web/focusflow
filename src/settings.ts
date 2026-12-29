@@ -46,7 +46,7 @@ export const useSettings = create<Settings>()(
       setGoal: (goalMinutes) => set({ goalMinutes }),
       set: (p) => set(p),
       addPreset: (p) => set((s) => {
-        const n = { f: clamp(p.f, 1, 180), b: clamp(p.b, 1, 60) };
+        const n = { f: clamp(p.f, 1, 360), b: clamp(p.b, 1, 60) };
         if (s.presets.some((x) => x.f === n.f && x.b === n.b) || s.presets.length >= 8) return s;
         return { presets: [...s.presets, n] };
       }),

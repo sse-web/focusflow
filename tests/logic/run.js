@@ -254,6 +254,9 @@ const ok = (c, msg) => { console.log((c ? 'PASS ' : 'FAIL ') + msg); if (!c) fai
   ok(!sent.some((m) => m.room === 'user:' + C), 'someone who only added you does not');
   ok(hub.stats().focusingNow === 1 && hub.stats().activeGroups === 1 && hub.stats().onlineUsers === 3, 'health numbers');
   sent.length = 0; sa.fire('disconnect');
+  ok(hub.stats().focusingNow === 1 && !sent.some((m) => m.d.status === 'offline'), 'closing the app keeps a running session live');
+  const again = connect(A); again.fire('ff:hello', { friendIds: [B] }); again.fire('ff:presence', { status: 'online' });
+  sent.length = 0; again.fire('disconnect');
   ok(sent.some((m) => m.room === 'user:' + B && m.d.status === 'offline') && hub.stats().focusingNow === 0 && hub.stats().activeGroups === 0, 'disconnect cleans up and tells friends');
   sb.fire('disconnect'); sc.fire('disconnect');
 

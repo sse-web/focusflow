@@ -11,13 +11,13 @@ import { useTheme } from '../../theme';
 import { useTimer } from '../../timer';
 import { downloadOne } from '../downloads';
 
-type Mode = 'normal' | 'lockdown' | 'flip' | 'zen' | 'desk';
-const MODES: [Mode, string][] = [['normal', 'Normal'], ['lockdown', 'Lockdown'], ['flip', 'Flip'], ['zen', 'Zen'], ['desk', 'Desk']];
-const CYCLES = [['50/10', 50, 10], ['90/20', 90, 20], ['180m exam', 180, 20]] as const;
+export type Mode = 'normal' | 'lockdown' | 'flip' | 'zen' | 'desk';
+export const MODES: [Mode, string][] = [['normal', 'Normal'], ['lockdown', 'Lockdown'], ['flip', 'Flip'], ['zen', 'Zen'], ['desk', 'Desk']];
+const CYCLES = [['50/10', 50, 10], ['90/20', 90, 20], ['180m exam', 180, 20], ['6h', 360, 30]] as const;
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' } as const;
 
-const useMode = (): Mode => useExtras((s) => (s.modes.lockdown ? 'lockdown' : s.modes.flip ? 'flip' : s.modes.zen ? 'zen' : s.modes.desk ? 'desk' : 'normal'));
-const choose = (m: Mode) => useExtras.setState((s) => ({ modes: { chain: s.modes.chain, lockdown: m === 'lockdown', flip: m === 'flip', zen: m === 'zen', desk: m === 'desk' } }));
+export const useMode = (): Mode => useExtras((s) => (s.modes.lockdown ? 'lockdown' : s.modes.flip ? 'flip' : s.modes.zen ? 'zen' : s.modes.desk ? 'desk' : 'normal'));
+export const choose = (m: Mode) => useExtras.setState((s) => ({ modes: { chain: s.modes.chain, lockdown: m === 'lockdown', flip: m === 'flip', zen: m === 'zen', desk: m === 'desk' } }));
 
 /** focus.beforeStart: pick how this session should behave. */
 export function ModeBar() {
@@ -28,7 +28,6 @@ export function ModeBar() {
   const breakMin = useTimer((s) => s.breakMin);
   return (
     <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
-      <View style={wrap}>{MODES.map(([k, label]) => <Chip key={k} label={label} selected={mode === k} onPress={() => choose(k)} />)}</View>
       <View style={wrap}>
         {CYCLES.map(([label, f, b]) => <Chip key={label} label={label} selected={focusMin === f && breakMin === b} onPress={() => useTimer.getState().setDurations(f, b)} />)}
         <Chip label="Auto cycles" selected={chain} onPress={() => useExtras.setState((s) => ({ modes: { ...s.modes, chain: !s.modes.chain } }))} />

@@ -30,7 +30,7 @@ export default function PresetEditor({ onClose }: { onClose: () => void }) {
       <View style={styles.scrim}>
         <View style={[styles.box, { backgroundColor: t.bg, borderColor: t.border }]}>
           <Text style={{ color: t.text, fontSize: 20, fontWeight: '700', marginBottom: 16 }}>{tr('preset.title')}</Text>
-          <Stepper label={tr('preset.focus')} value={f} set={setF} step={5} min={5} max={180} />
+          <Stepper label={tr('preset.focus')} value={f} set={setF} step={5} min={5} max={360} />
           <Stepper label={tr('preset.break')} value={b} set={setB} step={1} min={1} max={60} />
           <Pressable onPress={() => { add({ f, b }); onClose(); }} accessibilityRole="button" style={[styles.save, { backgroundColor: t.primary }]}>
             <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>{tr('preset.save')} ({f}/{b})</Text>

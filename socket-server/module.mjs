@@ -72,6 +72,7 @@ export function register(nsp) {
     if (!PID.test(pid)) return socket.disconnect(true);
     if (!users.has(pid)) users.set(pid, { sockets: new Set(), presence: { status: "online", endAt: null }, friends: new Set(), pub: false });
     const me = users.get(pid);
+    clearTimeout(me.expiry);
     me.sockets.add(socket.id);
     socket.join(`user:${pid}`);
 
@@ -97,7 +98,7 @@ export function register(nsp) {
     on("ff:presence", ({ status, endAt, public: pub }) => {
       if (!STATUSES.includes(status)) return;
       const end = Number(endAt);
-      me.presence = { status, endAt: end > Date.now() && end < Date.now() + 4 * 3600_000 ? end : null };
+      me.presence = { status, endAt: end > Date.now() && end < Date.now() + 7 * 3600_000 ? end : null };
       me.pub = pub === true;
       tellFriends(pid);
       if (socket.data.group) tellGroup(socket.data.group, pid);
@@ -115,11 +116,19 @@ export function register(nsp) {
       leaveGroup(socket);
       me.sockets.delete(socket.id);
       if (me.sockets.size) return;
-      me.presence = { status: "offline", endAt: null };
-      tellFriends(pid);
+      const drop = () => {
+        me.presence = { status: "offline", endAt: null };
+        tellFriends(pid);
+        if (group) tellGroup(group, pid);
+        users.delete(pid);
+        boardChanged();
+      };
+      // The app was closed mid-session: keep showing it until the session is due to end.
+      const remaining = me.presence.status === "online" ? 0 : (me.presence.endAt ?? 0) - Date.now();
+      if (remaining <= 0) return drop();
+      me.expiry = setTimeout(drop, remaining);
+      me.expiry.unref?.();
       if (group) tellGroup(group, pid);
-      users.delete(pid);
-      boardChanged();
     });
   });
 

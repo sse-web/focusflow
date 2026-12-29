@@ -38,7 +38,13 @@ export async function signOut() {
 }
 
 /** A valid access token for calling an API, refreshed through the proxy when it is about to expire. */
-export async function getAccessToken(): Promise<string | null> {
+// One refresh at a time: the server rotates refresh tokens, and sending an old one again ends the sign-in.
+let pending: Promise<string | null> | null = null;
+export function getAccessToken(): Promise<string | null> {
+  return (pending ??= readOrRefresh().finally(() => { pending = null; }));
+}
+
+async function readOrRefresh(): Promise<string | null> {
   const access = await SecureStore.getItemAsync(K.access);
   const exp = Number((await SecureStore.getItemAsync(K.exp)) ?? 0);
   if (access && Date.now() < exp - 60_000) return access;

@@ -33,7 +33,11 @@ export function startSocialSocket(): () => void {
       },
     });
     socket.on('connect', () => { hello(); announce(); if (boardOpen) socket?.emit('ff:leaderboard:join'); });
-    socket.on('disconnect', () => useSocial.setState({ live: {}, focusing: [] }));
+    const s0 = socket;
+    // socket.io gives up when the server itself refuses or drops a connection (e.g. expired token), so retry.
+    const retry = () => { if (!s0.active) setTimeout(() => { if (socket === s0 && !s0.active) s0.connect(); }, 5000); };
+    socket.on('connect_error', retry);
+    socket.on('disconnect', () => { useSocial.setState({ live: {}, focusing: [] }); retry(); });
     socket.on('ff:presence', (p: Presence & { id: string }) => useSocial.setState((x) => ({ live: { ...x.live, [p.id]: { status: p.status, endAt: p.endAt } } })));
     socket.on('ff:social', () => { void refresh(); });
     socket.on('ff:group', () => groupChanged());

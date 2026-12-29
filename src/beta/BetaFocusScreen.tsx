@@ -14,6 +14,7 @@ import { focusActive, useTimer } from '../timer';
 import { useShield } from '../shield';
 import { useTheme } from '../theme';
 import Chip from '../components/Chip';
+import FocusDock from '../components/FocusDock';
 import PresetEditor from '../components/PresetEditor';
 import { useT, type Key } from '../i18n';
 import { useSettings, type Ambient } from '../settings';
@@ -167,36 +168,7 @@ export default function BetaFocusScreen() {
           </View>
         </View>
 
-        <PluginSlot name="focus.controls" fallback={(
-          <View style={styles.ctls}>
-            <Pressable onPress={() => s.reset()} disabled={locked} accessibilityRole="button" accessibilityLabel={tr('focus.reset')}
-              style={[styles.sideBtn, { backgroundColor: t.bg, borderColor: t.border, opacity: locked ? 0.35 : 1 }]}>
-              <Ionicons name="refresh" size={22} color={t.text} />
-            </Pressable>
-
-            <Pressable
-              onPress={() => (s.running ? s.pause() : s.start())}
-              disabled={locked && s.running}
-              accessibilityRole="button"
-              style={[styles.mainPill, { backgroundColor: t.primary, opacity: locked && s.running ? 0.45 : 1 }]}
-            >
-              <Ionicons name={s.running ? 'pause' : 'play'} size={24} color={t.onPrimary} />
-              <Text style={{ color: t.onPrimary, fontSize: 16, fontWeight: '800' }}>
-                {s.running ? tr('focus.pause') : s.left < s.total ? tr('focus.resume') : tr('focus.start')}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => (s.mode === 'focus' ? s.finishEarly() : s.skip())}
-              disabled={s.mode === 'focus' && locked}
-              accessibilityRole="button"
-              accessibilityLabel={s.mode === 'focus' ? tr('focus.finish') : tr('focus.skip')}
-              style={[styles.sideBtn, { backgroundColor: t.bg, borderColor: t.border, opacity: s.mode === 'focus' && locked ? 0.35 : 1 }]}
-            >
-              <Ionicons name={(s.mode === 'focus' ? 'checkmark' : 'play-skip-forward') as IconName} size={22} color={t.text} />
-            </Pressable>
-          </View>
-        )} />
+        <PluginSlot name="focus.controls" fallback={<FocusDock locked={locked} />} />
       </View>
 
       <View style={{ marginTop: 12 }}>
@@ -214,21 +186,9 @@ export default function BetaFocusScreen() {
           <Chip label={tr('focus.addpreset')} disabled={s.running} onPress={() => setEditor(true)} />
         </View>
         <View style={[styles.wrap, { marginTop: 6 }]}>
-          {[15, 25, 50].map((m) => <Chip key={m} label={`${m}m`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
+          {[15, 25, 50, 90, 180, 240, 360].map((m) => <Chip key={m} label={`${m}m`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
           {[5, 10].map((m) => <Chip key={`b-${m}`} label={`${m}m break`} selected={s.breakMin === m} disabled={s.running} onPress={() => s.setDurations(undefined, m)} />)}
         </View>
-      </View>
-
-      {/* Bento Card: Ambient Soundscape */}
-      <View style={[styles.bentoCard, card]}>
-        <Text style={[styles.secLabel, { color: t.muted }]}>{tr('focus.sound').toUpperCase()}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row' }}>
-            {(['off', 'rain', 'white', 'brown', 'waves', 'pink', 'fan', 'binaural', 'lofi'] as Ambient[]).map((a) => (
-              <Chip key={a} label={tr(`snd.${a}` as Key)} selected={ambient === a} onPress={() => { void chooseSound(a); }} />
-            ))}
-          </View>
-        </ScrollView>
       </View>
 
       <PluginSlot name="focus.footer" />
