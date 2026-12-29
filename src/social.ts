@@ -23,11 +23,11 @@ interface SocialState {
   busy: boolean; error: string | null;
   optIn: boolean;                        // shown on the global leaderboard
   live: Record<string, Presence>;        // friends and group members, while connected
-  board: number; focusing: string[];     // bumped when the global board changes; public keys of people focusing now
+  board: number; focusing: string[]; since: Record<string, number>;     // bumped when the global board changes; public keys of people focusing now
 }
 export const useSocial = create<SocialState>()(
   persist(
-    (): SocialState => ({ joined: false, name: '', code: '', myId: '', groupCode: null, friends: [], incoming: [], group: null, busy: false, error: null, optIn: false, live: {}, board: 0, focusing: [] }),
+    (): SocialState => ({ joined: false, name: '', code: '', myId: '', groupCode: null, friends: [], incoming: [], group: null, busy: false, error: null, optIn: false, live: {}, board: 0, focusing: [], since: {} }),
     { name: 'focusflow-social', version: 1, storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ joined: s.joined, name: s.name, code: s.code, myId: s.myId, groupCode: s.groupCode, optIn: s.optIn }) }
   )
 );

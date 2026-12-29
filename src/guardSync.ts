@@ -19,7 +19,7 @@ function buildConfig(): string {
     blocked: sh.blocked,
     allowed: lockdown ? [] : sh.allowed,
     strict: sh.strict,
-    focus: { active: focusActive(tm), running: tm.running, endAt: tm.endAt, total: tm.total },
+    focus: { active: focusActive(tm), running: tm.running, endAt: tm.over ? tm.endAt + (43200 - tm.total) * 1000 : tm.endAt, total: tm.total },
     unlock: sh.unlockMode,
     sites: isFull && sh.webOn ? sh.sites : [],
     adult: isFull && sh.adultOn,

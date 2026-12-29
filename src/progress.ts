@@ -1,3 +1,4 @@
+import { TIERS } from './badges';
 import { examPlan, type Exam } from './plan';
 import { dayMinutes, streakDays } from './stats';
 import type { Session, Task } from './types';
@@ -48,24 +49,15 @@ export const ACHIEVEMENTS: Achievement[] = [
 export const doneIds = (c: Ctx): string[] => ACHIEVEMENTS.filter((a) => a.value(c) >= a.target).map((a) => a.id);
 
 // ---- levels ----
-export const TITLES = ['Seed', 'Sprout', 'Sapling', 'Young tree', 'Grove', 'Forest', 'Woodland', 'Evergreen', 'Ancient oak', 'Legend'];
+export const TITLES = TIERS.map((t) => t.title);
 
-/** XP: one per focus minute, 5 per finished task, 25 per achievement. */
-export const xpOf = (c: Ctx, achievements: number) => totalMin(c) + 5 * c.tasks.filter((t) => t.isCompleted).length + 25 * achievements;
+/** XP: what each session earned (older ones: one per minute), 5 per finished task, 25 per achievement. */
+export const xpOf = (c: Ctx, achievements: number) => c.sessions.reduce((a, s) => a + (s.xp ?? s.minutes), 0) + 5 * c.tasks.filter((t) => t.isCompleted).length + 25 * achievements;
 
 export function levelInfo(xp: number) {
-  const level = Math.floor(Math.sqrt(Math.max(0, xp) / 50)) + 1;
-  const from = 50 * (level - 1) ** 2, to = 50 * level ** 2;
-  return { level, title: TITLES[Math.min(TITLES.length - 1, Math.floor((level - 1) / 2))], xp, from, to, pct: (xp - from) / (to - from) };
-}
-
-export const currentStreak = (c: Ctx) => streakDays(c.sessions, c.today);
-
-// ---- garden ----
-export type TreeKind = 'sprout' | 'sapling' | 'tree' | 'big';
-
-/** A finished session grows a tree by its length. An early finish only grows a sprout. */
-export function treeKind(s: Session): TreeKind {
-  if (!s.isPomodoro || s.minutes < 10) return 'sprout';
-  return s.minutes < 25 ? 'sapling' : s.minutes < 50 ? 'tree' : 'big';
+  const tier = [...TIERS].reverse().find((t) => xp >= t.minXp) ?? TIERS[0];
+  const count = tier.maxLevel - tier.minLevel + 1, span = (tier.maxXp - tier.minXp) / count;
+  const step = Math.max(0, Math.min(count - 1, Math.floor((xp - tier.minXp) / span)));
+  const from = Math.round(tier.minXp + step * span), to = Math.round(tier.minXp + (step + 1) * span);
+  return { level: tier.minLevel + step, title: tier.title, xp, from, to, pct: Math.min(1, (xp - from) / (to - from)) };
 }

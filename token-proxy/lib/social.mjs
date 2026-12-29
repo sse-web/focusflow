@@ -241,7 +241,7 @@ function createSocial(store) {
 
     // ---------- group focus rooms ----------
     if (action === "group/create") {
-      const minutes = num(body.minutes, 5, 360);
+      const minutes = num(body.minutes, 5, 720);
       let code = genCode(6);
       for (let i = 0; i < 5 && (await getG(code)); i++) code = genCode(6);
       const g = { code, name: cleanName(body.name) || me.name + "'s room", minutes, host: pid, startAt: null, createdAt: Date.now(), members: { [pid]: { name: me.name, status: "waiting" } } };

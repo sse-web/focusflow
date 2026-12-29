@@ -16,6 +16,7 @@ import { useTheme } from '../theme';
 import Chip from '../components/Chip';
 import Segmented from '../components/Segmented';
 import FocusDock from '../components/FocusDock';
+import SessionResult from '../components/SessionResult';
 import PresetEditor from '../components/PresetEditor';
 import { useT, type Key } from '../i18n';
 import { useSettings, type Ambient } from '../settings';
@@ -54,7 +55,7 @@ export default function FocusScreen() {
   const [pick, setPick] = useState(false);
   const sh = useShield();
   const strict = sh.strict;
-  const locked = strict && focusActive(s);
+  const locked = strict && focusActive(s) && !s.over;
 
   const active = tasks.find((x) => x.id === activeId) ?? null;
   const choices = tasks.filter((x) => !x.isCompleted || x.id === activeId);
@@ -65,7 +66,8 @@ export default function FocusScreen() {
     return () => { void deactivateKeepAwake('focus'); };
   }, [s.running]);
 
-  const mm = String(Math.floor(s.left / 60)).padStart(2, '0'), ss = String(s.left % 60).padStart(2, '0');
+  const shown = s.over || s.left;
+  const mm = (s.over ? '+' : '') + String(Math.floor(shown / 60)).padStart(2, '0'), ss = String(shown % 60).padStart(2, '0');
 
   const Ctl = ({ icon, label, onPress, disabled, big }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; big?: boolean }) => {
     const size = big ? 78 : 54;
@@ -159,7 +161,7 @@ export default function FocusScreen() {
       </View>
 
       <View style={[styles.row, { marginTop: 10 }]}>
-        {[15, 25, 50, 90, 180, 240, 360].map((m) => <Chip key={m} label={`${m}m focus`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
+        {[15, 25, 50, 90, 240, 360, 720].map((m) => <Chip key={m} label={`${m}m focus`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
       </View>
       <View style={styles.row}>
         {[5, 10].map((m) => <Chip key={m} label={`${m}m break`} selected={s.breakMin === m} disabled={s.running} onPress={() => s.setDurations(undefined, m)} />)}
@@ -178,6 +180,7 @@ export default function FocusScreen() {
         <View style={styles.dim}>
           <View style={[styles.reflect, { backgroundColor: t.bg, borderColor: t.border }]}>
             <Text style={{ color: t.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{tr('ref.title')}</Text>
+            <SessionResult id={s.reflectId} />
             <View style={styles.rates}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}: ${tr(`ref.${n}` as Key)}`}

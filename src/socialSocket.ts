@@ -18,7 +18,10 @@ export function startSocialSocket(): () => void {
     const s = useSocial.getState();
     socket?.emit('ff:hello', { friendIds: s.friends.map((f) => f.id), groupCode: s.groupCode });
   };
-  const announce = () => socket?.emit('ff:presence', { ...presenceOf(useTimer.getState()), public: useSocial.getState().optIn });
+  const announce = () => {
+    const tm = useTimer.getState(), p = presenceOf(tm);
+    socket?.emit('ff:presence', { ...p, ...(tm.over ? { endAt: tm.endAt + (43200 - tm.total) * 1000 } : {}), since: p.status === 'focusing' ? Date.now() - (tm.total - tm.left + tm.over) * 1000 : null, public: useSocial.getState().optIn });
+  }
 
   const open = () => {
     const s = useSocial.getState();
@@ -37,14 +40,14 @@ export function startSocialSocket(): () => void {
     // socket.io gives up when the server itself refuses or drops a connection (e.g. expired token), so retry.
     const retry = () => { if (!s0.active) setTimeout(() => { if (socket === s0 && !s0.active) s0.connect(); }, 5000); };
     socket.on('connect_error', retry);
-    socket.on('disconnect', () => { useSocial.setState({ live: {}, focusing: [] }); retry(); });
+    socket.on('disconnect', () => { useSocial.setState({ live: {}, focusing: [], since: {} }); retry(); });
     socket.on('ff:presence', (p: Presence & { id: string }) => useSocial.setState((x) => ({ live: { ...x.live, [p.id]: { status: p.status, endAt: p.endAt } } })));
     socket.on('ff:social', () => { void refresh(); });
     socket.on('ff:group', () => groupChanged());
-    socket.on('ff:leaderboard', (d: { focusing?: string[] }) =>
-      useSocial.setState((x) => (d?.focusing ? { focusing: d.focusing, board: x.board + 1 } : { board: x.board + 1 })));
+    socket.on('ff:leaderboard', (d: { focusing?: string[]; since?: Record<string, number> }) =>
+      useSocial.setState((x) => (d?.focusing ? { focusing: d.focusing, since: d.since ?? {}, board: x.board + 1 } : { board: x.board + 1 })));
   };
-  const close = () => { socket?.removeAllListeners(); socket?.disconnect(); socket = null; useSocial.setState({ live: {}, focusing: [] }); };
+  const close = () => { socket?.removeAllListeners(); socket?.disconnect(); socket = null; useSocial.setState({ live: {}, focusing: [], since: {} }); };
 
   const app = AppState.addEventListener('change', (st) => { if (st === 'active') open(); else close(); }); // no background socket
   const a = useSocial.subscribe((s, p) => {
@@ -53,7 +56,7 @@ export function startSocialSocket(): () => void {
     if (s.optIn !== p.optIn) announce();
   });
   // Only on changes of state, never on the timer's twice-a-second tick.
-  const b = useTimer.subscribe((s, p) => { if (s.running !== p.running || s.mode !== p.mode || s.endAt !== p.endAt) announce(); });
+  const b = useTimer.subscribe((s, p) => { if (s.running !== p.running || s.mode !== p.mode || s.endAt !== p.endAt || !s.over !== !p.over) announce(); });
   const unsub = useSocial.persist.onFinishHydration(open);
   open();
   return () => { app.remove(); a(); b(); unsub(); close(); };

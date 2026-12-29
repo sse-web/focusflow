@@ -54,7 +54,7 @@ export function ModePill() {
 /** focus.controls: whether No-skip replaces Pause and Stop. */
 export function useZen(): boolean {
   const zen = useExtras((s) => !!s.modes.zen);
-  const focusing = useTimer((s) => s.running && s.mode === 'focus');
+  const focusing = useTimer((s) => s.running && s.mode === 'focus' && !s.over);
   const strict = useShield((s) => s.strict);
   return zen && focusing && !strict; // a strict session is already locked
 }
@@ -82,7 +82,7 @@ function Cover() {
 /** focus.overlay, drawn once for the whole app. */
 export function Overlays() {
   const mode = useMode();
-  const focusing = useTimer((s) => s.running && s.mode === 'focus');
+  const focusing = useTimer((s) => s.running && s.mode === 'focus' && !s.over);
   const { lockHidden, deskHidden } = useOverlay();
   if (!focusing) return null;
   if (mode === 'lockdown' && !lockHidden) return <Cover />;

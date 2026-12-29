@@ -9,6 +9,7 @@ export interface Session {
   minutes: number;
   startedAt: number;
   isPomodoro: boolean;
+  xp?: number;
   rating?: number; // 1 to 5, how focused the user felt
 }
 export interface Tag { name: string; color: string }

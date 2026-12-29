@@ -4,6 +4,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cancel, ensurePermission, scheduleAt } from './notifications';
 import { useStore } from './store';
 import { useShield } from './shield';
+import { FocusGuard } from '../modules/focus-guard';
+import { useExtras } from './extras/store';
+
+export const MAX_SESSION = 12 * 3600;
+const blockTotal = () => (FocusGuard.available ? Object.values(FocusGuard.getBlockCounts() as Record<string, number>).reduce((a, n) => a + n, 0) : 0);
 
 export type Mode = 'focus' | 'break';
 
@@ -14,6 +19,8 @@ interface Timer {
   total: number;        // seconds in this phase
   left: number;         // seconds remaining (exact while paused)
   running: boolean;
+  over: number;         // focus seconds past the target
+  blocksAt: number;     // block-screen count when the session began
   endAt: number;        // epoch ms when the phase ends, while running
   notifId: string | null;
   message: string | null;
@@ -35,7 +42,7 @@ export const focusActive = (s: { mode: Mode; running: boolean; left: number; tot
 
 const fresh = (mode: Mode, f: number, b: number) => {
   const total = (mode === 'focus' ? f : b) * 60;
-  return { mode, total, left: total, running: false, endAt: 0, notifId: null as string | null };
+  return { mode, total, left: total, running: false, endAt: 0, over: 0, notifId: null as string | null };
 };
 let completing = false;
 
@@ -50,7 +57,7 @@ export const useTimer = create<Timer>()(
       const remaining = () => { const s = get(); return s.running ? Math.max(0, Math.ceil((s.endAt - Date.now()) / 1000)) : s.left; };
 
       // Strict mode: no pausing, stopping or leaving a focus session early.
-      const locked = () => useShield.getState().strict && focusActive(get());
+      const locked = () => useShield.getState().strict && focusActive(get()) && !get().over;
       const deny = (): void => { set({ message: 'Strict mode is on: finish the session first.' }); };
 
       const complete = async () => {
@@ -60,8 +67,8 @@ export const useTimer = create<Timer>()(
           const s = get();
           await cancel(s.notifId);
           if (s.mode === 'focus') {
-            const m = Math.max(1, Math.round(s.total / 60));
-            useStore.getState().logSession(m, true);
+            const m = Math.max(1, Math.round(Math.min(MAX_SESSION, s.total + s.over) / 60));
+            useStore.getState().logSession(m, true, blockTotal() - s.blocksAt);
             const all = useStore.getState().sessions;
             set({ ...fresh('break', s.focusMin, s.breakMin), message: `Focus complete. Logged ${m} min.`, reflectId: all[all.length - 1]?.id ?? null });
           } else {
@@ -71,18 +78,18 @@ export const useTimer = create<Timer>()(
       };
 
       return {
-        mode: 'focus', focusMin: 25, breakMin: 5, total: 1500, left: 1500, running: false, endAt: 0, notifId: null, message: null, reflectId: null,
+        mode: 'focus', focusMin: 25, breakMin: 5, total: 1500, left: 1500, running: false, endAt: 0, over: 0, blocksAt: 0, notifId: null, message: null, reflectId: null,
 
         start: async () => {
           const s = get();
           if (s.running) return;
           await ensurePermission();
           const endAt = Date.now() + s.left * 1000;
-          set({ running: true, endAt });
+          set({ running: true, endAt, ...(s.left === s.total ? { blocksAt: blockTotal() } : {}) });
           const id = await scheduleAt(
             endAt,
-            s.mode === 'focus' ? 'Focus complete 🎉' : 'Break over',
-            s.mode === 'focus' ? `Take a ${s.breakMin} min break.` : 'Ready for the next session?'
+            s.mode === 'focus' ? 'Target reached 🎉' : 'Break over',
+            s.mode === 'focus' ? 'Keep going for extra XP, or finish when you are ready.' : 'Ready for the next session?'
           );
           if (!get().running) { await cancel(id); return; } // paused while scheduling
           set({ notifId: id });
@@ -99,23 +106,26 @@ export const useTimer = create<Timer>()(
         pause: async () => {
           const s = get();
           if (!s.running) return;
+          if (s.over) return get().finishEarly();
           if (locked()) return deny();
           const left = Math.max(1, remaining());
           set({ running: false, left, notifId: null });
           await cancel(s.notifId);
         },
 
-        reset: async () => { if (locked()) return deny(); const s = get(); await cancel(s.notifId); set(fresh(s.mode, s.focusMin, s.breakMin)); },
+        reset: async () => { if (get().over) return get().finishEarly(); if (locked()) return deny(); const s = get(); await cancel(s.notifId); set(fresh(s.mode, s.focusMin, s.breakMin)); },
 
         finishEarly: async () => {
           const s = get();
           if (s.mode !== 'focus') return;
           if (locked()) return deny();
-          const m = Math.round((s.total - remaining()) / 60);
+          const done = s.over > 0 || remaining() === 0;
+          const m = Math.floor(Math.min(MAX_SESSION, s.total - remaining() + s.over) / 60);
           await cancel(s.notifId);
           if (m >= 1) {
-            useStore.getState().logSession(m, false);
-            set({ ...fresh('focus', s.focusMin, s.breakMin), message: `Logged ${m} min.` });
+            useStore.getState().logSession(m, done, blockTotal() - s.blocksAt);
+            const all = useStore.getState().sessions;
+            set({ ...fresh('focus', s.focusMin, s.breakMin), message: `Logged ${m} min.`, reflectId: all[all.length - 1]?.id ?? null });
           } else {
             set({ ...fresh('focus', s.focusMin, s.breakMin), message: 'Under a minute, nothing logged.' });
           }
@@ -137,7 +147,15 @@ export const useTimer = create<Timer>()(
           const s = get();
           if (!s.running) return;
           const left = Math.ceil((s.endAt - Date.now()) / 1000);
-          if (left <= 0) { void complete(); return; }
+          if (left <= 0) {
+            const over = Math.floor((Date.now() - s.endAt) / 1000);
+            // Auto cycles and breaks still end on time. Focus otherwise runs on until Finish, or 12 hours.
+            if (s.mode === 'break' || useExtras.getState().modes.chain || s.total + over >= MAX_SESSION) {
+              if (s.mode === 'focus') set({ over: Math.max(0, Math.min(over, MAX_SESSION - s.total)) });
+              void complete();
+            } else if (over !== s.over || s.left) set({ left: 0, over });
+            return;
+          }
           if (left !== s.left) set({ left });
         },
       };

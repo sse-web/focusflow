@@ -38,7 +38,7 @@ interface State {
   undoRemove: () => void;
   swapOrder: (a: string, b: string) => void;
   addTag: (t: Tag) => void;
-  logSession: (minutes: number, pomodoro: boolean) => void;
+  logSession: (minutes: number, pomodoro: boolean, lockedOpens?: number) => void;
   rateSession: (id: string, rating: number) => void;
   setNotes: (id: string, notes: string) => void;
   addCard: (id: string, q: string, a: string) => void;
@@ -112,10 +112,10 @@ export const useStore = create<State>()(
         }),
 
       // Adds the time to the active task (if it still exists) and records the session.
-      logSession: (minutes, pomodoro) =>
+      logSession: (minutes, pomodoro, lockedOpens = 0) =>
         set((s) => {
           const t = s.tasks.find((x) => x.id === s.activeTaskId);
-          const session: Session = { id: uid(), taskId: t?.id ?? null, subjectTag: t?.subjectTag ?? null, minutes, startedAt: Date.now() - minutes * 60000, isPomodoro: pomodoro };
+          const session: Session = { id: uid(), taskId: t?.id ?? null, subjectTag: t?.subjectTag ?? null, minutes, startedAt: Date.now() - minutes * 60000, isPomodoro: pomodoro, xp: Math.max(0, minutes * (pomodoro ? 2 : 1) - 10 * Math.min(lockedOpens, minutes)) };
           return {
             sessions: [...s.sessions, session],
             tasks: t ? s.tasks.map((x) => (x.id === t.id ? { ...x, loggedMinutes: x.loggedMinutes + minutes, completedPomodoros: x.completedPomodoros + (pomodoro ? 1 : 0) } : x)) : s.tasks,

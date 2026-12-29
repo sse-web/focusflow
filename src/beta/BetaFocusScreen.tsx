@@ -15,6 +15,7 @@ import { useShield } from '../shield';
 import { useTheme } from '../theme';
 import Chip from '../components/Chip';
 import FocusDock from '../components/FocusDock';
+import SessionResult from '../components/SessionResult';
 import PresetEditor from '../components/PresetEditor';
 import { useT, type Key } from '../i18n';
 import { useSettings, type Ambient } from '../settings';
@@ -57,7 +58,7 @@ export default function BetaFocusScreen() {
   const toggleDone = useStore((x) => x.toggleDone);
   const [pick, setPick] = useState(false);
   const sh = useShield();
-  const locked = sh.strict && focusActive(s);
+  const locked = sh.strict && focusActive(s) && !s.over;
 
   const active = tasks.find((x) => x.id === activeId) ?? null;
   const choices = tasks.filter((x) => !x.isCompleted || x.id === activeId);
@@ -68,8 +69,9 @@ export default function BetaFocusScreen() {
     return () => { void deactivateKeepAwake('focus'); };
   }, [s.running]);
 
-  const mm = String(Math.floor(s.left / 60)).padStart(2, '0');
-  const ss = String(s.left % 60).padStart(2, '0');
+  const shown = s.over || s.left;
+  const mm = (s.over ? '+' : '') + String(Math.floor(shown / 60)).padStart(2, '0');
+  const ss = String(shown % 60).padStart(2, '0');
   const card = { backgroundColor: t.card, borderColor: t.border };
 
   const shieldActive = sh.enabled && s.mode === 'focus';
@@ -186,7 +188,7 @@ export default function BetaFocusScreen() {
           <Chip label={tr('focus.addpreset')} disabled={s.running} onPress={() => setEditor(true)} />
         </View>
         <View style={[styles.wrap, { marginTop: 6 }]}>
-          {[15, 25, 50, 90, 180, 240, 360].map((m) => <Chip key={m} label={`${m}m`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
+          {[15, 25, 50, 90, 240, 360, 720].map((m) => <Chip key={m} label={`${m}m`} selected={s.focusMin === m} disabled={s.running} onPress={() => s.setDurations(m, undefined)} />)}
           {[5, 10].map((m) => <Chip key={`b-${m}`} label={`${m}m break`} selected={s.breakMin === m} disabled={s.running} onPress={() => s.setDurations(undefined, m)} />)}
         </View>
       </View>
@@ -204,6 +206,7 @@ export default function BetaFocusScreen() {
         <View style={styles.dim}>
           <View style={[styles.reflect, { backgroundColor: t.card, borderColor: t.border }]}>
             <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>{tr('ref.title')}</Text>
+            <SessionResult id={s.reflectId} />
             <View style={styles.rates}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}: ${tr(`ref.${n}` as Key)}`}

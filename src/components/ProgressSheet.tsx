@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { addDaysTo, mondayOf } from '../plan';
 import { ACHIEVEMENTS, treeKind } from '../progress';
+import { TIME_BADGES, tierOf, timeBadge } from '../badges';
+import Badge from './Badge';
 import { useProgressInfo } from '../progressStore';
 import { sessionDay } from '../stats';
 import { useStore } from '../store';
@@ -30,7 +32,7 @@ export default function ProgressSheet({ onClose }: { onClose: () => void }) {
     <FullSheet title="Progress" onClose={onClose}>
       <View style={[styles.hero, card]}>
         <View style={styles.row}>
-          <View style={[styles.badge, { backgroundColor: t.primarySoft }]}><Text style={{ color: t.primary, fontSize: 26, fontWeight: '700' }}>{info.level}</Text></View>
+          <Badge svg={tierOf(info.level).svg} size={72} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, fontWeight: '600' }}>LEVEL {info.level}</Text>
             <Text style={{ color: t.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.4 }}>{info.title}</Text>
@@ -42,6 +44,20 @@ export default function ProgressSheet({ onClose }: { onClose: () => void }) {
       </View>
 
       <Label text="Your garden" />
+      <View style={[styles.group, card]}>
+        <Text style={{ color: t.text, fontWeight: '700', marginBottom: 8 }}>Time badges · only you see these</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {TIME_BADGES.map((b) => {
+            const n = ctx.sessions.filter((s) => timeBadge(s.minutes)?.hours === b.hours).length;
+            return (
+              <View key={b.hours} style={{ width: '33%', alignItems: 'center', marginBottom: 8 }}>
+                <Badge svg={b.svg} size={70} dim={!n} />
+                <Text style={{ color: t.muted, fontSize: 11 }}>{b.title}{n ? ` ×${n}` : ''}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
       <View style={[styles.group, card]}>
         {week.length === 0 ? (
           <Text style={{ color: t.muted, lineHeight: 21 }}>Finish a focus session to plant your first tree.</Text>

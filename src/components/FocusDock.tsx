@@ -23,7 +23,7 @@ const SOUNDS: Ambient[] = ['off', 'rain', 'white', 'brown', 'waves', 'pink', 'fa
 function TodayTotal() {
   const t = useTheme();
   const sessions = useStore((x) => x.sessions);
-  const live = useTimer((s) => (s.mode === 'focus' ? s.total - s.left : 0));
+  const live = useTimer((s) => (s.mode === 'focus' ? s.total - s.left + s.over : 0));
   const day = new Date().toDateString();
   const sec = live + 60 * sessions.reduce((n, x) => (new Date(x.startedAt).toDateString() === day ? n + x.minutes : n), 0);
   return (

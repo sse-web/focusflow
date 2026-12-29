@@ -40,7 +40,7 @@ export function register(nsp) {
       lbTimer = null;
       lbLast = Date.now();
       const focusing = [...users].filter(([, u]) => u.pub && u.presence.status === "focusing").slice(0, 500).map(([pid]) => lbKey(pid));
-      nsp.to("leaderboard:global").emit("ff:leaderboard", { focusing });
+      nsp.to("leaderboard:global").emit("ff:leaderboard", { focusing, since: Object.fromEntries([...users].filter(([, u]) => u.pub && u.since && u.presence.status === "focusing").map(([pid, u]) => [lbKey(pid), u.since])) });
     }, wait);
     lbTimer.unref?.();
   }
@@ -95,11 +95,13 @@ export function register(nsp) {
       if (groupCode) joinGroup(socket, groupCode); else leaveGroup(socket);
     });
 
-    on("ff:presence", ({ status, endAt, public: pub }) => {
+    on("ff:presence", ({ status, endAt, since, public: pub }) => {
       if (!STATUSES.includes(status)) return;
       const end = Number(endAt);
-      me.presence = { status, endAt: end > Date.now() && end < Date.now() + 7 * 3600_000 ? end : null };
+      me.presence = { status, endAt: end > Date.now() && end < Date.now() + 13 * 3600_000 ? end : null };
       me.pub = pub === true;
+      const from = Number(since);
+      me.since = status === "focusing" && from > Date.now() - 13 * 3600_000 && from <= Date.now() ? from : null;
       tellFriends(pid);
       if (socket.data.group) tellGroup(socket.data.group, pid);
       boardChanged();

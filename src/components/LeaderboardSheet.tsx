@@ -4,6 +4,8 @@ import { fmtMin } from '../report';
 import { myStats, post, setLeaderboardOptIn, useSocial } from '../social';
 import { watchBoard } from '../socialSocket';
 import { R, useTheme } from '../theme';
+import { tierOf } from '../badges';
+import Badge from './Badge';
 import FullSheet from './FullSheet';
 import Segmented from './Segmented';
 
@@ -22,6 +24,13 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
   const optIn = useSocial((s) => s.optIn);
   const board = useSocial((s) => s.board);
   const focusing = useSocial((s) => s.focusing);
+  const since = useSocial((s) => s.since);
+  const [, setNow] = useState(0);
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const liveTime = (min: number, from: number) => {
+    const sec = min * 60 + Math.max(0, Math.floor((Date.now() - from) / 1000));
+    return `${Math.floor(sec / 3600)}h ${Math.floor(sec / 60) % 60}m ${sec % 60}s`;
+  };
 
   const load = useCallback(() => {
     const m = myStats();
@@ -42,11 +51,12 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
     <Pressable key={r.k + (sticky ? 's' : '')} onLongPress={() => options(r)}
       style={[styles.row, { backgroundColor: t.card, borderColor: r.me ? t.primary : t.border }]}>
       <Text style={{ color: t.muted, width: 34, fontWeight: '700' }}>{r.rank}</Text>
-      <View style={{ flex: 1 }}>
+      <Badge svg={tierOf(r.level).svg} size={38} />
+      <View style={{ flex: 1, marginLeft: 8 }}>
         <Text style={{ color: t.text, fontWeight: '700' }} numberOfLines={1}>{focusing.includes(r.k) ? <Text style={{ color: t.ok }}>● </Text> : null}{r.name}{r.me ? ' (you)' : ''}</Text>
-        <Text style={{ color: t.muted, fontSize: 12 }}>Level {r.level} · {r.streak}-day streak{focusing.includes(r.k) ? ' · Focusing' : ''}</Text>
+        <Text style={{ color: t.muted, fontSize: 12 }}>{tierOf(r.level).title} · Lv. {r.level} · {r.streak}-day streak{focusing.includes(r.k) ? ' · Focusing' : ''}</Text>
       </View>
-      <Text style={{ color: t.primary, fontWeight: '700' }}>{value(r)}</Text>
+      <Text style={{ color: t.primary, fontWeight: '700' }}>{since[r.k] && period === 'today' ? liveTime(r.value, since[r.k]) : value(r)}</Text>
     </Pressable>
   );
   const top = data?.top ?? [];
@@ -65,8 +75,9 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
           {[1, 0, 2].map((i) => top[i] ? (
             <View key={i} style={[styles.step, { backgroundColor: t.card, borderColor: MEDALS[i], marginTop: i === 0 ? 0 : 18 }]}>
               <Text style={{ color: MEDALS[i], fontSize: 22, fontWeight: '800' }}>{i + 1}</Text>
+              <Badge svg={tierOf(top[i].level).svg} size={50} />
               <Text style={{ color: t.text, fontWeight: '700' }} numberOfLines={1}>{top[i].name}</Text>
-              <Text style={{ color: t.muted, fontSize: 12.5 }}>{value(top[i])}</Text>
+              <Text style={{ color: t.muted, fontSize: 12.5 }}>{since[top[i].k] && period === 'today' ? liveTime(top[i].value, since[top[i].k]) : value(top[i])}</Text>
             </View>
           ) : <View key={i} style={{ flex: 1 }} />)}
         </View>
