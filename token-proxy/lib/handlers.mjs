@@ -9,6 +9,8 @@ const env = process.env;
 const store = createStore(env);
 const social = store ? createSocial(store) : null;
 const ALLOWED = new Set(["authorization_code", "refresh_token"]);
+const ALLOWED_REDIRECT = env.ALLOWED_REDIRECT_URI || "sse.world.focusflow:/oauth2redirect";
+const clientIp = (req) => (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "unknown").split(",")[0].trim();
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
@@ -20,12 +22,22 @@ export const health = () => json(200, { ok: true, sync: !!store });
 export async function tokenHandler(req) {
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
   if (!env.CLIENT_ID || !env.CLIENT_SECRET) return json(500, { error: "server_not_configured" });
+  if (store) {
+    try {
+      const hits = await store.kvIncr("rl:tok:" + Math.floor(Date.now() / 60000) + ":" + sha(clientIp(req)).slice(0, 24), 70);
+      if (hits > 30) return json(429, { error: "rate_limited" });
+    } catch { /* allow request if rate-limit store is unreachable */ }
+  }
   const raw = await readText(req, 20000);
   if (raw === null) return json(413, { error: "too_large" });
   let params;
   try { params = (req.headers.get("content-type") || "").includes("json") ? new URLSearchParams(JSON.parse(raw || "{}")) : new URLSearchParams(raw); }
   catch { return json(400, { error: "invalid_request" }); }
-  if (!ALLOWED.has(params.get("grant_type"))) return json(400, { error: "unsupported_grant_type" });
+  const grant = params.get("grant_type");
+  if (!ALLOWED.has(grant)) return json(400, { error: "unsupported_grant_type" });
+  if (grant === "authorization_code" && params.get("redirect_uri") !== ALLOWED_REDIRECT) {
+    return json(400, { error: "invalid_redirect_uri" });
+  }
   params.set("client_id", env.CLIENT_ID);
   params.set("client_secret", env.CLIENT_SECRET);
   try {
@@ -33,7 +45,7 @@ export async function tokenHandler(req) {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: params,
     });
     return new Response(await r.text(), { status: r.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-  } catch { return json(502, { error: "upstream_failed" }); }
+  } catch (e) { console.error("token_proxy_upstream", e?.message || e); return json(502, { error: "upstream_failed" }); }
 }
 
 /** The user is whoever the SSE account says the access token belongs to. Lookups are cached for 5 minutes in the database. */
@@ -78,7 +90,7 @@ export async function syncHandler(req) {
     let body; try { body = JSON.parse(raw || "{}"); } catch { return json(400, { error: "invalid_json" }); }
     const out = await sync(store, a.uid, body);
     return json(out.status, out.body);
-  } catch { return json(502, { error: "storage_failed" }); }
+  } catch (e) { console.error("sync_storage_failed", e?.message || e); return json(502, { error: "storage_failed" }); }
 }
 
 export async function socialHandler(req, action) {
@@ -92,5 +104,5 @@ export async function socialHandler(req, action) {
     const pid = sha("pid:" + a.uid).slice(0, 24);
     const out = await social(pid, action, body);
     return json(out.status, out.body);
-  } catch { return json(502, { error: "storage_failed" }); }
+  } catch (e) { console.error("social_storage_failed", e?.message || e); return json(502, { error: "storage_failed" }); }
 }

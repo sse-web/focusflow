@@ -264,6 +264,12 @@ object Updater {
     }
 
     // ---------- companion plugins ----------
+    @Suppress("DEPRECATION")
+    private fun signersOf(info: android.content.pm.PackageInfo?): Array<android.content.pm.Signature>? {
+        if (info == null) return null
+        return if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+    }
+
     /** Downloads a plugin APK, checks its SHA-256, package name and signing key, and gives it to Android's installer. */
     @Suppress("DEPRECATION")
     fun installPlugin(ctx: Context, json: String): String {
@@ -274,10 +280,11 @@ object Updater {
         val file = File(dir(ctx), "$pkg.apk")
         download(o.getString("url"), file, o.getLong("size"), o.getString("sha256").lowercase(), "download-full")
         val pm = ctx.packageManager
-        val flag = android.content.pm.PackageManager.GET_SIGNATURES
+        val flag = if (Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES else android.content.pm.PackageManager.GET_SIGNATURES
         val apk = pm.getPackageArchiveInfo(file.path, flag)
-        val mine = pm.getPackageInfo(ctx.packageName, flag).signatures
-        if (apk?.packageName != pkg || apk.signatures == null || mine == null || !apk.signatures!!.contentEquals(mine)) {
+        val apkSigs = signersOf(apk)
+        val mine = signersOf(pm.getPackageInfo(ctx.packageName, flag))
+        if (apk?.packageName != pkg || apkSigs.isNullOrEmpty() || mine.isNullOrEmpty() || !apkSigs.contentEquals(mine)) {
             file.delete(); throw IOException("This file is not an official FocusFlow plugin.")
         }
         commit(ctx, file, pkg, true)

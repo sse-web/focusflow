@@ -7,9 +7,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
@@ -21,19 +23,28 @@ import java.util.Calendar
  * It reads its rules from the config the app saved, so it keeps working when the app itself is closed.
  */
 class GuardService : Service() {
-    private val handler = Handler(Looper.getMainLooper())
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var workerThread: HandlerThread
+    private lateinit var handler: Handler
     private lateinit var overlay: BlockOverlay
     private var raw: String? = null
-    private var cfg: Config = Guard.parse(null)
-    private var ignored = emptySet<String>()
-    private var allowed = emptySet<String>()
-    private var strictSet = emptySet<String>()
+    @Volatile private var cfg: Config = Guard.parse(null)
+    @Volatile private var configDirty = true
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "config") {
+            configDirty = true
+            if (::handler.isInitialized && !stopped) { handler.removeCallbacks(loop); handler.post(loop) }
+        }
+    }
+    @Volatile private var ignored = emptySet<String>()
+    @Volatile private var allowed = emptySet<String>()
+    @Volatile private var strictSet = emptySet<String>()
     private var setsAt = 0L
     private var current = ""
     private var lastTs = 0L
     private var labelPkg = ""
     private var labelText = ""
-    private var stopped = false
+    @Volatile private var stopped = false
     private var wasRunning = false
     private var hintPkg = ""
     private var hintAt = 0L
@@ -59,10 +70,13 @@ class GuardService : Service() {
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            screenOn = i.action == Intent.ACTION_SCREEN_ON
-            countPkg = "" // never count across a screen-off gap
-            if (!screenOn) StudyState.clear()
-            else if (!stopped) { handler.removeCallbacks(loop); handler.post(loop) }
+            val isOn = i.action == Intent.ACTION_SCREEN_ON
+            handler.post {
+                screenOn = isOn
+                countPkg = "" // never count across a screen-off gap
+                if (!screenOn) StudyState.clear()
+                else if (!stopped) { handler.removeCallbacks(loop); handler.post(loop) }
+            }
         }
     }
 
@@ -100,8 +114,11 @@ class GuardService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        workerThread = HandlerThread("FocusFlowGuard").apply { start() }
+        handler = Handler(workerThread.looper)
         startForegroundNow()
         overlay = BlockOverlay(this)
+        getSharedPreferences("focusguard", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefsListener)
         lastTs = System.currentTimeMillis() - 2 * 3600_000L
         screenOn = (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
         val screen = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }
@@ -170,15 +187,18 @@ class GuardService : Service() {
     /** Returns the delay before the next check. */
     private fun tick(): Long {
         val now = System.currentTimeMillis()
-        val r = Guard.rawConfig(this)
-        if (r != raw) { raw = r; cfg = Guard.parse(r) }
-        if (!cfg.enabled) { MediaHush.release(this); overlay.hide(); blockingPkg = ""; stopped = true; stopSelf(); return 0L }
+        if (configDirty) {
+            configDirty = false
+            val r = Guard.rawConfig(this)
+            if (r != raw) { raw = r; cfg = Guard.parse(r) }
+        }
+        if (!cfg.enabled) { MediaHush.release(this); mainHandler.post { overlay.hide() }; blockingPkg = ""; stopped = true; stopSelf(); return 0L }
         if (now - setsAt > 60_000 || setsAt == 0L) {
             ignored = Guard.ignored(this); allowed = Guard.alwaysAllowed(this); strictSet = Guard.strictBlocked(this); setsAt = now
         }
         // A session has just started or resumed: pause whatever is playing, including a floating (PiP) video.
         val running = Guard.focusActive(cfg, now) && cfg.focusRunning
-        if (running && !wasRunning) MediaHush.pauseOnce(this, handler)
+        if (running && !wasRunning) MediaHush.pauseOnce(this, mainHandler)
         wasRunning = running
         poll()
         // The accessibility hint is a head start, nothing more. It can only raise the block screen early, and only for a real app that is
@@ -198,41 +218,58 @@ class GuardService : Service() {
 
         if (timer != null || sessionBlock) {
             clearTicks = 0
-            val was = overlay.visible
+            val was = blockingPkg.isNotEmpty()
+            val pkgName = current
+            val appLabel = label(pkgName)
             if (timer != null) {
                 // A cooldown can't be unlocked, so it wins over an ordinary block.
                 val minutes = AppTimerManager.cooldownMinutes(timer.strikeCount)
                 val left = ((timer.cooldownUntil - now + 999) / 1000).toInt()
-                overlay.setProgress((timer.cooldownUntil - now) / (minutes * 60_000f))
-                overlay.setSub("%02d:%02d left".format(left / 60, left % 60))
+                val progress = (timer.cooldownUntil - now) / (minutes * 60_000f)
+                val sub = cfg.label("timeLeft", "{mm}:{ss} left")
+                    .replace("{mm}", "%02d".format(left / 60))
+                    .replace("{ss}", "%02d".format(left % 60))
                 val strike = cfg.label("strike", "Cooldown #{n} · {m} min").replace("{n}", timer.strikeCount.toString()).replace("{m}", minutes.toString())
-                overlay.show(label(current), current, cfg.label("timerHeading", "APP TIMER COOLDOWN"), strike, false)
+                val heading = cfg.label("timerHeading", "APP TIMER COOLDOWN")
+                mainHandler.post {
+                    if (stopped) return@post
+                    overlay.setProgress(progress)
+                    overlay.setSub(sub)
+                    overlay.show(appLabel, pkgName, heading, strike, false)
+                }
             } else {
                 val focus = Guard.focusActive(cfg, now)
                 val sc = if (focus) null else Guard.activeSchedule(cfg, Calendar.getInstance())
                 val heading = when {
-                    focus -> "FOCUS MODE ON"
-                    sc?.bedtime == true -> "BEDTIME MODE"
+                    focus -> cfg.label("focusHeading", "FOCUS MODE ON")
+                    sc?.bedtime == true -> cfg.label("bedtimeHeading", "BEDTIME MODE")
                     sc != null && sc.name.isNotBlank() -> sc.name.uppercase() + " ON"
-                    else -> "SCHEDULE ON"
+                    else -> cfg.label("scheduleHeading", "SCHEDULE ON")
                 }
-                val message = if (sc?.bedtime == true) "Time to wind down. Sleep well and come back fresh." else "Stay with it. Your future self will thank you."
+                val message = if (sc?.bedtime == true) cfg.label("bedtimeMsg", "Time to wind down. Sleep well and come back fresh.")
+                    else cfg.label("focusMsg", "Stay with it. Your future self will thank you.")
                 val canUnlock = cfg.unlock != "off" && !(cfg.strict && focus)
-                overlay.setProgress(Guard.progress(cfg, now))
-                overlay.setSub(Guard.subText(cfg, now))
-                overlay.show(label(current), current, heading, message, canUnlock)
+                val progress = Guard.progress(cfg, now)
+                val sub = Guard.subText(cfg, now)
+                mainHandler.post {
+                    if (stopped) return@post
+                    overlay.setProgress(progress)
+                    overlay.setSub(sub)
+                    overlay.show(appLabel, pkgName, heading, message, canUnlock)
+                }
             }
-            blockingPkg = current
+            blockingPkg = pkgName
             MediaHush.hold(this, !was)
-            if (!was) Guard.recordBlock(this, current, label(current))
-        } else if (!busy || !overlay.visible || ++clearTicks >= 2) {
+            if (!was) Guard.recordBlock(this, pkgName, appLabel)
+        } else if (!busy || blockingPkg.isEmpty() || ++clearTicks >= 2) {
             // Not blocking any more. While something is being watched, wait for two checks in a row before taking the screen away.
-            if (overlay.visible) MediaHush.release(this)
-            overlay.hide(); clearTicks = 0; blockingPkg = ""
+            if (blockingPkg.isNotEmpty()) MediaHush.release(this)
+            mainHandler.post { overlay.hide() }
+            clearTicks = 0; blockingPkg = ""
         }
         return when {
             !screenOn -> 4000L
-            session || overlay.visible -> 200L
+            session || blockingPkg.isNotEmpty() -> 200L
             busy -> 500L
             else -> 4000L
         }
@@ -241,7 +278,10 @@ class GuardService : Service() {
     override fun onDestroy() {
         if (instance === this) instance = null
         stopped = true
-        handler.removeCallbacksAndMessages(null)
+        if (::handler.isInitialized) handler.removeCallbacksAndMessages(null)
+        if (::workerThread.isInitialized) workerThread.quitSafely()
+        mainHandler.removeCallbacksAndMessages(null)
+        runCatching { getSharedPreferences("focusguard", Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(prefsListener) }
         runCatching { unregisterReceiver(screenReceiver) }
         StudyState.clear()
         MediaHush.release(this)

@@ -35,9 +35,11 @@ class WebGuardService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        val pkg = event?.packageName?.toString() ?: return
+        if (event == null) return
+        val windowChange = event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        if (windowChange && CoreClient.config(this).guard) scheduleFloating()
+        val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName) return
-        if (!floatingRunning && CoreClient.config(this).guard) { floatingRunning = true; handler.post(floatingRun) }
         val stateChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (stateChange) CoreClient.hint(this, pkg)
         if (pkg in BROWSERS || (stateChange && overlay?.visible == true)) schedule()
@@ -47,10 +49,17 @@ class WebGuardService : AccessibilityService() {
     // ---------- floating, picture-in-picture and split windows ----------
     private var floatingRunning = false
     private var cover: TextView? = null
+    private fun scheduleFloating() {
+        if (floatingRunning) return
+        floatingRunning = true
+        handler.post(floatingRun)
+    }
     private val floatingRun = object : Runnable {
         override fun run() {
             try { coverFloating() } catch (_: Throwable) {}
-            if (CoreClient.config(this@WebGuardService).guard) handler.postDelayed(this, 300) else { removeCover(); floatingRunning = false }
+            // Only keep polling while a floating cover is actively shown (to track drags or dismissal).
+            if (cover != null && CoreClient.config(this@WebGuardService).guard) handler.postDelayed(this, 300)
+            else { removeCover(); floatingRunning = false }
         }
     }
 
@@ -84,7 +93,7 @@ class WebGuardService : AccessibilityService() {
         val old = cover
         if (old != null) { wm.updateViewLayout(old, lp); return }
         val v = TextView(this)
-        v.text = "Blocked by FocusFlow"
+        v.text = CoreClient.config(this).config.label("blockedBy", "Blocked by FocusFlow")
         v.gravity = Gravity.CENTER
         v.setTextColor(Color.WHITE)
         v.setBackgroundColor(Color.rgb(30, 27, 75))

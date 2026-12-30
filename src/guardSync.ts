@@ -31,6 +31,8 @@ function buildConfig(): string {
     labels: {
       timerHeading: translate('native.timerHeading'), strike: translate('native.strike'), shortsHeading: translate('native.shortsHeading'),
       shortsTitle: translate('native.shortsTitle'), shortsMsg: translate('native.shortsMsg'), goBack: translate('native.goBack'), openApp: translate('native.openApp'),
+      focusHeading: translate('native.focusHeading'), bedtimeHeading: translate('native.bedtimeHeading'), scheduleHeading: translate('native.scheduleHeading'),
+      bedtimeMsg: translate('native.bedtimeMsg'), focusMsg: translate('native.focusMsg'), timeLeft: translate('native.timeLeft'), blockedBy: translate('native.blockedBy'),
     },
     // Bedtime mode is sent as one more nightly schedule, so the native guard needs no extra rules for it.
     schedules: [

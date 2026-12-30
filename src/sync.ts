@@ -9,6 +9,10 @@ import { useStudy } from './study';
 import { TOMB, accepts, adopt, canon, detect, dirtyKeys, type Rec, type SyncState } from './syncCore';
 import type { Session, Tag, Task } from './types';
 import type { Exam } from './plan';
+import { useExtras, type Habit, type Note, type PaletteName } from './extras/store';
+import type { Chapter } from './extras/logic';
+import { usePluginOptionsStore } from './plugins/optionsStore';
+import type { PluginId } from './plugins/engine';
 
 /**
  * Optional cloud backup and sync. Tasks, notes, flashcards, sessions, subjects, exams, weekly goals and preferences are
@@ -57,6 +61,15 @@ function collect(): Record<string, string> {
   const p: Record<string, unknown> = {};
   PREF_KEYS.forEach((k) => { p[k] = prefs[k]; });
   put('p:settings', p);
+  const ex = useExtras.getState();
+  ex.chapters.forEach((x) => put('c:' + x.id, x));
+  ex.habits.forEach((x) => put('h:' + x.id, x));
+  ex.notes.forEach((x) => put('n:' + x.id, x));
+  ex.parked.forEach((x) => put('r:' + x.id, x));
+  put('p:extras', { modes: ex.modes, palette: ex.palette, chime: ex.chime, grayscale: ex.grayscale });
+  Object.entries(usePluginOptionsStore.getState().values).forEach(([pid, vals]) => {
+    if (vals && Object.keys(vals).length) put('k:' + enc(pid), vals);
+  });
   return out;
 }
 
@@ -101,6 +114,35 @@ function apply(recs: Rec[]) {
       const patch: Record<string, unknown> = {};
       PREF_KEYS.forEach((k) => { if (k in (pref.v as object)) patch[k] = (pref.v as Record<string, unknown>)[k]; });
       useSettings.setState(patch as Partial<ReturnType<typeof useSettings.getState>>);
+    }
+    const chapters = of('c'), habits = of('h'), notes = of('n'), parked = of('r');
+    const exPref = of('p').find((r) => r.k === 'p:extras');
+    if (chapters.length || habits.length || notes.length || parked.length || (exPref && exPref.v && typeof exPref.v === 'object')) {
+      useExtras.setState((st) => {
+        const v = (exPref?.v && typeof exPref.v === 'object' ? exPref.v : {}) as Record<string, unknown>;
+        return {
+          chapters: chapters.length ? upsert<Chapter>(st.chapters, (x) => x.id, chapters, id) : st.chapters,
+          habits: habits.length ? upsert<Habit>(st.habits, (x) => x.id, habits, id) : st.habits,
+          notes: notes.length ? upsert<Note>(st.notes, (x) => x.id, notes, id) : st.notes,
+          parked: parked.length ? upsert<{ id: string; text: string; at: number }>(st.parked, (x) => x.id, parked, id) : st.parked,
+          ...(v.modes && typeof v.modes === 'object' ? { modes: { ...st.modes, ...(v.modes as typeof st.modes) } } : {}),
+          ...(typeof v.palette === 'string' ? { palette: v.palette as PaletteName } : {}),
+          ...(typeof v.chime === 'boolean' ? { chime: v.chime } : {}),
+          ...(typeof v.grayscale === 'boolean' ? { grayscale: v.grayscale } : {}),
+        };
+      });
+    }
+    const opts = of('k');
+    if (opts.length) {
+      usePluginOptionsStore.setState((st) => {
+        const values = { ...st.values };
+        opts.forEach((r) => {
+          const pid = name(r) as PluginId;
+          if (r.v === null) delete values[pid];
+          else if (typeof r.v === 'object') values[pid] = r.v as Record<string, unknown>;
+        });
+        return { values };
+      });
     }
   } finally { applying = false; }
 }
@@ -212,7 +254,7 @@ export function startSync(): () => void {
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(() => { void syncNow(); }, 5000);
   };
-  const subs = [useStore.subscribe(onChange), useStudy.subscribe(onChange), useSettings.subscribe(onChange)];
+  const subs = [useStore.subscribe(onChange), useStudy.subscribe(onChange), useSettings.subscribe(onChange), useExtras.subscribe(onChange), usePluginOptionsStore.subscribe(onChange)];
   const app = AppState.addEventListener('change', (st) => { if (st === 'active') void syncNow(); });
   const every = setInterval(() => { void syncNow(); }, 5 * 60 * 1000);
   const first = setTimeout(() => { autoEnable(); void syncNow(); }, 3000);
