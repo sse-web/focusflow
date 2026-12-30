@@ -34,6 +34,7 @@ class FocusWidget : AppWidgetProvider() {
         /** Called from JavaScript whenever the timer or stats change. */
         fun save(ctx: Context, json: String) {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("state", json).apply()
+            StatWidget.refresh(ctx)
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, FocusWidget::class.java))
             if (ids.isEmpty()) return

@@ -154,7 +154,9 @@ function createSocial(store) {
         // Friends' numbers are as old as their last publish: don't count yesterday's as today's.
         entries = entries.map((e) => ({ ...e, todayMin: Date.now() - e.at < DAY ? e.todayMin : 0, weekMin: Date.now() - e.at < 7 * DAY ? e.weekMin : 0 }));
       }
-      return ok({ ...rankBoard(entries, pid, period, day, week), optIn: !!me.lb, updatedAt: Date.now() });
+      const todays = (await getBoard()).filter((e) => e.day === day);
+      const everyone = { min: todays.reduce((a, e) => a + (e.todayMin || 0), 0), people: todays.filter((e) => e.todayMin > 0).length };
+      return ok({ ...rankBoard(entries, pid, period, day, week), everyone, optIn: !!me.lb, updatedAt: Date.now() });
     }
 
     if (action === "report" && body.k) body.id = (await getBoard()).find((e) => lbKey(e.pid) === body.k)?.pid ?? "";

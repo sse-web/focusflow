@@ -3,8 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { addDaysTo, mondayOf } from '../plan';
 import { ACHIEVEMENTS, treeKind } from '../progress';
-import { TIME_BADGES, tierOf, timeBadge } from '../badges';
+import { TIME_BADGES, timeBadge } from '../badges';
 import Badge from './Badge';
+import LevelCard from './LevelCard';
+import WeekInsights from './WeekInsights';
 import { useProgressInfo } from '../progressStore';
 import { sessionDay } from '../stats';
 import { useStore } from '../store';
@@ -30,20 +32,10 @@ export default function ProgressSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <FullSheet title="Progress" onClose={onClose}>
-      <View style={[styles.hero, card]}>
-        <View style={styles.row}>
-          <Badge svg={tierOf(info.level).svg} size={72} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.muted, fontSize: 12, letterSpacing: 1, fontWeight: '600' }}>LEVEL {info.level}</Text>
-            <Text style={{ color: t.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.4 }}>{info.title}</Text>
-          </View>
-        </View>
-        <View style={[styles.track, { backgroundColor: t.primarySoft }]}><View style={{ width: `${Math.min(100, Math.max(2, info.pct * 100))}%`, height: '100%', backgroundColor: t.primary, borderRadius: 5 }} /></View>
-        <Text style={{ color: t.muted, fontSize: 13 }}>{info.xp - info.from} / {info.to - info.from} XP to level {info.level + 1}</Text>
-        <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 8 }}>You earn 1 XP per focus minute, 5 per finished task and 25 per achievement.</Text>
-      </View>
+      <LevelCard info={info} />
+      <WeekInsights ctx={ctx} />
+      <Text style={{ color: t.muted, fontSize: 12.5, marginBottom: 12 }}>Reach your target for 2 XP a minute, or 1 XP if you end early. A locked app costs 10 XP. Tasks give 5 and achievements 25.</Text>
 
-      <Label text="Your garden" />
       <View style={[styles.group, card]}>
         <Text style={{ color: t.text, fontWeight: '700', marginBottom: 8 }}>Time badges · only you see these</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -58,6 +50,7 @@ export default function ProgressSheet({ onClose }: { onClose: () => void }) {
           })}
         </View>
       </View>
+      <Label text="Your garden" />
       <View style={[styles.group, card]}>
         {week.length === 0 ? (
           <Text style={{ color: t.muted, lineHeight: 21 }}>Finish a focus session to plant your first tree.</Text>

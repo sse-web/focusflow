@@ -19,7 +19,7 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
   const [scope, setScope] = useState<Scope>('friends');
   const [period, setPeriod] = useState<Period>('today');
-  const [data, setData] = useState<{ top: Row[]; me: Row | null } | null>(null);
+  const [data, setData] = useState<{ top: Row[]; me: Row | null; everyone?: { min: number; people: number } } | null>(null);
   const [error, setError] = useState('');
   const optIn = useSocial((s) => s.optIn);
   const board = useSocial((s) => s.board);
@@ -34,7 +34,7 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
 
   const load = useCallback(() => {
     const m = myStats();
-    post<{ top: Row[]; me: Row | null }>('leaderboard', { scope, period, day: m.day, week: m.week })
+    post<{ top: Row[]; me: Row | null; everyone?: { min: number; people: number } }>('leaderboard', { scope, period, day: m.day, week: m.week })
       .then((r) => { setData(r); setError(''); }).catch((e) => setError((e as Error).message));
   }, [scope, period]);
   useEffect(() => { setData(null); load(); }, [load]);
@@ -60,12 +60,22 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
     </Pressable>
   );
   const top = data?.top ?? [];
+  const liveSec = (Object.values(since) as number[]).reduce((a: number, from: number) => a + Math.max(0, Math.floor((Date.now() - from) / 1000)), 0);
+  const allSec = (data?.everyone?.min ?? 0) * 60 + liveSec;
   const sticky = data?.me && data.me.rank > 8 ? data.me : null;
 
   return (
     <FullSheet title="Leaderboard" onClose={onClose}>
       <Segmented items={[{ key: 'friends', label: 'Friends' }, { key: 'global', label: 'Global' }]} value={scope} onChange={setScope} />
       <View style={{ height: 8 }} />
+      {data?.everyone ? (
+        <View style={{ alignItems: 'center', padding: 14, marginBottom: 8, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.card }}>
+          <Text style={{ color: t.muted, fontSize: 12 }}>Everyone today · {Object.keys(since).length} focusing now</Text>
+          <Text style={{ color: t.text, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+            {Math.floor(allSec / 3600)}h {Math.floor(allSec / 60) % 60}m {allSec % 60}s
+          </Text>
+        </View>
+      ) : null}
       <Segmented items={[{ key: 'today', label: 'Today' }, { key: 'week', label: 'This week' }, { key: 'streak', label: 'Streak' }]} value={period} onChange={setPeriod} />
       {sticky ? <><Text style={[styles.note, { color: t.muted }]}>YOUR RANK</Text>{row(sticky, true)}</> : null}
       {!data && !error ? <ActivityIndicator color={t.primary} style={{ marginTop: 30 }} /> : null}
