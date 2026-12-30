@@ -21,9 +21,13 @@ export function parseFiles(body: unknown): PackFile[] {
 
 export async function fetchFiles(): Promise<PackFile[]> {
   if (!PACKS_URL) throw new Error('This build has no download address.');
-  const r = await fetch(PACKS_URL, { headers: { Accept: 'application/json' } });
-  if (!r.ok) throw new Error(`The download server answered ${r.status}.`);
-  return parseFiles(await r.json());
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(PACKS_URL, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error(`The download server answered ${r.status}.`);
+    return parseFiles(await r.json());
+  } finally { clearTimeout(timer); }
 }
 
 const saving = new Map<string, Promise<void>>();

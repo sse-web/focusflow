@@ -18,9 +18,13 @@ export const usePacks = create<Packs>()(
 
 export async function fetchPacks(): Promise<Pack[]> {
   if (!PACKS_URL) throw new Error('This build has no pack download address.');
-  const r = await fetch(PACKS_URL, { headers: { Accept: 'application/json' } });
-  if (!r.ok) throw new Error(`The download server answered ${r.status}.`);
-  return parseIndex(await r.json());
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(PACKS_URL, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error(`The download server answered ${r.status}.`);
+    return parseIndex(await r.json());
+  } finally { clearTimeout(timer); }
 }
 
 /** New study words let more videos through, so lists can't change during a focus session. */

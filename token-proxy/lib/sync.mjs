@@ -1,6 +1,6 @@
 // Sync logic: merge records "newest edit wins", per record.
 // A record is {k, v, u}: key, value (null = deleted), updated-at (client clock, ms).
-const KEY_RE = /^[tsgeop]:[^\s]{1,120}$/;
+const KEY_RE = /^[tsgeopchnrk]:[^\s]{1,120}$/;
 const MAX_RECORDS_PER_REQUEST = 2000;
 const MAX_VALUE_CHARS = 30000;
 const MAX_KEYS_PER_USER = 20000;
@@ -31,15 +31,16 @@ async function sync(store, uid, body) {
 
   const keys = [...incoming.keys()];
   const existing = (await store.getMany(uid, keys)).map((x) => (x ? JSON.parse(x) : null));
+  const existingByKey = new Map(keys.map((k, i) => [k, existing[i]]));
   const accepted = [];
   const rejected = [];
-  keys.forEach((k, i) => {
-    const r = incoming.get(k), cur = existing[i];
+  for (const k of keys) {
+    const r = incoming.get(k), cur = existingByKey.get(k);
     if (!cur || r.u > cur.u) accepted.push(r); else if (cur.u > r.u) rejected.push([k, cur]);
-  });
+  }
 
   if (accepted.length) {
-    const newKeys = accepted.filter((r, _i) => !existing[keys.indexOf(r.k)]).length;
+    const newKeys = accepted.filter((r) => !existingByKey.get(r.k)).length;
     if ((await store.count(uid)) + newKeys > MAX_KEYS_PER_USER) return { status: 413, body: { error: "storage_full" } };
     const top = await store.incr(uid, accepted.length);
     const first = top - accepted.length + 1;

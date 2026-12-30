@@ -57,6 +57,7 @@ jobs:
           npx tsc --noEmit
           python3 tests/updates/test_updates.py
           python3 tests/plugins/test_contract.py
+          node tests/backend/test_backend.mjs
           node tests/logic/run.js
       - name: Work out the version
         run: |

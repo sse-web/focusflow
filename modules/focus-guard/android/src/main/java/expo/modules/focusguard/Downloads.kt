@@ -27,12 +27,29 @@ object Downloads {
         val folder = dir(c, kind).apply { mkdirs() }
         val part = File(folder, "$name.part")
         val digest = MessageDigest.getInstance("SHA-256")
-        val con = url.openConnection() as HttpURLConnection
-        con.connectTimeout = 15000; con.readTimeout = 20000
+        var curUrl = url
+        var con: HttpURLConnection? = null
         try {
-            if (con.responseCode != 200) throw IOException("The download server answered ${con.responseCode}.")
+            var hops = 0
+            while (true) {
+                if (curUrl.protocol != "https") throw IOException("Downloads need https.")
+                val c = curUrl.openConnection() as HttpURLConnection
+                c.instanceFollowRedirects = false
+                c.connectTimeout = 15000; c.readTimeout = 20000
+                val code = c.responseCode
+                if (code in 300..399) {
+                    val loc = c.getHeaderField("Location") ?: run { c.disconnect(); throw IOException("Bad redirect.") }
+                    c.disconnect()
+                    curUrl = URL(curUrl, loc)
+                    if (++hops > 6) throw IOException("Too many redirects.")
+                    continue
+                }
+                con = c
+                if (code != 200) throw IOException("The download server answered $code.")
+                break
+            }
             var total = 0L
-            con.inputStream.use { input ->
+            con!!.inputStream.use { input ->
                 part.outputStream().use { out ->
                     val buf = ByteArray(1 shl 16)
                     while (true) {
@@ -51,7 +68,7 @@ object Downloads {
             if (!part.renameTo(target)) throw IOException("The file could not be saved.")
         } finally {
             part.delete()
-            con.disconnect()
+            con?.disconnect()
         }
         return ""
     }
