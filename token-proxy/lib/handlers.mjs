@@ -106,3 +106,41 @@ export async function socialHandler(req, action) {
     return json(out.status, out.body);
   } catch (e) { console.error("social_storage_failed", e?.message || e); return json(502, { error: "storage_failed" }); }
 }
+
+/** A 6-digit code emailed to the signed-in user, sent through the SSE account email API. */
+export async function otpHandler(req, action) {
+  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  const a = await authed(req);
+  if (a.error) return a.error;
+  if (!env.SSE_EMAIL_CLIENT_ID || !env.SSE_EMAIL_CLIENT_SECRET) return json(500, { error: "server_not_configured" });
+  const key = "otp:" + sha(a.uid), window = Math.floor(Date.now() / 600000);
+  try {
+    if (action === "send") {
+      if ((await store.kvIncr(key + ":s:" + window, 700)) > 3) return json(429, { error: "rate_limited" });
+      const info = await fetch(env.USERINFO_URL || "https://sse-account.vercel.app/api/auth/oauth2/userinfo", { headers: { Authorization: req.headers.get("authorization") }, signal: AbortSignal.timeout(8000) });
+      const email = info.ok ? (await info.json()).email : null;
+      if (!email) return json(400, { error: "no_email" });
+      const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+      await store.kvSet(key, sha(code), 600);
+      const sent = await fetch(env.EMAIL_URL || "https://sse-account.vercel.app/api/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-client-id": env.SSE_EMAIL_CLIENT_ID, "x-client-secret": env.SSE_EMAIL_CLIENT_SECRET },
+        body: JSON.stringify({ to: email, subject: "Your FocusFlow uninstall code", tag: "security-alert",
+          template: { heading: code, message: "Enter this code in FocusFlow to allow uninstalling during your strict session. It lasts 10 minutes. If you did not ask for it, ignore this email.", accentColor: "#6366f1" } }),
+        signal: AbortSignal.timeout(10000),
+      });
+      return sent.ok ? json(200, { ok: true }) : json(502, { error: "email_failed" });
+    }
+    if (action === "verify") {
+      if ((await store.kvIncr(key + ":v:" + window, 700)) > 5) return json(429, { error: "rate_limited" });
+      const raw = await readText(req, 200);
+      let body; try { body = JSON.parse(raw || "{}"); } catch { return json(400, { error: "invalid_json" }); }
+      const saved = await store.kvGet(key);
+      if (!saved) return json(400, { error: "expired" });
+      if (String(saved) !== sha(String(body.code || ""))) return json(400, { error: "wrong_code" });
+      await store.kvDel(key);
+      return json(200, { ok: true });
+    }
+    return json(404, { error: "not_found" });
+  } catch (e) { console.error("otp_failed", e?.message || e); return json(502, { error: "storage_failed" }); }
+}

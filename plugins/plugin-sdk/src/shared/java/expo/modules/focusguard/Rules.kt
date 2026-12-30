@@ -13,7 +13,8 @@ data class Config(
     val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>,
     val totalSec: Int = 0, val unlock: String = "off", val sites: Set<String> = emptySet(), val adult: Boolean = false,
     val appTimers: List<AppTimerRule> = emptyList(), val studyKeywords: List<String> = emptyList(), val studyChannels: List<String> = emptyList(), val words: List<String> = emptyList(),
-    val scrollLimit: ScrollLimit = ScrollLimit(), val labels: Map<String, String> = emptyMap()
+    val scrollLimit: ScrollLimit = ScrollLimit(), val labels: Map<String, String> = emptyMap(),
+    val protectUntil: Long = 0L
 ) {
     /** Text for the native screens in the app's language, sent by the app. */
     fun label(key: String, fallback: String): String = labels[key]?.takeIf { it.isNotBlank() } ?: fallback
@@ -33,7 +34,7 @@ object Rules {
         val lb = o.optJSONObject("labels")
         Config(
             enabled = o.optBoolean("enabled", false), allowOnly = o.optBoolean("allowOnly", true),
-            blocked = strings("blocked"), allowed = strings("allowed"), strict = o.optBoolean("strict", false),
+            blocked = strings("blocked"), allowed = strings("allowed"), strict = o.optBoolean("strict", false), protectUntil = o.optLong("protectUntil", 0L),
             focusActive = f?.optBoolean("active", false) ?: false, focusRunning = f?.optBoolean("running", false) ?: false,
             endAt = f?.optLong("endAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0, unlock = o.optString("unlock", "off"), sites = strings("sites"), adult = o.optBoolean("adult", false),
             appTimers = if (timers == null) emptyList() else (0 until timers.length()).mapNotNull { i ->

@@ -6,6 +6,7 @@ import { useStore } from './store';
 import { useShield } from './shield';
 import { FocusGuard } from '../modules/focus-guard';
 import { useExtras } from './extras/store';
+import { DAILY_CAP_SEC, enforceDailyCap, isDailyLocked, todayFocusedSec } from './dailyCap';
 
 export const MAX_SESSION = 12 * 3600;
 const blockTotal = () => (FocusGuard.available ? Object.values(FocusGuard.getBlockCounts() as Record<string, number>).reduce((a, n) => a + n, 0) : 0);
@@ -67,8 +68,12 @@ export const useTimer = create<Timer>()(
           const s = get();
           await cancel(s.notifId);
           if (s.mode === 'focus') {
-            const m = Math.max(1, Math.round(Math.min(MAX_SESSION, s.total + s.over) / 60));
-            useStore.getState().logSession(m, true, blockTotal() - s.blocksAt);
+            // The daily limit can end a session before its target: log only the time actually focused.
+            const remain = Math.max(0, Math.ceil((s.endAt - Date.now()) / 1000));
+            const done = s.over > 0 || remain === 0;
+            const m = Math.max(1, Math.round(Math.min(MAX_SESSION, s.total - remain + s.over) / 60));
+            useStore.getState().logSession(m, done, blockTotal() - s.blocksAt);
+            enforceDailyCap();
             const all = useStore.getState().sessions;
             set({ ...fresh('break', s.focusMin, s.breakMin), message: `Focus complete. Logged ${m} min.`, reflectId: all[all.length - 1]?.id ?? null });
           } else {
@@ -83,6 +88,7 @@ export const useTimer = create<Timer>()(
         start: async () => {
           const s = get();
           if (s.running) return;
+          if (isDailyLocked()) { enforceDailyCap(); set({ message: '14-hour daily focus limit reached. Rest until midnight.' }); return; }
           await ensurePermission();
           const endAt = Date.now() + s.left * 1000;
           set({ running: true, endAt, ...(s.left === s.total ? { blocksAt: blockTotal() } : {}) });
@@ -99,6 +105,7 @@ export const useTimer = create<Timer>()(
         quickStart: async () => {
           const s = get();
           if (s.running) return;
+          if (isDailyLocked()) { enforceDailyCap(); set({ message: '14-hour daily focus limit reached. Rest until midnight.' }); return; }
           if (s.mode === 'break') set(fresh('focus', s.focusMin, s.breakMin));
           await get().start();
         },
@@ -147,6 +154,14 @@ export const useTimer = create<Timer>()(
           const s = get();
           if (!s.running) return;
           const left = Math.ceil((s.endAt - Date.now()) / 1000);
+          if (s.mode === 'focus') {
+            const elapsed = Math.max(0, s.total - Math.max(0, left) + (left <= 0 ? Math.floor((Date.now() - s.endAt) / 1000) : 0));
+            if (todayFocusedSec(elapsed) >= DAILY_CAP_SEC) {
+              enforceDailyCap(elapsed);
+              void complete();
+              return;
+            }
+          }
           if (left <= 0) {
             const over = Math.floor((Date.now() - s.endAt) / 1000);
             // Auto cycles and breaks still end on time. Focus otherwise runs on until Finish, or 12 hours.

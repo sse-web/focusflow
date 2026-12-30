@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { createStore } from "../../token-proxy/lib/storage.mjs";
 import { sync } from "../../token-proxy/lib/sync.mjs";
 import { lbKey } from "../../socket-server/module.mjs";
+import { createSocial } from "../../token-proxy/lib/social.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -113,6 +114,23 @@ await test("socket-server lbKey hashes user id deterministically to 12 hex chars
   assert.equal(k1, k2);
   assert.match(k1, /^[a-f0-9]{12}$/);
   assert.notEqual(k1, pid.slice(0, 12));
+});
+
+await test("social profile endpoint saves bio/goal and serves public profiles", async () => {
+  const store = createStore({ SYNC_STORAGE: "memory" });
+  const social = createSocial(store);
+  const u1 = "aaaaaaaaaaaaaaaaaaaaaaaa";
+  const u2 = "bbbbbbbbbbbbbbbbbbbbbbbb";
+  const r1 = await social(u1, "me", { name: "Shashi", bio: "Preparing for JEE", goal: "JEE 2027", avatarColor: "#4F46E5", leaderboardOptIn: true, stats: { todayMin: 120, weekMin: 600, streak: 7, level: 5, trees: 20, days: "1".repeat(30) } });
+  assert.equal(r1.status, 200);
+  assert.equal(r1.body.bio, "Preparing for JEE");
+  await social(u2, "me", { name: "Aarav", leaderboardOptIn: false });
+  const viewByKey = await social(u2, "profile", { k: lbKey(u1) });
+  assert.equal(viewByKey.status, 200);
+  assert.equal(viewByKey.body.name, "Shashi");
+  assert.equal(viewByKey.body.goal, "JEE 2027");
+  const priv = await social(u1, "profile", { id: u2 });
+  assert.equal(priv.status, 403);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

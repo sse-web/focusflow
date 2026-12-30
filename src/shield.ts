@@ -13,7 +13,12 @@ export interface Profile { id: string; name: string; mode: BlockMode; blocked: s
 export interface Bedtime { on: boolean; startMin: number; endMin: number; windDownMin: number }
 
 /** A usage window for one app. When it is used up, a cooldown starts: 10 min, then 20, 30 ... up to 60. */
-export interface AppTimerRule { pkg: string; limitMin: number; enabled: boolean; exemptStudy: boolean }
+export interface AppTimerRule { pkg: string; limitMin: number; enabled: boolean; exemptStudy: boolean; since?: number }
+/** A rule can be edited for 5 minutes after it is set, then not until 24 hours after that. */
+export const EDIT_MS = 5 * 60_000, LOCK_MS = 24 * 3600_000;
+export const ruleEditable = (r: AppTimerRule, now = Date.now()) => { const age = now - (r.since ?? 0); return age < EDIT_MS || age >= LOCK_MS; };
+/** An edit after the 24 hours starts a new 5-minute window. */
+export const stampRule = (r: AppTimerRule, now = Date.now()): AppTimerRule => (now - (r.since ?? 0) >= LOCK_MS ? { ...r, since: now } : r);
 export const TIMER_WINDOWS = [5, 10, 15, 20, 30, 45, 60];
 
 export interface ScrollLimit { enabled: boolean; dailyLimit: number; apps: string[] }
@@ -90,11 +95,12 @@ interface Shield {
   adultOn: boolean;
   sites: string[];
   appTimers: AppTimerRule[];
+  uninstallOkUntil: number; // set by the emailed code
   studyKeywords: string[];
   words: string[]; // Shield+: searches and addresses containing one of these are covered
   studyChannels: string[];
   scrollLimit: ScrollLimit;
-  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'adultOn' | 'sites' | 'appTimers' | 'studyKeywords' | 'studyChannels' | 'words' | 'scrollLimit'>>) => void;
+  update: (p: Partial<Pick<Shield, 'enabled' | 'mode' | 'blocked' | 'allowed' | 'strict' | 'bedtime' | 'unlockMode' | 'unlockMinutes' | 'webOn' | 'adultOn' | 'sites' | 'appTimers' | 'uninstallOkUntil' | 'studyKeywords' | 'studyChannels' | 'words' | 'scrollLimit'>>) => void;
   upsertSchedule: (s: Schedule) => void;
   removeSchedule: (id: string) => void;
   switchProfile: (id: string) => void;
@@ -125,6 +131,7 @@ export const useShield = create<Shield>()(
       adultOn: true,
       sites: SITE_PRESETS.flatMap(([, d]) => d),
       appTimers: [],
+      uninstallOkUntil: 0,
       studyKeywords: [...DEFAULT_STUDY_KEYWORDS], words: [],
       studyChannels: [],
       scrollLimit: defaultScrollLimit(),
@@ -159,7 +166,7 @@ export const useShield = create<Shield>()(
         enabled: s.enabled, mode: s.mode, blocked: s.blocked, allowed: s.allowed, strict: s.strict, schedules: s.schedules,
         profiles: s.profiles.map((p) => (p.id === s.activeProfileId ? { ...p, ...rules(s) } : p)), activeProfileId: s.activeProfileId,
         bedtime: s.bedtime, unlockMode: s.unlockMode, unlockMinutes: s.unlockMinutes, unlocks: s.unlocks, webOn: s.webOn, adultOn: s.adultOn, sites: s.sites,
-        appTimers: s.appTimers, studyKeywords: s.studyKeywords, studyChannels: s.studyChannels, words: s.words, scrollLimit: s.scrollLimit,
+        appTimers: s.appTimers, uninstallOkUntil: s.uninstallOkUntil, studyKeywords: s.studyKeywords, studyChannels: s.studyChannels, words: s.words, scrollLimit: s.scrollLimit,
       }),
     }
   )

@@ -22,6 +22,11 @@ import java.util.Calendar
  * Watches which app is in front (Usage Access) and covers it with the block screen when the rules say so.
  * It reads its rules from the config the app saved, so it keeps working when the app itself is closed.
  */
+private val UNINSTALL_SCREENS = setOf(
+    "com.android.settings", "com.android.vending", "com.android.packageinstaller", "com.google.android.packageinstaller",
+    "com.samsung.android.packageinstaller", "com.miui.packageinstaller", "com.miui.securitycenter", "com.coloros.packageinstaller",
+    "com.oplus.packageinstaller", "com.oplus.appdetail")
+
 class GuardService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var workerThread: HandlerThread
@@ -201,6 +206,10 @@ class GuardService : Service() {
         if (running && !wasRunning) MediaHush.pauseOnce(this, mainHandler)
         wasRunning = running
         poll()
+        // Strict session: leave any screen that can uninstall or force-stop. Going Home also works where Android hides overlays.
+        if (now < cfg.protectUntil && current in UNINSTALL_SCREENS) {
+            try { startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {}
+        }
         // The accessibility hint is a head start, nothing more. It can only raise the block screen early, and only for a real app that is
         // blocked. It never changes the foreground app to anything else, so a pop-up, the screen recorder or another system window
         // cannot make the block screen think the blocked app is gone. The usage events above stay the source of truth.

@@ -13,7 +13,8 @@ import { useTimer } from './timer';
 
 /** Optional friends and group focus. Nothing is sent until the user joins and picks a display name. */
 export interface Stats { weekMin: number; todayMin: number; streak: number; level: number; trees: number; days: string; at?: number; day?: string; week?: string }
-export interface Friend { id: string; name: string; stats: Stats | null }
+export interface Friend { id: string; name: string; bio?: string; goal?: string; avatarColor?: string; stats: Stats | null }
+export interface PublicProfile { id: string; name: string; bio: string; goal: string; avatarColor: string; stats: Stats | null; joinedAt: number | null; isMe: boolean; isFriend: boolean }
 export interface Presence { status: 'focusing' | 'break' | 'online' | 'offline'; endAt: number | null }
 export interface GroupView { code: string; name: string; minutes: number; startAt: number | null; host: boolean; members: { id: string; name: string; status: string; me: boolean }[] }
 
@@ -92,6 +93,13 @@ export const refresh = () => run(async () => {
     const r = await post<{ friends: Friend[]; incoming: { id: string; name: string }[]; me: { id: string; name: string; code: string; leaderboardOptIn?: boolean } }>('list');
     set({ friends: r.friends, incoming: r.incoming, name: r.me.name, code: r.me.code, myId: r.me.id, optIn: !!r.me.leaderboardOptIn });
   } catch (e) { if ((e as ApiError).code === 'no_profile') set({ joined: false, friends: [], incoming: [], group: null, groupCode: null }); else throw e; }
+});
+
+export const fetchUserProfile = (target: { id?: string; k?: string }) => post<PublicProfile>('profile', target);
+
+export const updateSocialProfile = (patch: { name?: string; bio?: string; goal?: string; avatarColor?: string }) => run(async () => {
+  const r = await post<{ name: string }>('me', { ...patch, stats: myStats() });
+  if (r.name) set({ name: r.name });
 });
 
 export const joinSocial = (name: string, leaderboardOptIn = true) => run(async () => {

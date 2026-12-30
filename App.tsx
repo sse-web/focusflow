@@ -48,6 +48,10 @@ import BetaShieldScreen from './src/beta/BetaShieldScreen';
 import BetaTabBar from './src/beta/BetaTabBar';
 import PageHost from './src/components/PageHost';
 import ErrorBoundary from './src/components/ErrorBoundary';
+import DailyLockScreen from './src/components/DailyLockScreen';
+import { enforceDailyCap, isDailyLocked, useDailyCap } from './src/dailyCap';
+import { useStore } from './src/store';
+import { todayStr } from './src/util/date';
 
 const Tab = createBottomTabNavigator();
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -92,6 +96,8 @@ export default function App() {
   }, [hydrated, lang]);
   const onboarded = useSettings((s) => s.onboarded);
   const timerRunning = useTimer((s) => s.running);
+  const lockedDay = useDailyCap((s) => s.lockedDay);
+  const sessionCount = useStore((s) => s.sessions.length);
   const shield = usePlugins().shield;
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: t.bg, card: t.card, text: t.text, border: t.border, primary: t.primary } };
@@ -115,7 +121,8 @@ export default function App() {
     };
     void Linking.getInitialURL().then(onUrl);
     const urlSub = Linking.addEventListener('url', (e) => onUrl(e.url));
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
+    enforceDailyCap();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { enforceDailyCap(); tick(); FocusGuard.start(); } });
     return () => { sub.remove(); stopSync(); stopWidget(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopProgress(); urlSub.remove(); };
   }, []);
 
@@ -141,6 +148,16 @@ export default function App() {
           <Text style={{ color: t.muted, fontSize: 13, marginTop: 6 }}>Reloading interface</Text>
           <ActivityIndicator color={t.primary} style={{ marginTop: 20 }} />
         </View>
+      </SafeAreaProvider>
+    );
+  }
+
+  const dailyLocked = lockedDay === todayStr() || (sessionCount >= 0 && isDailyLocked());
+  if (dailyLocked) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style={t.dark ? 'light' : 'dark'} />
+        <DailyLockScreen />
       </SafeAreaProvider>
     );
   }
