@@ -1,62 +1,135 @@
+<div align="center">
+
+<img src="assets/icon.png" alt="FocusFlow icon" width="112">
+
 # FocusFlow
-Expo app. `android/` is generated in CI (`expo prebuild`); signing and versioning are injected by `config-plugins/withSigning.js`.
 
-## GitHub setup
-Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, SSE_CLIENT_ID, TOKEN_PROXY_URL
-(SSE_CLIENT_ID and TOKEN_PROXY_URL may also be repository Variables.)
+**Focus timer, app blocker and study tracker for Android**
 
-## Server (token-proxy/)
-One small Node server with no dependencies. It does two jobs:
-1. **Sign-in:** holds the client secret and exchanges sign-in codes for tokens. Needs CLIENT_ID and CLIENT_SECRET.
-2. **Friends and groups (optional):** `POST /social/*` (friend codes, weekly leaderboard stats, group focus rooms, report and block). Uses the same database as sync.
-3. **Cloud sync (optional):** `POST /sync` merges the signed-in user's data, `DELETE /sync` erases it.
-   Sync and friends need a Redis database: create a free one at upstash.com and set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.
-   Without them the server still handles sign-in and the app shows "The sync server has no database set up yet."
+[Download](https://github.com/sse-web/focusflow/releases/latest) · [Privacy](docs/PRIVACY.md) · [Plugins](#plugins) · [Report a bug](https://github.com/sse-web/focusflow/issues)
 
-Deploy it (Render, Railway, Fly...) and put its public URL in the TOKEN_PROXY_URL secret. The app finds the sync
-endpoint at TOKEN_PROXY_URL + "/sync", so no extra secret is needed in GitHub.
-Run `node --check server.js` and see `.env.example` for all settings.
+[![Build Core (Lite and Full)](https://github.com/sse-web/focusflow/actions/workflows/build-core.yml/badge.svg)](https://github.com/sse-web/focusflow/actions/workflows/build-core.yml)
+[![Build Plugins](https://github.com/sse-web/focusflow/actions/workflows/build-plugins.yml/badge.svg)](https://github.com/sse-web/focusflow/actions/workflows/build-plugins.yml)
+[![Update download list](https://github.com/sse-web/focusflow/actions/workflows/update-download-list.yml/badge.svg)](https://github.com/sse-web/focusflow/actions/workflows/update-download-list.yml)
+[![Sync socket hub](https://github.com/sse-web/focusflow/actions/workflows/sync-socket-hub.yml/badge.svg)](https://github.com/sse-web/focusflow/actions/workflows/sync-socket-hub.yml)
 
-## Privacy
-`docs/PRIVACY.md` is the privacy policy (the same text is in the app). Replace the contact email before publishing.
+[![Latest release](https://img.shields.io/github/v/release/sse-web/focusflow)](https://github.com/sse-web/focusflow/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/sse-web/focusflow/total)](https://github.com/sse-web/focusflow/releases)
+[![Last commit](https://img.shields.io/github/last-commit/sse-web/focusflow)](https://github.com/sse-web/focusflow/commits)
+[![Issues](https://img.shields.io/github/issues/sse-web/focusflow)](https://github.com/sse-web/focusflow/issues)
+[![Stars](https://img.shields.io/github/stars/sse-web/focusflow?style=flat)](https://github.com/sse-web/focusflow/stargazers)
 
-## Editions and releases
-The workflow builds two APKs from the same code:
+![Android](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
+![Expo](https://img.shields.io/badge/Expo-58-000020?logo=expo)
+![React Native](https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white)
 
-| File | What it has |
-| --- | --- |
-| `FocusFlow-v<version>-lite.apk` | No Accessibility plugins. |
-| `FocusFlow-v<version>-full.apk` | All plugins, including Shield+ and Reel Scroller. |
-| `FocusFlow-Plugin-<name>-v<version>.apk` | Optional plugins, installed from the app. See `docs/PLUGINS.md`. |
+</div>
 
-The version comes from the tag (tag `v1.1.0` gives `1.1.0`) or, for a plain push, from `expo.version` in `app.json`.
-To publish: push a tag, for example `git tag v1.1.0 && git push --tags`. Both APKs appear on the repository's Releases page.
-Other pushes keep the APKs as downloadable build artifacts on the Actions run.
+## About
 
-Both editions use the same package name and signing key, so one can be installed over the other.
-The app is at the repository root. Only the companion apps live in `plugins/`.
+FocusFlow helps you study without distractions. Set a target, block distracting apps, earn XP and badges, and watch your focus time grow.
 
-To install the Full edition on Android 13 or newer, the Accessibility switch may be greyed out ("Restricted setting").
-Open App info, tap the three dots at the top right, choose Allow restricted settings, then turn the service on.
+## Contents
 
-## Languages
-Each language is one JSON file in `locales/` (`en.json`, `hi.json`, ...). To add a language, add a file there: the build finds it
-and it appears in Settings > Language. See `locales/README.md`. Missing strings fall back to English.
+- [Features](#features)
+- [Plugins](#plugins)
+- [Editions and install](#editions-and-install)
+- [XP, levels and badges](#xp-levels-and-badges)
+- [How blocking works](#how-blocking-works)
+- [Languages and privacy](#languages-and-privacy)
+
+## Features
+
+- **Focus sessions:** set a target and keep going for up to 12 hours, with a daily limit of 14 hours.
+- **Strict mode:** no early exit, and uninstall screens are blocked during a session. An emailed 6-digit code allows uninstalling.
+- **Leaving challenge:** finishing or resetting early takes two sums or a memory grid.
+- **App blocking:** schedules, bedtime mode and app timers that lock for 24 hours after a 5-minute edit window.
+- **Progress:** weekly chart, streaks, levels and time badges.
+- **Social:** friends, group focus rooms and a live leaderboard with everyone's combined time.
+- **Widgets:** timer, today's progress and level on your home screen.
+
+## Plugins
+
+Turn on only what you need.
+
+### Built in (Lite and Full)
+
+| Plugin | What it does |
+|---|---|
+| App Time Lock | Daily time limits for apps. |
+| Focus Modes | Lockdown, flip to focus, desk clock, no-skip and long cycles. |
+| Study Room & Leaderboard | Friends, group focus and leaderboards. |
+| Syllabus Tracker | Chapter checklist with revisions and weak topics. |
+| Daily Routine | Tick off your routine and keep streaks. |
+| Revision | Mistakes, formulas and cards that return after 1, 3, 7 and 21 days. |
+| Parking Lot | Note a distraction and get back to work. |
+| Phone Use | Pickups, busiest hour and top apps today. |
+| Export | Study log as CSV or PDF, and a backup copy. |
+| Exam Wallpaper | Your exam countdown as the phone's wallpaper. |
+| Home Widget | Timer, today's minutes and streak on your home screen. |
+| Themes | Other colour themes. |
+| Grayscale Focus | Grey screen during sessions. Needs a one-time computer step. |
+
+### Downloaded inside the app (Lite and Full)
+
+| Plugin | What it does |
+|---|---|
+| Focus Sounds | Rain, white noise, waves and more while you focus. |
+| Languages | More languages besides English and Hindi. |
+
+### Companion apps (Full only)
+
+| Plugin | What it does |
+|---|---|
+| Shield+ | Blocks websites and 18+ pages, covers floating videos and keeps study videos from using up app timers. |
+| Reel Scroller | A daily limit for Shorts and Reels. |
+| Quiet Inbox | Holds notifications until your session ends. Needs notification access. |
+
+## Editions and install
+
+| Edition | Best for |
+|---|---|
+| **Lite** | Focus and blocking without Accessibility plugins. |
+| **Full** | Everything, including Shield+ and Reel Scroller. |
+
+Download the APK from [Releases](https://github.com/sse-web/focusflow/releases/latest). Both editions use the same package, so one installs over the other. The app can also update itself.
+
+On Android 13 or newer, the Accessibility switch may be greyed out. Open **App info → ⋮ → Allow restricted settings**, then turn the service on.
+
+## XP, levels and badges
+
+| Action | XP |
+|---|---|
+| Each minute, target reached | +2 |
+| Each minute, ended early | +1 |
+| Finished task | +5 |
+| Achievement | +25 |
+| Block screen during a session | −10 (at most one per focused minute) |
+
+| Tier | Levels | XP needed |
+|---|---|---|
+| Spark | 1–5 | 0 |
+| Ember | 6–12 | 500 |
+| Drift | 13–20 | 1,600 |
+| Flow | 21–30 | 3,200 |
+| Surge | 31–42 | 5,500 |
+| Vanguard | 43–55 | 9,000 |
+| Luminary | 56–70 | 14,000 |
+| Master | 71–85 | 21,000 |
+| Grandmaster | 86–100 | 30,000 |
+
+**Time badges** are earned by focusing 1, 2, 3, 5, 8 or 10+ hours in one session, and only you see them.
 
 ## How blocking works
-- **Both editions:** while a focus session, schedule or bedtime is active, the Shield service checks the open app about five times a second and covers a blocked app with the block screen.
-- **Full edition:** the Accessibility service also tells Shield the moment a window opens, so the block screen appears at once. In supported browsers it covers only the web page, so the tab and address bar still work, and it filters 18+ websites all the time.
 
-## In-app updates
-The app updates itself from the SSE APK website with small patches. See `docs/UPDATES.md`. Test the tooling with
-`python3 tests/updates/test_updates.py`.
+- **Both editions:** during a session, schedule or bedtime, the Shield service checks the open app and covers blocked apps with a block screen.
+- **Full edition:** the Accessibility service shows the block screen as soon as a window opens. In supported browsers it covers only the web page.
 
-## Sign-in redirect address
-The URL scheme is `sse.world.focusflow`. The SSE account OAuth client must allow the redirect address `sse.world.focusflow:/oauth2redirect`.
+No app blocker is impossible to get around. Safe mode or a computer can bypass it.
 
-## Optional settings for live features
-| Where | Name | What it is |
-|---|---|---|
-| GitHub variable | `SOCKET_URL` | Address of the sse-socket.io hub. Empty means HTTP only. |
-| GitHub secret | `RENDER_SOCKET_HUB_DEPLOY_HOOK` | Redeploys the hub when `socket-server/` changes. |
-| token-proxy | `SOCKET_AUTH_SECRET_FOCUSFLOW`, `SOCKET_HUB_URL`, `INTERNAL_EMIT_SECRET` | Same values as on the hub. |
+## Languages and privacy
+
+Choose a language in **Settings → Language**. Missing text falls back to English.
+
+Read the [Privacy Policy](docs/PRIVACY.md).
