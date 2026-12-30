@@ -22,7 +22,7 @@ export default function AccountSheet({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (!response) return;
-    if (response.type === 'error') { set({ busy: false, error: response.error?.message ?? 'Sign-in failed' }); return; }
+    if (response.type === 'error') { set({ busy: false, error: response.error?.description ?? response.params?.error_description ?? 'Sign-in failed' }); return; }
     if (response.type !== 'success' || !request?.codeVerifier) { set({ busy: false }); return; }
     (async () => {
       try {
