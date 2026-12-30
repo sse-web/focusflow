@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SettingsSheet from '../components/SettingsSheet';
+import ProfileSheet from '../components/ProfileSheet';
 import { useT } from '../i18n';
 import { useSettings } from '../settings';
 import { R, useTheme } from '../theme';
@@ -17,7 +18,7 @@ export default function MoreScreen() {
   const betaUi = useSettings((s) => s.betaUi);
   const insets = useSafeAreaInsets();
   const openPage = useUi((s) => s.openPage);
-  const [open, setOpen] = useState<'analytics' | 'settings' | null>(null);
+  const [open, setOpen] = useState<'profile' | 'analytics' | 'settings' | null>(null);
 
   const row = (key: string, icon: React.ReactNode, title: string, onPress: () => void) => (
     <Pressable key={key} onPress={onPress} accessibilityRole="button" style={[styles.row, { backgroundColor: t.card, borderColor: t.border }]}>
@@ -36,6 +37,7 @@ export default function MoreScreen() {
         <>
           <Text style={[styles.h, { color: t.text }]}>{tr('tab.more')}</Text>
           <PluginSlot name="more.header" />
+          {row('profile', symbol('person-circle'), 'My Profile', () => setOpen('profile'))}
           {row('analytics', symbol('stats-chart'), tr('tab.analytics'), () => setOpen('analytics'))}
           {row('plugins', symbol('extension-puzzle'), tr('hub.title'), () => openPage('plugins'))}
           <PluginSlot name="more.rows" />
@@ -52,6 +54,7 @@ export default function MoreScreen() {
             </Pressable>
           </View>
           <PluginSlot name="more.header" />
+          {row('profile', symbol('person-circle'), 'My Profile', () => setOpen('profile'))}
           <View style={styles.heroGrid}>
             <Pressable onPress={() => setOpen('analytics')} accessibilityRole="button" style={[styles.heroCard, { backgroundColor: t.card, borderColor: t.border }]}>
               <View style={[styles.symbolBeta, { backgroundColor: t.primarySoft }]}><Ionicons name="stats-chart" size={20} color={t.primary} /></View>
@@ -75,6 +78,7 @@ export default function MoreScreen() {
           <AnalyticsScreen onBack={() => setOpen(null)} />
         </Modal>
       ) : null}
+      {open === 'profile' ? <ProfileSheet onClose={() => setOpen(null)} /> : null}
       {open === 'settings' ? <SettingsSheet onClose={() => setOpen(null)} /> : null}
     </ScrollView>
   );

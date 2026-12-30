@@ -16,6 +16,7 @@ import { useStore } from '../store';
 import { useTheme } from '../theme';
 import { useTimer } from '../timer';
 import Challenge from './Challenge';
+import UninstallCode from './UninstallCode';
 
 type Icon = React.ComponentProps<typeof Ionicons>['name'];
 const SOUNDS: Ambient[] = ['off', 'rain', 'white', 'brown', 'waves', 'pink', 'fan', 'binaural', 'lofi'];
@@ -81,7 +82,7 @@ export default function FocusDock({ locked }: { locked: boolean }) {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: 24, marginBottom: 12 }}>
         {hasModes ? btn('options-outline', MODES.find((m) => m[0] === mode)![1], () => setMenu('mode'), 24, s.running) : <View style={{ width: 56 }} />}
         {btn('refresh', tr('focus.reset'), () => leave('reset'), 8, locked)}
-        {btn(s.running ? 'pause' : 'play', s.running ? tr('focus.pause') : s.left < s.total ? tr('focus.resume') : tr('focus.start'),
+        {btn(s.over ? 'stop' : s.running ? 'pause' : 'play', s.over ? tr('focus.finish') : s.running ? tr('focus.pause') : s.left < s.total ? tr('focus.resume') : tr('focus.start'),
           () => { void (s.running ? s.pause() : s.start()); }, 0, locked && s.running, true)}
         {s.mode === 'focus'
           ? btn('checkmark', tr('focus.finish'), () => leave('finish'), 8, locked)
@@ -89,6 +90,7 @@ export default function FocusDock({ locked }: { locked: boolean }) {
         {btn('musical-notes-outline', tr('focus.sound'), () => setMenu('sound'), 24)}
       </View>
       <TodayTotal />
+      <UninstallCode />
       {quit ? <Challenge onPass={() => { setQuit(null); act(quit); }} onBack={() => setQuit(null)} /> : null}
       <Modal visible={!!menu} transparent animationType="slide" onRequestClose={() => setMenu(null)}>
         <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={() => setMenu(null)}>

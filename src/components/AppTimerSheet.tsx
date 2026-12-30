@@ -6,7 +6,7 @@ import { AppTimerState, FocusGuard } from '../../modules/focus-guard';
 import { usePlugins } from '../plugins/bridge';
 import { promptPlugin } from '../plugins/prompt';
 import { useT } from '../i18n';
-import { AppTimerRule, TIMER_WINDOWS, useShield } from '../shield';
+import { AppTimerRule, EDIT_MS, LOCK_MS, ruleEditable, stampRule, TIMER_WINDOWS, useShield } from '../shield';
 import { R, useTheme } from '../theme';
 import AppsSheet from './AppsSheet';
 import Chip from './Chip';
@@ -38,10 +38,10 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
   }, []);
 
   const cooling = (pkg: string) => (states.find((s) => s.pkg === pkg)?.cooldownUntil ?? 0) > now;
-  const change = (pkg: string, patch: Partial<AppTimerRule>) => update({ appTimers: rules.map((r) => (r.pkg === pkg ? { ...r, ...patch } : r)) });
+  const change = (pkg: string, patch: Partial<AppTimerRule>) => update({ appTimers: rules.map((r) => (r.pkg === pkg && ruleEditable(r) ? { ...stampRule(r), ...patch } : r)) });
   const pick = (selected: string[]) => {
-    const keep = rules.filter((r) => selected.includes(r.pkg) || locked || cooling(r.pkg));
-    const added = selected.filter((p) => !rules.some((r) => r.pkg === p)).map((pkg) => ({ pkg, limitMin: 15, enabled: true, exemptStudy: false }));
+    const keep = rules.filter((r) => selected.includes(r.pkg) || locked || cooling(r.pkg) || !ruleEditable(r));
+    const added = selected.filter((p) => !rules.some((r) => r.pkg === p)).map((pkg) => ({ pkg, limitMin: 15, enabled: true, exemptStudy: false, since: Date.now() }));
     update({ appTimers: [...keep, ...added] });
   };
 
@@ -53,7 +53,10 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
       {rules.map((r) => {
         const s = states.find((x) => x.pkg === r.pkg);
         const isCooling = cooling(r.pkg);
-        const fixed = locked || isCooling;
+        const editable = ruleEditable(r, now);
+        const fixed = locked || isCooling || !editable;
+        const age = now - (r.since ?? 0);
+        const wait = LOCK_MS - age;
         const used = s?.usedSec ?? 0;
         const status = isCooling && s
           ? tr('timer.cooling').replace('{n}', String(s.strikeCount)).replace('{t}', clock(s.cooldownUntil - now))
@@ -66,6 +69,10 @@ export default function AppTimerSheet({ locked, onClose }: { locked: boolean; on
               <Switch value={r.enabled} disabled={fixed} onValueChange={(v) => change(r.pkg, { enabled: v })} trackColor={{ true: t.primary }} />
             </View>
             <Text style={{ color: isCooling ? t.danger : t.muted, marginBottom: 6 }}>{status}{s?.studyPaused ? ` · ${tr('timer.studyPaused')}` : ''}</Text>
+            <Text style={{ color: editable ? t.primary : t.muted, fontSize: 12.5, marginBottom: 6 }}>
+              {!editable ? `Locked. You can change it in ${Math.floor(wait / 3600000)}h ${Math.ceil((wait % 3600000) / 60000)}m.`
+                : age < EDIT_MS ? `You can edit or remove this for ${clock(EDIT_MS - age)}.` : 'Changing this locks it again after 5 minutes.'}
+            </Text>
             <View style={[styles.track, { backgroundColor: t.primarySoft }]}>
               <View style={{ height: '100%', width: `${isCooling ? 100 : Math.min(100, (used / (r.limitMin * 60)) * 100)}%`, backgroundColor: isCooling ? t.danger : t.primary }} />
             </View>

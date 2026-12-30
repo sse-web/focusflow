@@ -39,8 +39,16 @@ export function register(nsp) {
     lbTimer = setTimeout(() => {
       lbTimer = null;
       lbLast = Date.now();
-      const focusing = [...users].filter(([, u]) => u.pub && u.presence.status === "focusing").slice(0, 500).map(([pid]) => lbKey(pid));
-      nsp.to("leaderboard:global").emit("ff:leaderboard", { focusing, since: Object.fromEntries([...users].filter(([, u]) => u.pub && u.since && u.presence.status === "focusing").map(([pid, u]) => [lbKey(pid), u.since])) });
+      const focusing = [];
+      const since = {};
+      for (const [pid, u] of users) {
+        if (!u.pub || u.presence.status !== "focusing") continue;
+        const k = lbKey(pid);
+        focusing.push(k);
+        if (u.since) since[k] = u.since;
+        if (focusing.length >= 500) break;
+      }
+      nsp.to("leaderboard:global").emit("ff:leaderboard", { focusing, since });
     }, wait);
     lbTimer.unref?.();
   }

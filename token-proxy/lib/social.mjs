@@ -8,6 +8,8 @@ const CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0, O, 1, I or L, which ar
 const genCode = (n) => Array.from(crypto.randomBytes(n), (b) => CHARS[b % CHARS.length]).join("");
 const normCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const cleanName = (n) => String(n ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 20);
+const cleanText = (n, max) => String(n ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, max);
+const cleanColor = (c) => (typeof c === "string" && /^#[0-9A-Fa-f]{6}$/.test(c) ? c : "");
 const num = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v) || 0)));
 
 const MAX_FRIENDS = 50, MAX_INCOMING = 50, MAX_GROUP = 12, FLAG_AT = 3, GROUP_TTL = 8 * 3600;
@@ -82,7 +84,7 @@ function createSocial(store) {
   const putG = (g) => store.kvSet("g:" + g.code, JSON.stringify(g), GROUP_TTL);
   const without = (a, x) => a.filter((y) => y !== x);
 
-  const pub = (pid, d) => d.flagged ? { id: pid, name: "Unavailable", stats: null } : { id: pid, name: d.name, stats: d.stats ?? null };
+  const pub = (pid, d) => d.flagged ? { id: pid, name: "Unavailable", stats: null } : { id: pid, name: d.name, bio: d.bio || "", goal: d.goal || "", avatarColor: d.avatarColor || "", stats: d.stats ?? null };
 
   function cleanStats(s) {
     if (!s || typeof s !== "object") return null;
@@ -120,6 +122,9 @@ function createSocial(store) {
         if (name.length < 2) return fail(400, "name_required");
         me.name = name;
       }
+      if (body.bio !== undefined) me.bio = cleanText(body.bio, 140);
+      if (body.goal !== undefined) me.goal = cleanText(body.goal, 40);
+      if (body.avatarColor !== undefined) { const col = cleanColor(body.avatarColor); if (col) me.avatarColor = col; }
       const stats = cleanStats(body.stats);
       if (stats) me.stats = stats;
       // Only an explicit yes puts someone on the public board, so people who joined before it existed stay off.
@@ -128,7 +133,7 @@ function createSocial(store) {
       await putU(pid, me);
       if (changed || (me.lb && stats)) await publish(pid, me, body.stats);
       if (stats) await notifyHub(`friends:${pid}`, "ff:social");
-      return ok({ id: pid, code: me.code, name: me.name, leaderboardOptIn: !!me.lb });
+      return ok({ id: pid, code: me.code, name: me.name, bio: me.bio || "", goal: me.goal || "", avatarColor: me.avatarColor || "", leaderboardOptIn: !!me.lb });
     }
 
     const me = await getU(pid);
@@ -161,6 +166,18 @@ function createSocial(store) {
 
     if (action === "report" && body.k) body.id = (await getBoard()).find((e) => lbKey(e.pid) === body.k)?.pid ?? "";
 
+    if (action === "profile") {
+      let tid = String(body.id || "");
+      if (!tid && body.k) tid = (await getBoard()).find((e) => lbKey(e.pid) === body.k)?.pid ?? "";
+      if (!tid) return fail(404, "not_found");
+      const d = tid === pid ? me : await getU(tid);
+      if (!d || d.flagged) return fail(404, "not_found");
+      if (tid !== pid && (me.blocked.includes(tid) || d.blocked.includes(pid))) return fail(404, "not_found");
+      const isFriend = me.friends.includes(tid);
+      if (tid !== pid && !isFriend && !d.lb) return fail(403, "private_profile");
+      return ok({ id: tid, name: d.name, bio: d.bio || "", goal: d.goal || "", avatarColor: d.avatarColor || "", stats: d.stats ?? null, joinedAt: d.createdAt ?? null, isMe: tid === pid, isFriend });
+    }
+
     if (action === "list") {
       const friends = [];
       for (const id of me.friends.slice()) {
@@ -168,7 +185,7 @@ function createSocial(store) {
         if (d) friends.push(pub(id, d)); else me.friends = without(me.friends, id);
       }
       await putU(pid, me);
-      return ok({ me: { id: pid, name: me.name, code: me.code, leaderboardOptIn: !!me.lb }, friends, incoming: me.incoming.slice(0, MAX_INCOMING) });
+      return ok({ me: { id: pid, name: me.name, code: me.code, bio: me.bio || "", goal: me.goal || "", avatarColor: me.avatarColor || "", leaderboardOptIn: !!me.lb }, friends, incoming: me.incoming.slice(0, MAX_INCOMING) });
     }
 
     if (action === "add") {

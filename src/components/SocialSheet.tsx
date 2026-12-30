@@ -11,6 +11,7 @@ import { R, useTheme } from '../theme';
 import Chip from './Chip';
 import FullSheet from './FullSheet';
 import LeaderboardSheet from './LeaderboardSheet';
+import ProfileSheet, { type ProfileTarget } from './ProfileSheet';
 import { pill } from '../presence';
 
 /** Friends, a weekly leaderboard, and group focus rooms. */
@@ -25,6 +26,7 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
   const [gCode, setGCode] = useState('');
   const [now, setNow] = useState(Date.now());
   const [boardOpen, setBoardOpen] = useState(false);
+  const [viewing, setViewing] = useState<ProfileTarget | 'me' | null>(null);
   const [onBoard, setOnBoard] = useState(true);
   const card = { backgroundColor: t.card, borderColor: t.border };
   const input = [styles.input, { backgroundColor: t.card, borderColor: t.border, color: t.text }];
@@ -106,6 +108,7 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
         <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 16 }}>Leaderboard</Text>
       </Pressable>
       {boardOpen ? <LeaderboardSheet onClose={() => setBoardOpen(false)} /> : null}
+      {viewing ? <ProfileSheet target={viewing === 'me' ? undefined : viewing} onClose={() => setViewing(null)} /> : null}
 
       <Label text="Add a friend" />
       <View style={styles.addRow}>
@@ -134,7 +137,7 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
       {rows.map((r, i) => {
         const together = !r.me && r.stats ? sharedStreak(mine.days, r.stats.days) : 0;
         return (
-          <Pressable key={r.id} disabled={r.me} onLongPress={() => options(r.id, r.name)} onPress={() => { if (!r.me) options(r.id, r.name); }} accessibilityLabel={`${r.name}, ${r.stats?.weekMin ?? 0} minutes this week`}
+          <Pressable key={r.id} onLongPress={() => { if (!r.me) options(r.id, r.name); }} onPress={() => setViewing(r.me ? 'me' : { id: r.id, fallbackName: r.name, fallbackStats: r.stats })} accessibilityLabel={`${r.name}, ${r.stats?.weekMin ?? 0} minutes this week`}
             style={[styles.row, card, r.me && { borderColor: t.primary }]}>
             <Text style={{ color: i === 0 ? t.warn : t.muted, width: 22, fontWeight: '700' }}>{i + 1}</Text>
             <View style={{ flex: 1 }}>
@@ -149,7 +152,7 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
           </Pressable>
         );
       })}
-      {s.friends.length === 0 ? <Text style={{ color: t.muted, marginTop: 6, lineHeight: 21 }}>No friends yet. Share your code, or enter a friend's code above.</Text> : <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 4 }}>Tap a friend to remove, block or report them.</Text>}
+      {s.friends.length === 0 ? <Text style={{ color: t.muted, marginTop: 6, lineHeight: 21 }}>No friends yet. Share your code, or enter a friend's code above.</Text> : <Text style={{ color: t.muted, fontSize: 12.5, marginTop: 4 }}>Tap anyone to view their profile. Hold a friend to remove, block or report.</Text>}
 
       <Label text="Group focus" />
       {g ? (
@@ -160,10 +163,10 @@ export default function SocialSheet({ onClose }: { onClose: () => void }) {
           {g.startAt && left === 0 ? <Text style={{ color: t.ok, fontWeight: '700', marginTop: 10 }}>Session started. Stay focused.</Text> : null}
           <View style={{ marginTop: 12 }}>
             {g.members.map((m) => (
-              <View key={m.id} style={styles.member}>
-                <Text style={{ color: t.text, flex: 1 }}>{m.name}{m.me ? ' (you)' : ''}</Text>
+              <Pressable key={m.id} onPress={() => setViewing(m.me ? 'me' : { id: m.id, fallbackName: m.name })} style={styles.member}>
+                <Text style={{ color: t.text, flex: 1, fontWeight: '600' }}>{m.name}{m.me ? ' (you)' : ''}</Text>
                 <Text style={{ color: statusColor(m.status), fontWeight: '600', fontSize: 13 }}>{pill(s.live[m.id], now) || m.status}</Text>
-              </View>
+              </Pressable>
             ))}
           </View>
           {g.host && !g.startAt ? (

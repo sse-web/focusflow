@@ -19,6 +19,7 @@ function buildConfig(): string {
     blocked: sh.blocked,
     allowed: lockdown ? [] : sh.allowed,
     strict: sh.strict,
+    protectUntil: sh.strict && tm.running && tm.mode === 'focus' && !tm.over && sh.uninstallOkUntil < tm.endAt ? tm.endAt : 0,
     focus: { active: focusActive(tm), running: tm.running, endAt: tm.over ? tm.endAt + (43200 - tm.total) * 1000 : tm.endAt, total: tm.total },
     unlock: sh.unlockMode,
     sites: isFull && sh.webOn ? sh.sites : [],
@@ -31,6 +32,8 @@ function buildConfig(): string {
     labels: {
       timerHeading: translate('native.timerHeading'), strike: translate('native.strike'), shortsHeading: translate('native.shortsHeading'),
       shortsTitle: translate('native.shortsTitle'), shortsMsg: translate('native.shortsMsg'), goBack: translate('native.goBack'), openApp: translate('native.openApp'),
+      focusHeading: translate('native.focusHeading'), bedtimeHeading: translate('native.bedtimeHeading'), scheduleHeading: translate('native.scheduleHeading'),
+      bedtimeMsg: translate('native.bedtimeMsg'), focusMsg: translate('native.focusMsg'), timeLeft: translate('native.timeLeft'), blockedBy: translate('native.blockedBy'),
     },
     // Bedtime mode is sent as one more nightly schedule, so the native guard needs no extra rules for it.
     schedules: [

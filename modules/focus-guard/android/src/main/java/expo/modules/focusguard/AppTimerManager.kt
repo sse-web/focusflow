@@ -18,22 +18,33 @@ object AppTimerManager {
 
     /** Milliseconds not yet added up to a whole second, per app. */
     private val carry = HashMap<String, Long>()
+    /** In-memory cache + last-persisted second so we don't flush SharedPreferences every second. */
+    private val cache = HashMap<String, State>()
+    private val savedSec = HashMap<String, Int>()
+    private val dayFmt = ThreadLocal.withInitial { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
 
-    fun day(now: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+    fun day(now: Long): String = dayFmt.get()!!.format(Date(now))
     fun cooldownMinutes(strike: Int): Int = minOf(60, strike * 10)
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     @Synchronized
     fun read(c: Context, pkg: String, now: Long): State {
         val today = day(now)
-        return try {
-            val o = JSONObject(prefs(c).getString(pkg, null) ?: return State(today))
+        cache[pkg]?.let { if (it.date == today) return it }
+        val loaded = try {
+            val o = JSONObject(prefs(c).getString(pkg, null) ?: return State(today).also { cache[pkg] = it; savedSec[pkg] = 0 })
             if (o.optString("date") != today) State(today)
             else State(today, o.optInt("usedSec"), o.optLong("cooldownUntil"), o.optInt("strikeCount"))
         } catch (_: Exception) { State(today) }
+        cache[pkg] = loaded
+        savedSec[pkg] = loaded.usedSec
+        return loaded
     }
 
-    private fun write(c: Context, pkg: String, s: State) {
+    private fun write(c: Context, pkg: String, s: State, force: Boolean = true) {
+        cache[pkg] = s
+        if (!force && s.usedSec - (savedSec[pkg] ?: 0) < 10) return
+        savedSec[pkg] = s.usedSec
         prefs(c).edit().putString(pkg, JSONObject().put("date", s.date).put("usedSec", s.usedSec)
             .put("cooldownUntil", s.cooldownUntil).put("strikeCount", s.strikeCount).toString()).apply()
     }
@@ -50,7 +61,7 @@ object AppTimerManager {
         val add = (total / 1000).toInt()
         if (add <= 0) return
         val used = s.usedSec + add
-        if (used < rule.limitMin * 60) { write(c, rule.pkg, s.copy(usedSec = used)); return }
+        if (used < rule.limitMin * 60) { write(c, rule.pkg, s.copy(usedSec = used), force = false); return }
         val strike = s.strikeCount + 1
         carry.remove(rule.pkg)
         write(c, rule.pkg, State(s.date, 0, now + cooldownMinutes(strike) * 60_000L, strike))

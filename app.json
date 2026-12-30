@@ -2,7 +2,7 @@
   "expo": {
     "name": "FocusFlow",
     "slug": "focusflow",
-    "version": "4.3.0",
+    "version": "4.4.0",
     "orientation": "portrait",
     "scheme": "sse.world.focusflow",
     "userInterfaceStyle": "automatic",

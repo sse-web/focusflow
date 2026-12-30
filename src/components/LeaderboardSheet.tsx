@@ -7,6 +7,7 @@ import { R, useTheme } from '../theme';
 import { tierOf } from '../badges';
 import Badge from './Badge';
 import FullSheet from './FullSheet';
+import ProfileSheet, { type ProfileTarget } from './ProfileSheet';
 import Segmented from './Segmented';
 
 interface Row { rank: number; k: string; name: string; value: number; streak: number; level: number; me: boolean }
@@ -21,6 +22,7 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
   const [period, setPeriod] = useState<Period>('today');
   const [data, setData] = useState<{ top: Row[]; me: Row | null; everyone?: { min: number; people: number } } | null>(null);
   const [error, setError] = useState('');
+  const [viewing, setViewing] = useState<ProfileTarget | 'me' | null>(null);
   const optIn = useSocial((s) => s.optIn);
   const board = useSocial((s) => s.board);
   const focusing = useSocial((s) => s.focusing);
@@ -48,7 +50,7 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
       { text: 'Report', style: 'destructive', onPress: () => { void post('report', { k: r.k, reason: 'Leaderboard' }).then(load).catch(() => {}); } }]);
   };
   const row = (r: Row, sticky = false) => (
-    <Pressable key={r.k + (sticky ? 's' : '')} onLongPress={() => options(r)}
+    <Pressable key={r.k + (sticky ? 's' : '')} onPress={() => setViewing(r.me ? 'me' : { k: r.k, fallbackName: r.name })} onLongPress={() => options(r)}
       style={[styles.row, { backgroundColor: t.card, borderColor: r.me ? t.primary : t.border }]}>
       <Text style={{ color: t.muted, width: 34, fontWeight: '700' }}>{r.rank}</Text>
       <Badge svg={tierOf(r.level).svg} size={38} />
@@ -98,7 +100,8 @@ export default function LeaderboardSheet({ onClose }: { onClose: () => void }) {
         <Text style={{ color: t.text, flex: 1 }}>Show me on Global Leaderboard</Text>
         <Switch value={optIn} onValueChange={(v) => { void setLeaderboardOptIn(v); }} trackColor={{ true: t.primary }} />
       </View>
-      <Text style={{ color: t.muted, fontSize: 12.5 }}>Everyone on FocusFlow can see your display name, focus time, streak and level. Hold a name to report it.</Text>
+      <Text style={{ color: t.muted, fontSize: 12.5 }}>Tap anyone to view their profile. Hold a name to report it.</Text>
+      {viewing ? <ProfileSheet target={viewing === 'me' ? undefined : viewing} onClose={() => setViewing(null)} /> : null}
     </FullSheet>
   );
 }

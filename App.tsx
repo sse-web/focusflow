@@ -47,6 +47,11 @@ import BetaFocusScreen from './src/beta/BetaFocusScreen';
 import BetaShieldScreen from './src/beta/BetaShieldScreen';
 import BetaTabBar from './src/beta/BetaTabBar';
 import PageHost from './src/components/PageHost';
+import ErrorBoundary from './src/components/ErrorBoundary';
+import DailyLockScreen from './src/components/DailyLockScreen';
+import { enforceDailyCap, isDailyLocked, useDailyCap } from './src/dailyCap';
+import { useStore } from './src/store';
+import { todayStr } from './src/util/date';
 
 const Tab = createBottomTabNavigator();
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -90,6 +95,9 @@ export default function App() {
     if (hydrated && !BUILT_IN.includes(lang) && !useDownloads.getState().languages.includes(lang)) void downloadOne('languages', lang).catch(() => {});
   }, [hydrated, lang]);
   const onboarded = useSettings((s) => s.onboarded);
+  const timerRunning = useTimer((s) => s.running);
+  const lockedDay = useDailyCap((s) => s.lockedDay);
+  const sessionCount = useStore((s) => s.sessions.length);
   const shield = usePlugins().shield;
   const base = t.dark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: t.bg, card: t.card, text: t.text, border: t.border, primary: t.primary } };
@@ -99,7 +107,6 @@ export default function App() {
     void loadSession();
     const tick = () => useTimer.getState().tick();
     tick();
-    const id = setInterval(tick, 500);
     const stopSync = startGuardSync();
     const stopWidget = startWidgetSync();
     const stopReminders = startReminderSync();
@@ -114,9 +121,16 @@ export default function App() {
     };
     void Linking.getInitialURL().then(onUrl);
     const urlSub = Linking.addEventListener('url', (e) => onUrl(e.url));
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { tick(); FocusGuard.start(); } });
-    return () => { clearInterval(id); sub.remove(); stopSync(); stopWidget(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopProgress(); urlSub.remove(); };
+    enforceDailyCap();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { enforceDailyCap(); tick(); FocusGuard.start(); } });
+    return () => { sub.remove(); stopSync(); stopWidget(); stopReminders(); stopCloud(); stopUpdates(); stopWallpaper(); stopProgress(); urlSub.remove(); };
   }, []);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = setInterval(() => useTimer.getState().tick(), 500);
+    return () => clearInterval(id);
+  }, [timerRunning]);
 
   if (!hydrated) return null;
 
@@ -134,6 +148,16 @@ export default function App() {
           <Text style={{ color: t.muted, fontSize: 13, marginTop: 6 }}>Reloading interface</Text>
           <ActivityIndicator color={t.primary} style={{ marginTop: 20 }} />
         </View>
+      </SafeAreaProvider>
+    );
+  }
+
+  const dailyLocked = lockedDay === todayStr() || (sessionCount >= 0 && isDailyLocked());
+  if (dailyLocked) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style={t.dark ? 'light' : 'dark'} />
+        <DailyLockScreen />
       </SafeAreaProvider>
     );
   }
@@ -158,6 +182,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <ErrorBoundary bg={t.bg} text={t.text} muted={t.muted} primary={t.primary} onReset={() => setReloadKey((k) => k + 1)}>
       <NavigationContainer
         key={`${betaUi ? 'beta' : 'classic'}-${reloadKey}`}
         theme={navTheme}
@@ -195,6 +220,7 @@ export default function App() {
         <AchievementToast />
         {reportOpen ? <ReportSheet onClose={() => useUi.getState().hideReport()} /> : null}
       </NavigationContainer>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
