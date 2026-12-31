@@ -20,8 +20,10 @@ export function startWidgetSync(): () => void {
     const info = levelInfo(xpOf({ ...ctx, sessions, tasks }, doneIds(ctx).length));
     const json = JSON.stringify({
       date: today, level: info.level, title: info.title, xp: info.xp, nextXp: info.to, levelPct: Math.round(info.pct * 100),
-      running: tm.running, paused: !tm.running && tm.left < tm.total, mode: tm.mode,
-      leftSec: tm.running ? 0 : tm.left, endAt: tm.running ? tm.endAt : 0,
+      running: tm.running, paused: !tm.running && (tm.left < tm.total || tm.pausedForUpdate), mode: tm.mode,
+      pausedForUpdate: tm.pausedForUpdate,
+      leftSec: tm.running ? 0 : tm.left, overSec: tm.pausedForUpdate ? tm.pausedForUpdateOver : tm.over,
+      endAt: tm.running ? tm.endAt : 0,
       streak: streakDays(sessions, today), todayMin: minutesOn(sessions, today), goal: useSettings.getState().goalMinutes,
     });
     if (json !== last) { last = json; FocusGuard.updateWidget(json); }

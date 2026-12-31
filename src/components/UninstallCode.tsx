@@ -4,6 +4,7 @@ import { PROXY_URL, getAccessToken } from '../auth';
 import { useShield } from '../shield';
 import { useTheme } from '../theme';
 import { useTimer } from '../timer';
+import { FocusGuard } from '../../modules/focus-guard';
 
 const ERRORS: Record<string, string> = {
   wrong_code: 'That code is not right.', expired: 'The code expired. Send a new one.', rate_limited: 'Too many tries. Wait 10 minutes.',
@@ -54,7 +55,7 @@ export default function UninstallCode() {
             {button('Email me a code', () => { void run(async () => { await call('send', {}); setNote('Code sent. Check your email. It lasts 10 minutes.'); }); })}
             <TextInput value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="6-digit code" placeholderTextColor={t.muted}
               style={{ color: t.text, borderColor: t.border, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 20, textAlign: 'center' }} />
-            {button('Confirm', () => { void run(async () => { await call('verify', { code }); useShield.getState().update({ uninstallOkUntil: tm.endAt }); setOpen(false); }); }, code.length !== 6)}
+            {button('Confirm', () => { void run(async () => { await call('verify', { code }); FocusGuard.removeDeviceAdmin(); useShield.getState().update({ uninstallOkUntil: tm.endAt }); setOpen(false); }); }, code.length !== 6)}
             <Pressable onPress={() => setOpen(false)}><Text style={{ color: t.primary, textAlign: 'center', padding: 6 }}>Keep focusing</Text></Pressable>
           </View>
         </View>

@@ -10,7 +10,7 @@ data class ScrollLimit(val enabled: Boolean = false, val dailyLimit: Int = 100, 
 
 data class Config(
     val enabled: Boolean, val allowOnly: Boolean, val blocked: Set<String>, val allowed: Set<String>,
-    val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val schedules: List<Schedule>,
+    val strict: Boolean, val focusActive: Boolean, val focusRunning: Boolean, val endAt: Long, val targetAt: Long = 0L, val schedules: List<Schedule>,
     val totalSec: Int = 0, val unlock: String = "off", val sites: Set<String> = emptySet(), val adult: Boolean = false,
     val appTimers: List<AppTimerRule> = emptyList(), val studyKeywords: List<String> = emptyList(), val studyChannels: List<String> = emptyList(), val words: List<String> = emptyList(),
     val scrollLimit: ScrollLimit = ScrollLimit(), val labels: Map<String, String> = emptyMap(),
@@ -36,7 +36,7 @@ object Rules {
             enabled = o.optBoolean("enabled", false), allowOnly = o.optBoolean("allowOnly", true),
             blocked = strings("blocked"), allowed = strings("allowed"), strict = o.optBoolean("strict", false), protectUntil = o.optLong("protectUntil", 0L),
             focusActive = f?.optBoolean("active", false) ?: false, focusRunning = f?.optBoolean("running", false) ?: false,
-            endAt = f?.optLong("endAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0, unlock = o.optString("unlock", "off"), sites = strings("sites"), adult = o.optBoolean("adult", false),
+            endAt = f?.optLong("endAt", 0L) ?: 0L, targetAt = f?.optLong("targetAt", 0L) ?: 0L, totalSec = f?.optInt("total", 0) ?: 0, unlock = o.optString("unlock", "off"), sites = strings("sites"), adult = o.optBoolean("adult", false),
             appTimers = if (timers == null) emptyList() else (0 until timers.length()).mapNotNull { i ->
                 val t = timers.optJSONObject(i) ?: return@mapNotNull null
                 AppTimerRule(t.optString("pkg"), t.optInt("limitMin", 15).coerceAtLeast(1), t.optBoolean("enabled", true), t.optBoolean("exemptStudy", false))
@@ -53,13 +53,18 @@ object Rules {
                 Schedule((0 until d.length()).map { d.getInt(it) }.toSet(), s.getInt("start"), s.getInt("end"), s.optBoolean("enabled", true), s.optString("name", ""), s.optBoolean("bedtime", false))
             }
         )
-    } catch (e: Exception) { Config(false, true, emptySet(), emptySet(), false, false, false, 0L, emptyList()) }
+    } catch (e: Exception) { Config(false, true, emptySet(), emptySet(), false, false, false, 0L, 0L, emptyList()) }
 
-    /** Text under the countdown on the block screen. */
+    /** Text under the countdown on the block screen. Counts up automatically once targetAt passes. */
     fun subText(c: Config, now: Long): String {
         if (focusActive(c, now)) {
             if (!c.focusRunning) return "paused"
-            val s = ((c.endAt - now) / 1000).toInt().coerceAtLeast(0)
+            val target = if (c.targetAt > 0L) c.targetAt else c.endAt
+            if (now >= target) {
+                val over = ((now - target) / 1000).toInt().coerceAtLeast(0)
+                return "+%02d:%02d overtime".format(over / 60, over % 60)
+            }
+            val s = ((target - now) / 1000).toInt().coerceAtLeast(0)
             return "%02d:%02d left".format(s / 60, s % 60)
         }
         val sc = activeSchedule(c) ?: return ""
@@ -68,7 +73,9 @@ object Rules {
 
     fun progress(c: Config, now: Long): Float {
         if (!focusActive(c, now) || !c.focusRunning || c.totalSec <= 0) return 1f
-        return (((c.endAt - now) / 1000f) / c.totalSec).coerceIn(0f, 1f)
+        val target = if (c.targetAt > 0L) c.targetAt else c.endAt
+        if (now >= target) return 1f
+        return (((target - now) / 1000f) / c.totalSec).coerceIn(0f, 1f)
     }
 
     /** A session counts as active while it runs, and while it is paused part-way through. */

@@ -22,6 +22,9 @@ class FocusGuardModule : Module() {
         Function("hasOverlayPermission") { Settings.canDrawOverlays(ctx) }
         Function("openUsageAccessSettings") { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
         Function("openOverlaySettings") { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION) }
+        Function("isDeviceAdmin") { FocusDeviceAdminReceiver.isActive(ctx) }
+        Function("requestDeviceAdmin") { FocusDeviceAdminReceiver.request(ctx) }
+        Function("removeDeviceAdmin") { FocusDeviceAdminReceiver.remove(ctx) }
 
         Function("hasDndAccess") { Dnd.granted(ctx) }
         Function("openDndSettings") { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

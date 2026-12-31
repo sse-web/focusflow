@@ -81,7 +81,7 @@ export default function UpdateSheet({ onClose }: { onClose: () => void }) {
       <View style={{ gap: 10, marginTop: 16 }}>
         {u.status === 'available' ? <Btn primary icon="download-outline" label={tr('upd.download')} onPress={() => { void downloadUpdate(); }} /> : null}
         {u.status === 'downloading' ? <Btn label={tr('upd.cancel')} onPress={cancelDownload} /> : null}
-        {u.status === 'ready' ? <Btn primary icon="arrow-up-circle-outline" label={u.needsPermission ? tr('upd.permission') : tr('upd.install')} onPress={installUpdate} /> : null}
+        {u.status === 'ready' ? <Btn primary icon="arrow-up-circle-outline" label={u.needsPermission ? tr('upd.permission') : tr('upd.install')} onPress={() => { void installUpdate(); }} /> : null}
         {u.status === 'installing' ? <Btn label={tr('upd.installing')} onPress={() => {}} /> : null}
         {u.status === 'idle' || u.status === 'uptodate' || u.status === 'error' ? <Btn icon="refresh-outline" label={tr('upd.check')} onPress={() => { void checkForUpdate({ manual: true }); }} /> : null}
       </View>

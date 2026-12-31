@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { FocusGuard } from '../modules/focus-guard';
 import { compareSemver } from './version';
 import { useSettings } from './settings';
+import { useTimer } from './timer';
 
 /**
  * In-app updates from the SSE APK website, without the Play Store.
@@ -126,18 +127,40 @@ export async function downloadUpdate(): Promise<void> {
 
 export function cancelDownload() { FocusGuard.cancelUpdate(); }
 
-/** Hands the ready APK to Android's installer. The first time, Android needs the user to allow installs from FocusFlow. */
-export function installUpdate(): void {
+/** Hands the ready APK to Android's installer. Pauses any active focus timer so it resumes right after installation. */
+export async function installUpdate(): Promise<void> {
   if (!FocusGuard.canInstallPackages()) { set({ needsPermission: true }); FocusGuard.openInstallSettings(); return; }
   set({ status: 'installing', needsPermission: false, message: null });
-  try { FocusGuard.installUpdate(); } catch (e) { set({ status: 'ready', message: (e as Error).message }); }
+  if (useTimer.getState().running) {
+    await useTimer.getState().pauseForUpdate();
+    // Allow AsyncStorage, native guard config, and widget state to flush before handing off to Android's installer.
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  try {
+    FocusGuard.installUpdate();
+  } catch (e) {
+    set({ status: 'ready', message: (e as Error).message });
+    void useTimer.getState().resumeAfterUpdate();
+  }
 }
 
 /** Starts the checks: shortly after launch, and whenever the app comes back to the foreground. */
 export function startUpdates(): () => void {
   if (!FocusGuard.available) return () => {};
+  const initRes = FocusGuard.updateResult();
+  const completedAt = initRes.completedAt || 0;
   // A finished install means this is the new version: the downloaded file is no longer needed.
-  if (FocusGuard.updateResult().state === 'installing') FocusGuard.clearUpdateFiles();
+  if (initRes.state === 'installing' || initRes.state === 'success') FocusGuard.clearUpdateFiles();
+
+  // If a focus session was paused for this update, automatically resume it once the timer store hydrates.
+  const resumeIfPausedForUpdate = () => {
+    if (useTimer.getState().pausedForUpdate) {
+      void useTimer.getState().resumeAfterUpdate(completedAt || undefined);
+    }
+  };
+  if (useTimer.persist.hasHydrated()) resumeIfPausedForUpdate();
+  const unsubHydrate = useTimer.persist.onFinishHydration(resumeIfPausedForUpdate);
+
   const first = setTimeout(() => { void checkForUpdate(); }, 5000);
   const sub = AppState.addEventListener('change', (s) => {
     if (s !== 'active') return;
@@ -145,9 +168,10 @@ export function startUpdates(): () => void {
     if (st.status === 'installing') { // back from Android's install screen without having updated
       const r = FocusGuard.updateResult();
       set({ status: 'ready', message: r.state === 'failed' ? r.message : null });
+      if (useTimer.getState().pausedForUpdate) void useTimer.getState().resumeAfterUpdate();
     } else if (st.needsPermission && FocusGuard.canInstallPackages()) {
       set({ needsPermission: false });
     } else if (Date.now() - st.checkedAt > 30 * 60 * 1000) void checkForUpdate();
   });
-  return () => { clearTimeout(first); sub.remove(); };
+  return () => { clearTimeout(first); sub.remove(); unsubHydrate(); };
 }

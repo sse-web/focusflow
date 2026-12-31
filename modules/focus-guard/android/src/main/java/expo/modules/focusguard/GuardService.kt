@@ -25,7 +25,9 @@ import java.util.Calendar
 private val UNINSTALL_SCREENS = setOf(
     "com.android.settings", "com.android.vending", "com.android.packageinstaller", "com.google.android.packageinstaller",
     "com.samsung.android.packageinstaller", "com.miui.packageinstaller", "com.miui.securitycenter", "com.coloros.packageinstaller",
-    "com.oplus.packageinstaller", "com.oplus.appdetail")
+    "com.oplus.packageinstaller", "com.oplus.appdetail", "com.vivo.packageinstaller", "com.huawei.packageinstaller",
+    "com.hihonor.packageinstaller", "com.transsion.packageinstaller", "com.oplus.safecenter", "com.coloros.safecenter",
+    "com.iqoo.secure", "com.lenovo.security")
 
 class GuardService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -206,9 +208,14 @@ class GuardService : Service() {
         if (running && !wasRunning) MediaHush.pauseOnce(this, mainHandler)
         wasRunning = running
         poll()
-        // Strict session: leave any screen that can uninstall or force-stop. Going Home also works where Android hides overlays.
+        // Strict session: leave any screen that can uninstall or force-stop (including translucent launcher uninstall dialogs).
         if (now < cfg.protectUntil && current in UNINSTALL_SCREENS) {
-            try { startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {}
+            try {
+                val kick = packageManager.getLaunchIntentForPackage(packageName)
+                    ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                    ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(kick)
+            } catch (_: Exception) {}
         }
         // The accessibility hint is a head start, nothing more. It can only raise the block screen early, and only for a real app that is
         // blocked. It never changes the foreground app to anything else, so a pop-up, the screen recorder or another system window

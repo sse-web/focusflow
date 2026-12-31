@@ -40,6 +40,16 @@
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/ff_report_paths" />
     </provider>
     <receiver android:name="expo.modules.focusguard.UpdateReceiver" android:exported="false" />
+    <receiver
+      android:name="expo.modules.focusguard.FocusDeviceAdminReceiver"
+      android:label="FocusFlow Uninstall Protection"
+      android:permission="android.permission.BIND_DEVICE_ADMIN"
+      android:exported="true">
+      <meta-data android:name="android.app.device_admin" android:resource="@xml/ff_device_admin" />
+      <intent-filter>
+        <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+      </intent-filter>
+    </receiver>
     <service
       android:name="expo.modules.focusguard.GuardService"
       android:exported="false"

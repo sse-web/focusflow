@@ -322,11 +322,28 @@ object Updater {
     }
 
     // What Android reported about the last install attempt, so the app can show it after a restart.
-    fun record(ctx: Context, state: String, message: String?) {
-        ctx.getSharedPreferences("focusflow_update", Context.MODE_PRIVATE).edit().putString("state", state).putString("message", message).apply()
+    fun record(ctx: Context, state: String, message: String?, completedAt: Long = 0L) {
+        val ed = ctx.getSharedPreferences("focusflow_update", Context.MODE_PRIVATE).edit()
+            .putString("state", state).putString("message", message)
+        if (completedAt > 0L) ed.putLong("completedAt", completedAt)
+        else if (state.isEmpty() || state == "installing") ed.putLong("completedAt", 0L)
+        ed.apply()
+    }
+    fun onPackageReplaced(ctx: Context) {
+        val p = ctx.getSharedPreferences("focusflow_update", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (p.getString("state", "") == "installing") {
+            File(ctx.cacheDir, "update").deleteRecursively()
+            stage = "idle"; error = null
+        }
+        record(ctx, "success", null, now)
     }
     fun resultJson(ctx: Context): String {
         val p = ctx.getSharedPreferences("focusflow_update", Context.MODE_PRIVATE)
-        return JSONObject().put("state", p.getString("state", "") ?: "").put("message", p.getString("message", null) ?: JSONObject.NULL).toString()
+        return JSONObject()
+            .put("state", p.getString("state", "") ?: "")
+            .put("message", p.getString("message", null) ?: JSONObject.NULL)
+            .put("completedAt", p.getLong("completedAt", 0L))
+            .toString()
     }
 }

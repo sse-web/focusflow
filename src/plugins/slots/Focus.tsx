@@ -64,11 +64,13 @@ export const ZenControls = () => <ZenGate />;
 function Cover() {
   const t = useTheme();
   const left = useTimer((s) => s.left);
+  const over = useTimer((s) => s.over);
+  const shown = over > 0 ? over : left;
   const strict = useShield((s) => s.strict);
   return (
     <Modal visible statusBarTranslucent onRequestClose={() => {}}>
       <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 16 }}>
-        <Text style={{ color: t.text, fontSize: 72, fontWeight: '200' }}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</Text>
+        <Text style={{ color: t.text, fontSize: 72, fontWeight: '200' }}>{over > 0 ? '+' : ''}{Math.floor(shown / 60)}:{String(shown % 60).padStart(2, '0')}</Text>
         <Text style={{ color: t.muted, textAlign: 'center' }}>Lockdown. Stay with it.</Text>
         <Button label="Emergency call" onPress={() => { void Linking.openURL('tel:112').catch(() => {}); }} />
         {strict
@@ -82,10 +84,11 @@ function Cover() {
 /** focus.overlay, drawn once for the whole app. */
 export function Overlays() {
   const mode = useMode();
-  const focusing = useTimer((s) => s.running && s.mode === 'focus' && !s.over);
+  const runningFocus = useTimer((s) => s.running && s.mode === 'focus');
+  const over = useTimer((s) => s.over);
   const { lockHidden, deskHidden } = useOverlay();
-  if (!focusing) return null;
-  if (mode === 'lockdown' && !lockHidden) return <Cover />;
+  if (!runningFocus) return null;
+  if (mode === 'lockdown' && !over && !lockHidden) return <Cover />;
   if (mode === 'desk' && !deskHidden) return <DeskClock onClose={() => useOverlay.setState({ deskHidden: true })} />;
   return null;
 }

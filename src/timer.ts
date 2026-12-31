@@ -26,9 +26,13 @@ interface Timer {
   notifId: string | null;
   message: string | null;
   reflectId: string | null; // the session that just finished, waiting for a focus rating
+  pausedForUpdate: boolean; // true while an in-app APK update is installing so the timer auto-resumes right after
+  pausedForUpdateOver: number; // overtime seconds preserved across an app update
   start: () => Promise<void>;
   quickStart: () => Promise<void>;
   pause: () => Promise<void>;
+  pauseForUpdate: () => Promise<void>;
+  resumeAfterUpdate: (resumedAt?: number) => Promise<void>;
   reset: () => Promise<void>;
   finishEarly: () => Promise<void>;
   skip: () => Promise<void>;
@@ -43,7 +47,7 @@ export const focusActive = (s: { mode: Mode; running: boolean; left: number; tot
 
 const fresh = (mode: Mode, f: number, b: number) => {
   const total = (mode === 'focus' ? f : b) * 60;
-  return { mode, total, left: total, running: false, endAt: 0, over: 0, notifId: null as string | null };
+  return { mode, total, left: total, running: false, endAt: 0, over: 0, notifId: null as string | null, pausedForUpdate: false, pausedForUpdateOver: 0 };
 };
 let completing = false;
 
@@ -84,6 +88,7 @@ export const useTimer = create<Timer>()(
 
       return {
         mode: 'focus', focusMin: 25, breakMin: 5, total: 1500, left: 1500, running: false, endAt: 0, over: 0, blocksAt: 0, notifId: null, message: null, reflectId: null,
+        pausedForUpdate: false, pausedForUpdateOver: 0,
 
         start: async () => {
           const s = get();
@@ -91,7 +96,7 @@ export const useTimer = create<Timer>()(
           if (isDailyLocked()) { enforceDailyCap(); set({ message: '14-hour daily focus limit reached. Rest until midnight.' }); return; }
           await ensurePermission();
           const endAt = Date.now() + s.left * 1000;
-          set({ running: true, endAt, ...(s.left === s.total ? { blocksAt: blockTotal() } : {}) });
+          set({ running: true, endAt, pausedForUpdate: false, pausedForUpdateOver: 0, ...(s.left === s.total ? { blocksAt: blockTotal() } : {}) });
           const id = await scheduleAt(
             endAt,
             s.mode === 'focus' ? 'Target reached 🎉' : 'Break over',
@@ -116,8 +121,52 @@ export const useTimer = create<Timer>()(
           if (s.over) return get().finishEarly();
           if (locked()) return deny();
           const left = Math.max(1, remaining());
-          set({ running: false, left, notifId: null });
+          set({ running: false, left, notifId: null, pausedForUpdate: false, pausedForUpdateOver: 0 });
           await cancel(s.notifId);
+        },
+
+        /** Pauses the active timer right before Android installs an update (allowed even in Strict Mode). */
+        pauseForUpdate: async () => {
+          const s = get();
+          if (!s.running) return;
+          const now = Date.now();
+          const isOver = s.mode === 'focus' && s.endAt > 0 && now >= s.endAt;
+          const over = isOver ? Math.max(1, Math.floor((now - s.endAt) / 1000)) : 0;
+          const left = isOver ? 0 : Math.max(1, Math.ceil((s.endAt - now) / 1000));
+          set({ running: false, left, over, notifId: null, pausedForUpdate: true, pausedForUpdateOver: over });
+          await cancel(s.notifId);
+        },
+
+        /** Automatically resumes a session that was paused for an app update, from the exact moment the update finished. */
+        resumeAfterUpdate: async (resumedAt?: number) => {
+          const s = get();
+          if (!s.pausedForUpdate) return;
+          if (isDailyLocked()) {
+            set({ pausedForUpdate: false, pausedForUpdateOver: 0 });
+            enforceDailyCap();
+            return;
+          }
+          const now = Date.now();
+          const base = resumedAt && resumedAt > 0 && resumedAt <= now ? resumedAt : now;
+          if (s.pausedForUpdateOver > 0 && s.mode === 'focus') {
+            const endAt = base - s.pausedForUpdateOver * 1000;
+            const over = Math.max(1, Math.floor((now - endAt) / 1000));
+            set({ running: true, endAt, left: 0, over, pausedForUpdate: false, pausedForUpdateOver: 0, notifId: null });
+            return;
+          }
+          const endAt = base + s.left * 1000;
+          const left = Math.max(0, Math.ceil((endAt - now) / 1000));
+          const over = left === 0 && s.mode === 'focus' ? Math.max(0, Math.floor((now - endAt) / 1000)) : 0;
+          set({ running: true, endAt, left, over, pausedForUpdate: false, pausedForUpdateOver: 0 });
+          if (endAt > now) {
+            const id = await scheduleAt(
+              endAt,
+              s.mode === 'focus' ? 'Target reached 🎉' : 'Break over',
+              s.mode === 'focus' ? 'Keep going for extra XP, or finish when you are ready.' : 'Ready for the next session?'
+            );
+            if (!get().running) { await cancel(id); return; }
+            set({ notifId: id });
+          }
         },
 
         reset: async () => { if (get().over) return get().finishEarly(); if (locked()) return deny(); const s = get(); await cancel(s.notifId); set(fresh(s.mode, s.focusMin, s.breakMin)); },

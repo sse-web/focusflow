@@ -11,16 +11,18 @@ import { focusActive, useTimer } from './timer';
 function buildConfig(): string {
   const sh = useShield.getState();
   const tm = useTimer.getState();
+  // While installing an in-app update, temporarily suspend focus lock/uninstall guard so Android's installer is not blocked.
+  const active = !tm.pausedForUpdate && focusActive(tm);
   // Lockdown is "only allowed apps" with nothing extra allowed, for as long as the session lasts.
-  const lockdown = isBuiltinOn('focusmodes') && useExtras.getState().modes.lockdown && focusActive(tm);
+  const lockdown = isBuiltinOn('focusmodes') && useExtras.getState().modes.lockdown && active;
   return JSON.stringify({
     enabled: sh.enabled,
     allowOnly: lockdown || sh.mode === 'ALLOW_ONLY',
     blocked: sh.blocked,
     allowed: lockdown ? [] : sh.allowed,
     strict: sh.strict,
-    protectUntil: sh.strict && tm.running && tm.mode === 'focus' && !tm.over && sh.uninstallOkUntil < tm.endAt ? tm.endAt : 0,
-    focus: { active: focusActive(tm), running: tm.running, endAt: tm.over ? tm.endAt + (43200 - tm.total) * 1000 : tm.endAt, total: tm.total },
+    protectUntil: !tm.pausedForUpdate && sh.strict && tm.running && tm.mode === 'focus' && !tm.over && sh.uninstallOkUntil < tm.endAt ? tm.endAt : 0,
+    focus: { active, running: tm.running, targetAt: tm.endAt, endAt: tm.endAt + Math.max(0, 43200 - tm.total) * 1000, total: tm.total },
     unlock: sh.unlockMode,
     sites: isFull && sh.webOn ? sh.sites : [],
     adult: isFull && sh.adultOn,

@@ -24,6 +24,7 @@ class WebGuardService : AccessibilityService() {
     private var overlay: BlockOverlay? = null
     private var pending = false
     private var studyRunning = false
+    private var lastUninstallKick = 0L
 
     private val evaluateRun = Runnable { pending = false; safeEvaluate() }
     private val recheck = object : Runnable {
@@ -42,6 +43,7 @@ class WebGuardService : AccessibilityService() {
         if (pkg == packageName) return
         val stateChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         if (stateChange) CoreClient.hint(this, pkg)
+        try { if (checkUninstallGuard(event, pkg)) return } catch (_: Throwable) {}
         if (pkg in BROWSERS || (stateChange && overlay?.visible == true)) schedule()
         try { watchMedia(pkg) } catch (_: Throwable) { /* never crash the accessibility service */ }
     }
@@ -302,7 +304,56 @@ class WebGuardService : AccessibilityService() {
     override fun onInterrupt() { hide(); stopMedia(); removeCover(); MediaHush.release(this) }
     override fun onDestroy() { hide(); stopMedia(); removeCover(); MediaHush.release(this); handler.removeCallbacksAndMessages(null); super.onDestroy() }
 
+    /**
+     * Dismisses long-press launcher uninstall popups and uninstall confirmation dialogs immediately during strict sessions.
+     * Catches OEM launchers (MIUI, One UI, ColorOS/Oplus, Vivo, Pixel) that render uninstall dialogs inside the launcher itself.
+     */
+    private fun checkUninstallGuard(event: AccessibilityEvent, pkg: String): Boolean {
+        val now = System.currentTimeMillis()
+        val cfg = config()
+        if (now >= cfg.protectUntil) return false
+        if (pkg in UNINSTALL_PKGS) {
+            if (now - lastUninstallKick >= 350L) {
+                lastUninstallKick = now
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            }
+            return true
+        }
+        val relevant = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        if (!relevant || now - lastUninstallKick < 400L) return false
+        val root = event.source ?: rootInActiveWindow ?: return false
+        var hasApp = false
+        var hasUninstall = false
+        var visited = 0
+        fun scan(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 8 || visited++ > 120 || (hasApp && hasUninstall)) return
+            val t1 = n.text?.toString()?.lowercase()
+            val t2 = n.contentDescription?.toString()?.lowercase()
+            if ((t1 != null && t1.contains("focusflow")) || (t2 != null && t2.contains("focusflow"))) hasApp = true
+            if ((t1 != null && UNINSTALL_WORDS.any { t1.contains(it) }) || (t2 != null && UNINSTALL_WORDS.any { t2.contains(it) })) hasUninstall = true
+            for (i in 0 until n.childCount) scan(n.getChild(i), depth + 1)
+        }
+        scan(root, 0)
+        if (hasApp && hasUninstall) {
+            lastUninstallKick = now
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            return true
+        }
+        return false
+    }
+
     companion object {
+        private val UNINSTALL_PKGS = setOf(
+            "com.android.packageinstaller", "com.google.android.packageinstaller",
+            "com.samsung.android.packageinstaller", "com.miui.packageinstaller",
+            "com.coloros.packageinstaller", "com.oplus.packageinstaller", "com.oplus.appdetail",
+            "com.vivo.packageinstaller", "com.huawei.packageinstaller", "com.hihonor.packageinstaller",
+            "com.transsion.packageinstaller"
+        )
+        private val UNINSTALL_WORDS = listOf("uninstall", "remove app", "delete app", "अन्इंस्टॉल", "हटाएं")
         private val PLAYER_IDS = listOf("watch_player", "player_view", "player_fragment_container", "watch_while_time_bar_view")
         private val SUBSCRIBE = listOf("subscri", "सदस्य", "সাবস্ক্রাইব", "சப்ஸ்கிரைப்", "சந்தா")
         val BROWSERS = setOf(

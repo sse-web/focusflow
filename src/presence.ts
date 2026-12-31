@@ -10,7 +10,10 @@ export function presenceOf(t: TimerLike): { status: 'focusing' | 'break' | 'onli
 export function pill(p: Presence | undefined, now = Date.now()): string {
   if (!p || p.status === 'offline') return '';
   if (p.status === 'online') return 'Online';
-  const left = p.endAt ? Math.ceil((p.endAt - now) / 60000) : 0;
   const word = p.status === 'focusing' ? 'Focusing' : 'On a break';
-  return left > 0 ? `${word} · ${left}m left` : word;
+  if (!p.endAt) return word;
+  const diffMs = p.endAt - now;
+  if (diffMs > 0) return `${word} · ${Math.ceil(diffMs / 60000)}m left`;
+  if (p.status === 'focusing') return `${word} · +${Math.floor(-diffMs / 60000)}m`;
+  return word;
 }

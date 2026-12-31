@@ -13,7 +13,7 @@ import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 
-/** Home screen widget: live countdown, today's minutes and streak, with a Start button. */
+/** Home screen widget: live countdown, overtime count-up, today's minutes and streak, with a Start button. */
 class FocusWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { render(context, manager, it) }
@@ -42,10 +42,26 @@ class FocusWidget : AppWidgetProvider() {
             scheduleEndRefresh(ctx, ids)
         }
 
+        /** Called from BootReceiver on ACTION_MY_PACKAGE_REPLACED to immediately resume a timer paused for update. */
+        fun resumeAfterUpdate(ctx: Context) {
+            val st = state(ctx)
+            if (!st.optBoolean("pausedForUpdate")) return
+            val now = System.currentTimeMillis()
+            val overSec = st.optInt("overSec", 0)
+            val leftSec = st.optInt("leftSec", 0)
+            val endAt = if (overSec > 0) now - overSec * 1000L else now + leftSec * 1000L
+            st.put("running", true)
+            st.put("paused", false)
+            st.put("pausedForUpdate", false)
+            st.put("endAt", endAt)
+            st.put("leftSec", 0)
+            save(ctx, st.toString())
+        }
+
         private fun state(ctx: Context): JSONObject =
             try { JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("state", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
 
-        /** Wakes the widget once when the running session ends, so it does not keep showing a finished timer. */
+        /** Wakes the widget once when the running session ends, so it flips cleanly into overtime count-up. */
         private fun scheduleEndRefresh(ctx: Context, ids: IntArray) {
             val st = state(ctx)
             val endAt = st.optLong("endAt", 0L)
@@ -54,7 +70,7 @@ class FocusWidget : AppWidgetProvider() {
                 .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
             val pi = PendingIntent.getBroadcast(ctx, 7, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, endAt + 1000, pi)
+            (ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC, endAt, pi)
         }
 
         private fun open(ctx: Context, code: Int, path: String): PendingIntent {
@@ -66,11 +82,15 @@ class FocusWidget : AppWidgetProvider() {
             val st = state(ctx)
             val running = st.optBoolean("running")
             val paused = st.optBoolean("paused")
+            val pausedForUpdate = st.optBoolean("pausedForUpdate")
             val focusMode = st.optString("mode", "focus") == "focus"
             val endAt = st.optLong("endAt", 0L)
             val leftSec = st.optInt("leftSec", 1500)
+            val overSec = st.optInt("overSec", 0)
             val now = System.currentTimeMillis()
             val live = running && endAt > now
+            val overtime = running && focusMode && endAt > 0L && endAt <= now
+            val active = live || overtime
 
             val v = RemoteViews(ctx.packageName, R.layout.ff_widget)
             if (live) {
@@ -78,22 +98,33 @@ class FocusWidget : AppWidgetProvider() {
                 v.setViewVisibility(R.id.ff_time, View.GONE)
                 v.setChronometerCountDown(R.id.ff_chrono, true)
                 v.setChronometer(R.id.ff_chrono, SystemClock.elapsedRealtime() + (endAt - now), null, true)
+            } else if (overtime) {
+                v.setViewVisibility(R.id.ff_chrono, View.VISIBLE)
+                v.setViewVisibility(R.id.ff_time, View.GONE)
+                v.setChronometerCountDown(R.id.ff_chrono, false)
+                v.setChronometer(R.id.ff_chrono, SystemClock.elapsedRealtime() - (now - endAt), "+%s", true)
             } else {
                 v.setViewVisibility(R.id.ff_chrono, View.GONE)
                 v.setViewVisibility(R.id.ff_time, View.VISIBLE)
-                val s = if (running) 0 else leftSec
-                v.setTextViewText(R.id.ff_time, String.format("%02d:%02d", s / 60, s % 60))
+                val text = if (pausedForUpdate && overSec > 0) String.format("+%02d:%02d", overSec / 60, overSec % 60)
+                else {
+                    val s = if (running) 0 else leftSec
+                    String.format("%02d:%02d", s / 60, s % 60)
+                }
+                v.setTextViewText(R.id.ff_time, text)
             }
             v.setTextViewText(R.id.ff_status, when {
                 live -> if (focusMode) "Focusing" else "Break"
+                overtime -> "Overtime"
+                pausedForUpdate -> "Updating…"
                 running -> "Session complete"
                 paused -> "Paused"
                 else -> "Ready to focus"
             })
             v.setTextViewText(R.id.ff_info, "${st.optInt("todayMin")} / ${st.optInt("goal", 120)} min today  |  ${st.optInt("streak")}-day streak")
-            v.setTextViewText(R.id.ff_action, if (live) "Open" else "Start")
+            v.setTextViewText(R.id.ff_action, if (active || pausedForUpdate) "Open" else "Start")
             v.setOnClickPendingIntent(R.id.ff_root, open(ctx, 1, "home"))
-            v.setOnClickPendingIntent(R.id.ff_action, if (live) open(ctx, 2, "focus") else open(ctx, 3, "focus?start=1"))
+            v.setOnClickPendingIntent(R.id.ff_action, if (active || pausedForUpdate) open(ctx, 2, "focus") else open(ctx, 3, "focus?start=1"))
             mgr.updateAppWidget(id, v)
         }
     }

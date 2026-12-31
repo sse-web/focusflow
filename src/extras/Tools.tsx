@@ -21,13 +21,15 @@ export function DeskClock({ onClose }: { onClose: () => void }) {
   useKeepAwake('desk');
   const { width, height } = useWindowDimensions();
   const left = useTimer((s) => s.left);
+  const over = useTimer((s) => s.over);
+  const display = (over > 0 ? '+' : '') + clock(over > 0 ? over : left);
   const [now, setNow] = useState(new Date());
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
   return (
     <Modal visible statusBarTranslucent onRequestClose={onClose}>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ width: height, height: width, transform: [{ rotate: '90deg' }], alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#E8E8F0', fontSize: width * 0.42, fontWeight: '200', fontVariant: ['tabular-nums'] }}>{clock(left)}</Text>
+          <Text style={{ color: '#E8E8F0', fontSize: width * 0.42, fontWeight: '200', fontVariant: ['tabular-nums'] }}>{display}</Text>
           <Text style={{ color: '#6A6A7A', fontSize: 22 }}>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
         </View>
       </Pressable>

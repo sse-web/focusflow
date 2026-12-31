@@ -26,6 +26,7 @@ export default function BetaShieldScreen() {
   const locked = sh.strict && focusActive(timer);
   const [usage, setUsage] = useState(FocusGuard.hasUsageAccess());
   const [overlay, setOverlay] = useState(FocusGuard.hasOverlayPermission());
+  const [admin, setAdmin] = useState(FocusGuard.isDeviceAdmin());
   const tr = useT();
   const [picker, setPicker] = useState<'allow' | 'block' | null>(null);
   const [editing, setEditing] = useState<{ s: Schedule | null } | null>(null);
@@ -43,7 +44,7 @@ export default function BetaShieldScreen() {
   useEffect(() => {
     const check = () => {
       const u = FocusGuard.hasUsageAccess(), o = FocusGuard.hasOverlayPermission();
-      setUsage(u); setOverlay(o);
+      setUsage(u); setOverlay(o); setAdmin(FocusGuard.isDeviceAdmin());
       if (u && o) FocusGuard.start();
     };
     check();
@@ -123,12 +124,13 @@ export default function BetaShieldScreen() {
       {/* Permissions Bento Card */}
       {!FocusGuard.available ? (
         <View style={[styles.sectionCard, card]}><Text style={{ color: t.text }}>{tr('shield.expoGo')}</Text></View>
-      ) : !ready ? (
+      ) : (!ready || !admin) ? (
         <View style={[styles.sectionCard, card]}>
-          <Text style={{ color: t.text, fontWeight: '800', marginBottom: 6 }}>{tr('shield.blockingOff')}</Text>
-          <Text style={[muted, { marginBottom: 8 }]}>{tr('shield.needPerms')}</Text>
+          <Text style={{ color: t.text, fontWeight: '800', marginBottom: 6 }}>{ready ? 'Uninstall Protection' : tr('shield.blockingOff')}</Text>
+          <Text style={[muted, { marginBottom: 8 }]}>{ready ? 'Stop uninstalling FocusFlow from the home screen icon.' : tr('shield.needPerms')}</Text>
           <Perm ok={usage} title={tr('shield.usage')} why={tr('shield.usageWhy')} onPress={FocusGuard.openUsageAccessSettings} />
           <Perm ok={overlay} title={tr('shield.overlay')} why={tr('shield.overlayWhy')} onPress={FocusGuard.openOverlaySettings} />
+          <Perm ok={admin} title="Uninstall protection" why="Blocks uninstalling FocusFlow by long-pressing the app icon." onPress={FocusGuard.requestDeviceAdmin} />
         </View>
       ) : null}
 

@@ -24,11 +24,14 @@ export default function HomeTimer({ children }: { children: React.ReactNode }): 
   const inSession = s.running || s.left < s.total;
   if (!inSession) return <>{children}</>;
 
-  const locked = strict && focusActive(s);
-  const mm = String(Math.floor(s.left / 60)).padStart(2, '0');
-  const ss = String(s.left % 60).padStart(2, '0');
-  const pct = s.total ? Math.max(0, Math.min(100, ((s.total - s.left) / s.total) * 100)) : 0;
+  const isOver = s.over > 0;
+  const locked = strict && focusActive(s) && !isOver;
+  const shown = isOver ? s.over : s.left;
+  const mm = (isOver ? '+' : '') + String(Math.floor(shown / 60)).padStart(2, '0');
+  const ss = String(shown % 60).padStart(2, '0');
+  const pct = isOver ? 100 : (s.total ? Math.max(0, Math.min(100, ((s.total - s.left) / s.total) * 100)) : 0);
   const label = s.mode === 'break' ? tr('home.live.break') : tr('home.live.focus');
+  const statusText = isOver ? `${label} · OVERTIME` : s.running ? label : `${label} · ${tr('home.live.paused')}`;
   const toggle = (): void => { void (s.running ? s.pause() : s.start()); };
 
   return (
@@ -37,7 +40,7 @@ export default function HomeTimer({ children }: { children: React.ReactNode }): 
         <View style={{ flex: 1, paddingRight: 12 }}>
           <View style={styles.state}>
             <View style={[styles.dot, { backgroundColor: s.running ? t.ok : t.warn }]} />
-            <Text style={{ color: t.muted, fontSize: 12, fontWeight: '600', letterSpacing: 1 }}>{(s.running ? label : `${label} · ${tr('home.live.paused')}`).toUpperCase()}</Text>
+            <Text style={{ color: t.muted, fontSize: 12, fontWeight: '600', letterSpacing: 1 }}>{statusText.toUpperCase()}</Text>
           </View>
           <Text style={{ color: t.text, fontSize: 16, fontWeight: '600', marginTop: 6 }} numberOfLines={1}>{task ? task.title : tr('home.free')}</Text>
         </View>
@@ -47,10 +50,10 @@ export default function HomeTimer({ children }: { children: React.ReactNode }): 
       <View style={[styles.track, { backgroundColor: t.primarySoft }]}><View style={{ width: `${Math.max(2, pct)}%`, height: '100%', backgroundColor: t.primary, borderRadius: 4 }} /></View>
 
       <View style={styles.buttons}>
-        <Pressable onPress={toggle} disabled={locked && s.running} accessibilityRole="button" accessibilityLabel={s.running ? tr('focus.pause') : tr('focus.resume')}
+        <Pressable onPress={toggle} disabled={locked && s.running} accessibilityRole="button" accessibilityLabel={isOver ? tr('focus.finish') : s.running ? tr('focus.pause') : tr('focus.resume')}
           style={[styles.btn, { backgroundColor: t.primary, opacity: locked && s.running ? 0.45 : 1 }]}>
-          <Ionicons name={s.running ? 'pause' : 'play'} size={20} color={t.onPrimary} />
-          <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 15.5 }}>{s.running ? tr('focus.pause') : tr('focus.resume')}</Text>
+          <Ionicons name={isOver ? 'stop' : s.running ? 'pause' : 'play'} size={20} color={t.onPrimary} />
+          <Text style={{ color: t.onPrimary, fontWeight: '700', fontSize: 15.5 }}>{isOver ? tr('focus.finish') : s.running ? tr('focus.pause') : tr('focus.resume')}</Text>
         </Pressable>
         <Pressable onPress={(): void => nav.navigate('Focus')} accessibilityRole="button" style={[styles.btn, { backgroundColor: t.primarySoft }]}>
           <Ionicons name="timer-outline" size={20} color={t.primary} />

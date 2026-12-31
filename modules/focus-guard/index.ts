@@ -11,6 +11,9 @@ interface Native {
   hasOverlayPermission(): boolean;
   openUsageAccessSettings(): void;
   openOverlaySettings(): void;
+  isDeviceAdmin(): boolean;
+  requestDeviceAdmin(): void;
+  removeDeviceAdmin(): void;
   hasDndAccess(): boolean;
   openDndSettings(): void;
   setDnd(on: boolean): void;
@@ -69,6 +72,9 @@ export const FocusGuard = {
   hasOverlayPermission: () => native?.hasOverlayPermission() ?? false,
   openUsageAccessSettings: () => native?.openUsageAccessSettings(),
   openOverlaySettings: () => native?.openOverlaySettings(),
+  isDeviceAdmin: () => native?.isDeviceAdmin() ?? false,
+  requestDeviceAdmin: () => native?.requestDeviceAdmin(),
+  removeDeviceAdmin: () => native?.removeDeviceAdmin(),
   hasDndAccess: () => native?.hasDndAccess() ?? false,
   openDndSettings: () => native?.openDndSettings(),
   setDnd: (on: boolean) => native?.setDnd(on),
@@ -121,6 +127,6 @@ export const FocusGuard = {
   },
   cancelUpdate: () => native?.cancelUpdate(),
   installUpdate: () => native?.installUpdate(),
-  updateResult: (): { state: string; message: string | null } => { try { return native ? JSON.parse(native.updateResult()) : { state: '', message: null }; } catch { return { state: '', message: null }; } },
+  updateResult: (): { state: string; message: string | null; completedAt: number } => { try { return native ? { completedAt: 0, ...JSON.parse(native.updateResult()) } : { state: '', message: null, completedAt: 0 }; } catch { return { state: '', message: null, completedAt: 0 }; } },
   clearUpdateFiles: () => native?.clearUpdateFiles(),
 };
